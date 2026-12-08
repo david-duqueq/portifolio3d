@@ -64,11 +64,19 @@
     .time { margin-top: 19px; font-variant-numeric: tabular-nums; font-size: clamp(2.1rem, 7vw, 2.8rem); font-weight: 650; letter-spacing: .035em; line-height: 1; }
     .date { margin-top: 9px; color: var(--muted); font-size: .87rem; }
     .status { min-height: 1.5em; margin: 16px 0 0; color: var(--muted); text-align: center; font-size: .85rem; }
+
     @media (max-width: 520px) {
       body { padding: 32px 16px; }
       .toolbar { align-items: stretch; flex-direction: column; }
       select, .toolbar button { width: 100%; }
       .clock { min-height: 155px; padding: 20px; }
+    }
+    @media (max-width: 480px) {
+      body { padding: 24px 12px !important; }
+      .clock { min-height: 140px !important; padding: 18px !important; }
+      .time { font-size: clamp(1.8rem, 6vw, 2.4rem) !important; }
+      .toolbar { flex-direction: column !important; gap: 8px !important; }
+      select { width: 100% !important; padding: 0 12px !important; }
     }
     @media (prefers-reduced-motion: no-preference) {
       .clock { animation: arrive .25s ease-out both; }
@@ -116,29 +124,22 @@
       const select = document.querySelector('#zone-select');
       const status = document.querySelector('#status');
       let zones;
-
       try {
         const saved = JSON.parse(localStorage.getItem(storageKey));
         zones = Array.isArray(saved) && saved.every(isValidZone) ? saved : defaults;
-      } catch {
-        zones = defaults;
-      }
-
+      } catch { zones = defaults; }
       function isValidZone(zone) {
         if (typeof zone !== 'string') return false;
         try { new Intl.DateTimeFormat('en', { timeZone: zone }); return true; }
         catch { return false; }
       }
-
       function cityName(zone) {
         if (zone === 'UTC') return 'Coordinated Universal Time';
         return zone.split('/').pop().replaceAll('_', ' ');
       }
-
       function save() {
-        try { localStorage.setItem(storageKey, JSON.stringify(zones)); } catch { /* Clock still works if storage is unavailable. */ }
+        try { localStorage.setItem(storageKey, JSON.stringify(zones)); } catch { }
       }
-
       function render() {
         clocks.replaceChildren();
         zones.forEach((zone, index) => {
@@ -167,13 +168,11 @@
         updateOptions();
         status.textContent = zones.length ? '' : 'No clocks yet. Add a city above to get started.';
       }
-
       function updateOptions() {
         [...select.options].forEach(option => {
           if (option.value) option.disabled = zones.includes(option.value);
         });
       }
-
       function updateTimes() {
         const now = new Date();
         clocks.querySelectorAll('.clock').forEach(card => {
@@ -188,7 +187,6 @@
           }).format(now);
         });
       }
-
       document.querySelector('#add-form').addEventListener('submit', event => {
         event.preventDefault();
         const zone = select.value;
@@ -199,7 +197,6 @@
         status.textContent = `${cityName(zone)} clock added.`;
         select.value = '';
       });
-
       render();
       setInterval(updateTimes, 250);
     })();
