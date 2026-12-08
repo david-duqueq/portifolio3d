@@ -76,7 +76,7 @@
   <script>
     (() => {
       const folderApi = 'https://api.github.com/repos/david-duqueq/portifolio3d/contents/modelos';
-      const PAGE_SIZE_PHONE = 4; // quantos modelos por página no celular/tablet (no computador mostra todos)
+      const PAGE_SIZE_PHONE = 4;
       const grid = document.querySelector('#models');
       const count = document.querySelector('#count');
       const message = document.querySelector('#message');
@@ -86,7 +86,6 @@
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       let allFiles = [];
       let page = 1;
-      let observer = null;
       let searchTimer = null;
 
       const formatSize = bytes => bytes < 1024 * 1024
@@ -130,7 +129,6 @@
         return card;
       }
 
-// ---- 3D sob demanda: nada pesado carrega até alguém clicar em "Ver em 3D", e só um modelo fica ligado por vez ----
       const MODEL_VIEWER_URL = 'https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js';
       let libPromise = null;
       let active = null;
@@ -190,7 +188,7 @@
           note.textContent = 'Não foi possível carregar o visualizador. O arquivo ainda pode ser baixado.';
           return;
         }
-        if (!active || active.preview !== preview) return; // outro modelo foi aberto enquanto carregava
+        if (!active || active.preview !== preview) return;
 
         const viewer = document.createElement('model-viewer');
         viewer.setAttribute('alt', `Visualização 3D de ${title}`);
@@ -259,7 +257,6 @@
         preview.append(viewer, tools, note);
       }
 
-      // Lista de páginas com reticências: 1 … 4 5 6 … 12
       function pageList(total, current) {
         const wanted = new Set([1, total, current - 1, current, current + 1]);
         const nums = [...wanted].filter(n => n >= 1 && n <= total).sort((a, b) => a - b);
@@ -297,13 +294,18 @@
           }
         });
         add('›', page + 1, { disabled: page === pages, aria: 'Próxima página' });
+        pager.addEventListener('click', event => {
+            const button = event.target.closest('button');
+            if (!button || button.disabled) return;
+            page = Number(button.dataset.page);
+            render({ scroll: true });
+        });
       }
 
-      // Desenha só a página atual (no celular); os outros modelos nem chegam a ser criados
-      function render(options = {}) {
+      async function render(options = {}) {
         const term = search.value.trim().toLocaleLowerCase('pt-BR');
         const list = allFiles.filter(file => file.key.includes(term));
-        const size = phoneQuery.matches ? PAGE_SIZE_PHONE : Infinity;
+        const size = phoneQuery.matches ? 4 : Infinity;
         const pages = size === Infinity ? 1 : Math.max(1, Math.ceil(list.length / size));
         page = Math.min(Math.max(page, 1), pages);
         const slice = size === Infinity ? list : list.slice((page - 1) * size, page * size);
@@ -318,13 +320,6 @@
         message.textContent = allFiles.length && !list.length ? 'Nenhum modelo corresponde à busca.' : '';
         if (options.scroll) grid.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
       }
-
-      pager.addEventListener('click', event => {
-        const button = event.target.closest('button');
-        if (!button || button.disabled) return;
-        page = Number(button.dataset.page);
-        render({ scroll: true });
-      });
 
       document.addEventListener('keydown', event => {
         if (event.key === 'Escape') {
