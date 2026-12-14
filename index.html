@@ -212,22 +212,24 @@
         header h1 { font-size: clamp(1.7rem, 7vw, 2.5rem); line-height: 1.2; overflow-wrap: anywhere; }
         .logo { width: clamp(84px, 28vw, 120px); height: auto; }
         @media (max-width: 560px) {
-            header { padding: 2rem 1rem 1.75rem; }
+            header { padding: 1.5rem 1rem 1.35rem; }
+            .logo { width: clamp(72px, 22vw, 96px); margin-bottom: 0.65rem; }
+            header h1 { font-size: clamp(1.55rem, 7vw, 2rem); }
             .title-sep { display: none; }
-            .title-sub { display: block; margin-top: 0.15rem; font-size: 0.7em; font-weight: 600; color: var(--text-muted); }
-            header p { font-size: 0.95rem; margin-bottom: 1.25rem; }
-            .social-links { display: grid; grid-template-columns: 1fr; gap: 0.5rem; max-width: 420px; margin: 0 auto; }
-            .social-links a { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0.6rem 0.5rem; text-align: center; font-size: 0.95rem; overflow-wrap: anywhere; }
+            .title-sub { display: block; margin-top: 0.15rem; font-size: 0.68em; font-weight: 600; color: var(--text-muted); }
+            header p { font-size: 0.94rem; line-height: 1.5; margin-bottom: 1rem; }
+            .social-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; max-width: 420px; margin: 0 auto; }
+            .social-links a { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0.55rem 0.35rem; text-align: center; font-size: 0.9rem; line-height: 1.2; overflow-wrap: anywhere; }
             .social-links a:last-child:nth-child(odd) { grid-column: 1 / -1; }
-            main { padding: 1.5rem 1rem; }
-            h2 { font-size: clamp(1.2rem, 5.4vw, 1.5rem); margin-bottom: 1.1rem; }
-            .models-hub { padding: 1.4rem 1rem; margin-bottom: 2.5rem; }
-            .btn-models-page { display: block; width: 100%; padding: 0.9rem 1rem; text-align: center; }
-            .devlog-post { padding: 1.1rem; overflow-wrap: anywhere; }
-            .devlog-post h3 { font-size: 1.08rem; }
-            footer { padding: 2rem 1rem; }
+            main { padding: 1.35rem 1rem; }
+            h2 { font-size: clamp(1.2rem, 5.4vw, 1.5rem); margin-bottom: 1rem; }
+            .models-hub { padding: 1.2rem 1rem; margin-bottom: 2.25rem; }
+            .btn-models-page { display: block; width: 100%; padding: 0.8rem 1rem; text-align: center; }
+            .devlog-post { padding: 1rem; overflow-wrap: anywhere; }
+            .devlog-post h3 { font-size: 1.05rem; }
+            footer { padding: 1.75rem 1rem; }
         }
-        @media (max-width: 260px) { .social-links { grid-template-columns: 1fr; } }
+        @media (max-width: 300px) { .social-links { grid-template-columns: 1fr; } }
 
         /* Estilos do DKB Snake movidos para snake.css (carregado só no clique).
            Regra mínima para o modal não aparecer sem estilo antes do clique. */
