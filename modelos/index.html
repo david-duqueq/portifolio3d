@@ -6,6 +6,15 @@
   <meta name="theme-color" content="#121214">
   <meta name="description" content="Explore e baixe os modelos 3D de David Duque.">
   <title>Modelos 3D — David Duque</title>
+  <link rel="canonical" href="https://david-duqueq.github.io/portifolio3d/modelos/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="David Duque">
+  <meta property="og:title" content="Modelos 3D — David Duque">
+  <meta property="og:description" content="Explore e baixe os modelos 3D de David Duque.">
+  <meta property="og:url" content="https://david-duqueq.github.io/portifolio3d/modelos/">
+  <meta property="og:image" content="https://david-duqueq.github.io/portifolio3d/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="../favicon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="../favicon.png">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
@@ -120,7 +129,7 @@
         meta.textContent = `${extension.toUpperCase()} · ${formatSize(file.size)}${canPreview ? ' · Visualização 3D' : ' · Download'}`;
         const link = document.createElement('a');
         link.className = 'download';
-        link.href = file.download_url;
+        link.href = encodeURIComponent(file.name);
         link.download = file.name;
         link.rel = 'noopener';
         link.textContent = 'Baixar arquivo';
@@ -198,7 +207,7 @@
         viewer.setAttribute('shadow-intensity', '1');
         viewer.setAttribute('environment-image', 'neutral');
         viewer.setAttribute('interaction-prompt', 'none');
-        viewer.setAttribute('src', file.download_url);
+        viewer.setAttribute('src', encodeURIComponent(file.name));
 
         const tools = document.createElement('div');
         tools.className = 'viewer-tools';
@@ -294,16 +303,19 @@
           }
         });
         add('›', page + 1, { disabled: page === pages, aria: 'Próxima página' });
-        pager.addEventListener('click', event => {
-            const button = event.target.closest('button');
-            if (!button || button.disabled) return;
-            page = Number(button.dataset.page);
-            render({ scroll: true });
-        });
       }
 
+      pager.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button || button.disabled) return;
+        page = Number(button.dataset.page);
+        render({ scroll: true });
+      });
+
+      const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+
       async function render(options = {}) {
-        const term = search.value.trim().toLocaleLowerCase('pt-BR');
+        const term = normalize(search.value.trim());
         const list = allFiles.filter(file => file.key.includes(term));
         const size = phoneQuery.matches ? 4 : Infinity;
         const pages = size === Infinity ? 1 : Math.max(1, Math.ceil(list.length / size));
@@ -327,7 +339,7 @@
           if (fullscreen) {
             fullscreen.classList.remove('is-full');
             document.body.classList.remove('viewer-full');
-            fullscreen.querySelector('model-viewer').setAttribute('touch-action', 'pan-y');
+            fullscreen.querySelector('model-viewer')?.setAttribute('touch-action', 'pan-y');
           }
         }
       });
@@ -350,7 +362,7 @@
           allFiles = files
             .filter(file => file.type === 'file' && /\.(glb|fbx)$/i.test(file.name))
             .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
-            .map(file => ({ ...file, key: `${formatTitle(file.name)} ${file.name}`.toLocaleLowerCase('pt-BR') }));
+            .map(file => ({ ...file, key: normalize(`${formatTitle(file.name)} ${file.name}`) }));
           if (!allFiles.length) throw new Error('Nenhum arquivo GLB ou FBX foi encontrado na pasta modelos.');
           render();
         })

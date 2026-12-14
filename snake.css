@@ -1,0 +1,525 @@
+/* DKB Snake — estilos do easter egg, extraídos do index.html do portfólio.
+   Carregado só no primeiro clique no nome (ver o carregador no fim do index). */
+        /* =========================================================
+           ESTILOS DO EASTER EGG: DKB ARCADE
+           ========================================================= */
+        #snake-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 10, 14, 0.88);
+            backdrop-filter: blur(6px);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            padding: 12px;
+            overflow-y: auto;
+        }
+        #snake-modal-overlay.active {
+            display: flex;
+            animation: fadeInModal 0.2s ease-out;
+        }
+        @keyframes fadeInModal {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .snake-modal-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            max-width: 100%;
+            padding: 16px;
+        }
+
+        .snake-close-bar {
+            width: 100%;
+            max-width: 340px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            padding: 0 4px;
+        }
+        .snake-badge {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 9px;
+            color: var(--game-accent);
+            letter-spacing: 0.5px;
+        }
+        #btn-close-snake {
+            background: #2a2a35;
+            color: #fff;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        #btn-close-snake:hover {
+            background: #ff3b5c;
+            border-color: #ff3b5c;
+        }
+
+        .console {
+            width: 100%;
+            max-width: 340px;
+            background: linear-gradient(160deg, #323646 0%, var(--console-body) 40%, var(--console-body-dark) 100%);
+            border-radius: 22px 22px 72px 22px;
+            padding: 14px 18px 20px;
+            border: 2px solid #0a0b10;
+            box-shadow:
+                0 22px 50px rgba(0, 0, 0, 0.8),
+                0 0 0 1px rgba(0, 210, 255, 0.12),
+                inset 0 2px 3px rgba(255, 255, 255, 0.14),
+                inset 0 -4px 8px rgba(0, 0, 0, 0.6);
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .console-top {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            padding: 0 4px;
+        }
+        .power-led {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--game-accent);
+            box-shadow: 0 0 8px var(--game-accent);
+        }
+        .console-brand {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 12px;
+            color: var(--game-accent);
+            letter-spacing: 2px;
+            text-shadow: 0 0 8px rgba(0, 210, 255, 0.5);
+        }
+        .console-sub {
+            margin-left: auto;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 7px;
+            letter-spacing: 2px;
+            color: #6f768a;
+        }
+
+        .screen-bezel {
+            background: var(--console-bezel);
+            border-radius: 12px 12px 30px 12px;
+            padding: 10px 12px 14px;
+            box-shadow:
+                inset 0 2px 6px rgba(0, 0, 0, 0.9),
+                0 0 0 2px #1d202b,
+                0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .brand-label {
+            text-align: center;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 7px;
+            letter-spacing: 3px;
+            color: #4a5266;
+            margin-bottom: 8px;
+        }
+
+        .lcd-container {
+            position: relative;
+            background-color: var(--lcd-bg);
+            background-image:
+                linear-gradient(var(--lcd-ghost) 1px, transparent 1px),
+                linear-gradient(90deg, var(--lcd-ghost) 1px, transparent 1px);
+            background-size: 3px 3px;
+            border: 2px solid #1b2a33;
+            border-radius: 4px;
+            padding: 6px;
+            box-shadow: inset 0 0 18px rgba(0, 210, 255, 0.10);
+            font-family: 'Press Start 2P', monospace;
+            touch-action: none;
+        }
+
+        .lcd-hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--lcd-pixel);
+            font-family: 'Press Start 2P', monospace;
+            font-size: 9px;
+            padding-bottom: 4px;
+            margin-bottom: 4px;
+            border-bottom: 2px solid var(--lcd-pixel);
+            min-height: 18px;
+            text-shadow: 0 0 5px rgba(0, 210, 255, 0.55);
+        }
+
+        .bonus-hud {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            visibility: hidden;
+        }
+        .bonus-hud.active {
+            visibility: visible;
+        }
+
+        #snake-canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            image-rendering: pixelated;
+            background: transparent;
+            filter: drop-shadow(0 0 2px rgba(0, 210, 255, 0.55));
+            aspect-ratio: 240 / 144;
+        }
+
+        .lcd-overlay {
+            position: absolute;
+            inset: 6px;
+            background: rgba(6, 20, 27, 0.96);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            color: var(--lcd-pixel);
+            padding: 8px;
+            z-index: 5;
+            text-shadow: 0 0 5px rgba(0, 210, 255, 0.55);
+        }
+        .lcd-overlay.hidden {
+            display: none;
+        }
+
+        .lcd-title {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 14px;
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+        }
+        .lcd-sub {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 7.5px;
+            line-height: 1.5;
+            margin-bottom: 8px;
+        }
+        .lcd-option {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 8px;
+            padding: 4px 6px;
+            margin: 2px 0;
+            width: 94%;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+        .lcd-option.selected {
+            background: var(--lcd-pixel);
+            color: var(--lcd-bg);
+            text-shadow: none;
+        }
+
+        .lcd-start-btn {
+            margin-top: 6px;
+            background: var(--lcd-pixel);
+            color: var(--lcd-bg);
+            border: none;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 8px;
+            padding: 6px 10px;
+            cursor: pointer;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 18px;
+            padding: 0 2px;
+        }
+
+        .dpad-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 46px);
+            grid-template-rows: repeat(3, 46px);
+            gap: 2px;
+        }
+        .key-empty { visibility: hidden; }
+        .key-center { background: #1b1d27; border-radius: 4px; }
+
+        .key-btn {
+            border: 1px solid #0a0b10;
+            background: linear-gradient(180deg, #3d4256 0%, #232634 100%);
+            color: #cfd6e6;
+            font-weight: 900;
+            font-size: 16px;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #090a0f, inset 0 1px 1px rgba(255, 255, 255, 0.18);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            line-height: 1;
+            touch-action: manipulation;
+        }
+        #key-up    { border-radius: 10px 10px 4px 4px; }
+        #key-down  { border-radius: 4px 4px 10px 10px; }
+        #key-left  { border-radius: 10px 4px 4px 10px; }
+        #key-right { border-radius: 4px 10px 10px 4px; }
+        .key-btn:active, .key-btn.pressed {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #090a0f;
+            background: #2d3345;
+            color: var(--game-accent);
+        }
+
+        @media (max-width: 480px) {
+            .snake-main, .console {
+                max-width: calc(100vw - 56px);
+            }
+            .key-btn {
+                font-size: 18px;
+            }
+        }
+
+        .action-pad {
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+            padding-right: 4px;
+        }
+        .action-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .action-item:first-child { margin-top: 22px; }
+
+        .btn-round {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            border: 1px solid #08090d;
+            background: radial-gradient(circle at 35% 30%, #5fe3ff, #0094b8 70%);
+            color: #032029;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 12px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #05242d, inset 0 1px 2px rgba(255, 255, 255, 0.5);
+            touch-action: manipulation;
+        }
+        .btn-round.secondary {
+            background: radial-gradient(circle at 35% 30%, #5a6178, #2a2e3d 70%);
+            color: #cfd6e6;
+            box-shadow: 0 4px 0 #0a0b10, inset 0 1px 2px rgba(255, 255, 255, 0.25);
+        }
+        .btn-round:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #05242d;
+        }
+        .btn-round.secondary:active {
+            box-shadow: 0 2px 0 #0a0b10;
+        }
+        .action-cap {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 6px;
+            letter-spacing: 1px;
+            color: #6f768a;
+        }
+
+        .console-foot {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            margin-top: 16px;
+        }
+        .sound-toggle {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 7px;
+            letter-spacing: 1px;
+            color: #9aa4b4;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(0, 210, 255, 0.18);
+            border-radius: 10px;
+            padding: 6px 10px;
+            cursor: pointer;
+        }
+        .console-signature {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 7px;
+            letter-spacing: 3px;
+            color: #4a5266;
+        }
+
+        .snake-controls-hint {
+            margin-top: 10px;
+            color: #b0b6c4;
+            font-size: 11px;
+            text-align: center;
+        }
+
+        body.snake-open { overflow: hidden; }
+        @media (max-height: 720px) { .snake-modal-wrapper { zoom: 0.85; } }
+        @media (max-height: 620px) { .snake-modal-wrapper { zoom: 0.72; } }
+
+        .lcd-phase {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--lcd-pixel);
+            font-family: 'Press Start 2P', monospace;
+            font-size: 7px;
+            margin-bottom: 5px;
+            text-shadow: 0 0 5px rgba(0, 210, 255, 0.55);
+        }
+        .phase-track {
+            flex: 1;
+            height: 7px;
+            border: 1px solid var(--lcd-pixel);
+            padding: 1px;
+        }
+        #phase-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--lcd-pixel);
+            transition: width 0.25s ease-out;
+        }
+
+        #snake-modal-overlay { align-items: flex-start; }
+        .snake-modal-wrapper { margin: auto; }
+        .snake-layout { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 18px; width: 100%; }
+        .snake-main { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 340px; }
+
+        .blink { animation: blinkTxt 1s steps(1) infinite; }
+        @keyframes blinkTxt { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+
+        .lcd-input {
+            width: 92%;
+            background: transparent;
+            border: 2px solid var(--lcd-pixel);
+            color: var(--lcd-pixel);
+            font-family: 'Press Start 2P', monospace;
+            font-size: 10px;
+            text-align: center;
+            text-transform: uppercase;
+            padding: 7px 4px;
+            margin-bottom: 4px;
+            outline: none;
+        }
+        .lcd-input::placeholder { color: rgba(0, 210, 255, 0.35); }
+
+        .scoreboard {
+            flex: 0 1 250px;
+            width: 100%;
+            max-width: 340px;
+            background: linear-gradient(160deg, #1b1e29 0%, #0f1117 100%);
+            border: 2px solid #0a0b10;
+            border-radius: 16px;
+            padding: 14px 14px 10px;
+            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 210, 255, 0.12), inset 0 1px 2px rgba(255, 255, 255, 0.08);
+        }
+        .scoreboard, .scoreboard * { font-family: 'Press Start 2P', monospace; }
+        .sb-title { color: var(--game-accent); font-size: 11px; letter-spacing: 2px; text-shadow: 0 0 8px rgba(0, 210, 255, 0.5); }
+        .sb-sub { color: #4a5266; font-size: 6px; letter-spacing: 2px; margin: 6px 0 10px; }
+        #board-list { list-style: none; }
+        #board-list li {
+            display: grid;
+            grid-template-columns: 24px 1fr auto auto;
+            gap: 6px;
+            align-items: center;
+            font-size: 8px;
+            padding: 7px 4px;
+            color: #9fb3c8;
+            border-bottom: 1px dashed rgba(0, 210, 255, 0.16);
+        }
+        #board-list li:first-child { color: var(--game-accent); }
+        #board-list li.mine { background: rgba(0, 210, 255, 0.14); }
+        .sb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .sb-phase { color: #6f768a; font-size: 6px; }
+        .sb-empty { font-size: 7px; color: #6f768a; padding: 10px 0; line-height: 1.8; }
+
+        .logo-intro {
+            position: fixed;
+            inset: 0;
+            z-index: 3;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            background: radial-gradient(circle at 50% 40%, #0c1c26 0%, #05090d 75%);
+            transition: opacity 0.35s ease-out;
+            cursor: pointer;
+        }
+        .logo-intro::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 3px);
+        }
+        .logo-intro.hidden { display: none; }
+        .logo-intro.fade-out { opacity: 0; }
+        #intro-canvas {
+            width: min(84vw, 420px);
+            height: auto;
+            image-rendering: pixelated;
+            filter: drop-shadow(0 0 8px rgba(0, 210, 255, 0.7));
+        }
+        .intro-text {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 12px;
+            letter-spacing: 3px;
+            color: var(--game-accent);
+            white-space: pre;
+            min-height: 16px;
+            text-shadow: 0 0 10px rgba(0, 210, 255, 0.7);
+        }
+        .intro-skip {
+            position: absolute;
+            bottom: 22px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 7px;
+            letter-spacing: 2px;
+            color: #4a5266;
+            animation: blinkTxt 1.4s steps(1) infinite;
+        }
+        #snake-modal-overlay.intro-on .snake-modal-wrapper { visibility: hidden; }
+        .snake-modal-wrapper.power-on { animation: powerOn 0.6s ease-out; }
+        @keyframes powerOn {
+            from { opacity: 0; transform: scale(0.95); filter: brightness(2.4); }
+            to { opacity: 1; transform: none; filter: none; }
+        }
+
+        .lcd-overlay.soft { background: rgba(6, 20, 27, 0.22); }
+        .lcd-overlay.soft .lcd-title,
+        .lcd-overlay.soft .lcd-sub {
+            text-shadow: 0 0 3px #031016, 0 0 6px #031016, 1px 1px 0 #031016, -1px -1px 0 #031016, 1px -1px 0 #031016, -1px 1px 0 #031016;
+        }
+
+        :root { --btn-green: #2ee86f; --btn-green-light: #86ffb4; }
+        .btn-round:not(.secondary) {
+            background: radial-gradient(circle at 35% 30%, #86ffb4, #12a352 70%);
+            color: #032a10;
+            box-shadow: 0 4px 0 #06260f, inset 0 1px 2px rgba(255, 255, 255, 0.5);
+        }
+        .btn-round:not(.secondary):active { box-shadow: 0 2px 0 #06260f; }
+        .btn-round.secondary { color: var(--btn-green); }
+        .key-btn { color: var(--btn-green); }
+        .key-btn:active, .key-btn.pressed { color: var(--btn-green-light); }
+
+        }
+
+        /* Jogo em telas muito estreitas */
+        @media (max-width: 340px) {
+            .console { padding: 12px 12px 18px; border-radius: 18px 18px 56px 18px; }
+            .dpad-grid { grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 40px); }
+            .btn-round { width: 44px; height: 44px; }
+            .action-pad { gap: 10px; padding-right: 0; }
+            .snake-badge { font-size: 7px; }
+            #btn-close-snake { padding: 4px 8px; font-size: 10px; }
+        }

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121214">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Entre em contato com David Duque, artista 3D e desenvolvedor indie, por e-mail ou redes sociais.">
+  <title>Contato — David Duque</title>
+  <link rel="canonical" href="https://david-duqueq.github.io/portifolio3d/contato/">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="../favicon.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="David Duque">
+  <meta property="og:title" content="Contato — David Duque">
+  <meta property="og:description" content="Fale com David Duque sobre modelos 3D, o jogo em desenvolvimento ou parcerias.">
+  <meta property="og:url" content="https://david-duqueq.github.io/portifolio3d/contato/">
+  <meta property="og:image" content="https://david-duqueq.github.io/portifolio3d/og-image.png">
+  <style>
+    :root { color-scheme:dark; --bg:#121214; --card:#1e1e24; --accent:#2ee86f; --text:#f4f4f6; --muted:#a0a0ab; --border:#2a2a32; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif; line-height:1.65; }
+    header { padding:3rem 1rem 2.25rem; text-align:center; background:linear-gradient(180deg,#1a1a22,var(--bg)); border-bottom:1px solid var(--border); }
+    .logo { width:clamp(84px,28vw,120px); height:auto; filter:drop-shadow(0 0 10px rgba(46,232,111,.3)); }
+    h1 { margin:.75rem 0 .35rem; font-size:clamp(2rem,7vw,3rem); line-height:1.15; }
+    .intro { max-width:620px; margin:0 auto; color:var(--muted); }
+    main { width:min(920px,100%); margin:0 auto; padding:2rem 1rem 3rem; }
+    .grid { display:grid; grid-template-columns:1.15fr .85fr; gap:1.25rem; align-items:start; }
+    section { padding:1.5rem; background:var(--card); border:1px solid var(--border); border-radius:12px; }
+    h2 { margin:0 0 .75rem; padding-left:12px; border-left:4px solid var(--accent); font-size:1.35rem; }
+    p { color:var(--muted); }
+    label { display:block; margin:1rem 0 .35rem; font-weight:650; }
+    input, select, textarea { width:100%; padding:.75rem .85rem; border:1px solid #34343f; border-radius:8px; background:#15151a; color:var(--text); font:inherit; }
+    textarea { min-height:150px; resize:vertical; }
+    input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible, button:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+    .actions { display:flex; flex-wrap:wrap; gap:.75rem; margin-top:1.25rem; }
+    button, .button { display:inline-flex; align-items:center; justify-content:center; min-height:46px; padding:.7rem 1.15rem; border:1px solid #32323c; border-radius:8px; background:transparent; color:var(--text); font:inherit; font-weight:700; text-decoration:none; cursor:pointer; }
+    button.primary, .button.primary { border-color:var(--accent); background:var(--accent); color:#07110a; }
+    button:hover, .button:hover { border-color:var(--accent); color:var(--accent); }
+    button.primary:hover, .button.primary:hover { color:#07110a; filter:brightness(.92); }
+    .status { min-height:1.6em; margin:.75rem 0 0; font-size:.92rem; }
+    .channels { display:grid; gap:.75rem; margin-top:1rem; }
+    .channel { display:block; padding:1rem; border:1px solid var(--border); border-radius:10px; background:#18181f; color:var(--text); text-decoration:none; overflow-wrap:anywhere; }
+    .channel strong { display:block; color:var(--accent); }
+    .channel span { color:var(--muted); font-size:.94rem; }
+    .channel:hover { border-color:var(--accent); }
+    .nav { display:flex; flex-wrap:wrap; gap:.75rem; margin-top:1.25rem; }
+    footer { padding:2rem 1rem; color:var(--muted); text-align:center; font-size:.9rem; }
+    @media (max-width:760px) { .grid{grid-template-columns:1fr} section{padding:1.15rem} .actions,.nav{display:grid} }
+  </style>
+</head>
+<body>
+  <header>
+    <img class="logo" src="../DKB.svg" alt="Logo DKB" width="120" height="120" decoding="async">
+    <h1>Contato</h1>
+    <p class="intro">Queres falar sobre os modelos 3D, o jogo em desenvolvimento ou uma parceria? Escreve aqui ou usa um dos canais ao lado.</p>
+  </header>
+
+  <main>
+    <div class="grid">
+      <section aria-labelledby="mensagem">
+        <h2 id="mensagem">Enviar mensagem</h2>
+        <p>O formulário abre o teu aplicativo de e-mail com a mensagem já preenchida. Nada é enviado por este site.</p>
+
+        <form id="contact-form">
+          <label for="name">Teu nome</label>
+          <input id="name" name="name" type="text" autocomplete="name" required>
+
+          <label for="topic">Assunto</label>
+          <select id="topic" name="topic">
+            <option>Modelos 3D</option>
+            <option>Jogo em desenvolvimento</option>
+            <option>Parceria ou projeto</option>
+            <option>Outro assunto</option>
+          </select>
+
+          <label for="message">Mensagem</label>
+          <textarea id="message" name="message" required placeholder="Escreve a tua mensagem…"></textarea>
+
+          <div class="actions">
+            <button class="primary" type="submit">Abrir no e-mail</button>
+            <button id="copy-email" type="button">Copiar e-mail</button>
+          </div>
+          <p class="status" id="status" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section aria-labelledby="canais">
+        <h2 id="canais">Canais diretos</h2>
+        <div class="channels">
+          <a class="channel" href="mailto:davidduqueq@gmail.com">
+            <strong>E-mail</strong>
+            <span>davidduqueq@gmail.com</span>
+          </a>
+          <a class="channel" href="https://www.instagram.com/dkb.david/" target="_blank" rel="noopener noreferrer">
+            <strong>Instagram</strong>
+            <span>@dkb.david</span>
+          </a>
+          <a class="channel" href="https://www.youtube.com/@davidstudio_1690/featured" target="_blank" rel="noopener noreferrer">
+            <strong>YouTube</strong>
+            <span>@davidstudio_1690</span>
+          </a>
+          <a class="channel" href="https://www.facebook.com/DKB.dvid/" target="_blank" rel="noopener noreferrer">
+            <strong>Facebook</strong>
+            <span>DKB.dvid</span>
+          </a>
+        </div>
+      </section>
+    </div>
+
+    <nav class="nav" aria-label="Páginas do site">
+      <a class="button primary" href="../modelos/">Ver modelos 3D</a>
+      <a class="button" href="../sobre/">Sobre mim</a>
+      <a class="button" href="../">Voltar ao portfólio</a>
+    </nav>
+  </main>
+
+  <footer>© 2026 David Duque. Hospedado com GitHub Pages.</footer>
+
+  <script>
+    (function () {
+      var email = 'davidduqueq@gmail.com';
+      var form = document.getElementById('contact-form');
+      var status = document.getElementById('status');
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var name = document.getElementById('name').value.trim();
+        var topic = document.getElementById('topic').value;
+        var message = document.getElementById('message').value.trim();
+        var subject = '[Portfólio 3D] ' + topic + ' — ' + name;
+        var body = 'Nome: ' + name + '\nAssunto: ' + topic + '\n\n' + message;
+        window.location.href = 'mailto:' + email +
+          '?subject=' + encodeURIComponent(subject) +
+          '&body=' + encodeURIComponent(body);
+        status.textContent = 'A abrir o teu aplicativo de e-mail…';
+      });
+
+      document.getElementById('copy-email').addEventListener('click', function () {
+        function done() { status.textContent = 'E-mail copiado: ' + email; }
+        function fallback() {
+          var input = document.createElement('input');
+          input.value = email;
+          document.body.appendChild(input);
+          input.select();
+          try { document.execCommand('copy'); done(); }
+          catch (e) { status.textContent = 'E-mail: ' + email; }
+          input.remove();
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(email).then(done, fallback);
+        } else {
+          fallback();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

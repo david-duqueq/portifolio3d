@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://david-duqueq.github.io/portifolio3d/sitemap.xml
