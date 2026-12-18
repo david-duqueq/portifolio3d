@@ -190,16 +190,37 @@
             transform: translateY(-1px);
         }
 
-        .devlog-list { display: flex; flex-direction: column; gap: 1.5rem; }
-        .devlog-post {
+        /* Devlog visual: cards com imagem, uma linha e botão */
+        .devlog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.25rem; }
+        .devlog-card {
             background: var(--card-bg);
-            padding: 1.5rem;
-            border-radius: 10px;
+            border-radius: 12px;
             border: 1px solid #2a2a32;
+            overflow: hidden;
+            display: flex; flex-direction: column;
+            transition: transform 0.2s, border-color 0.2s;
         }
-        .devlog-date { color: var(--accent); font-size: 0.85rem; font-weight: bold; text-transform: uppercase; }
-        .devlog-post h3 { margin: 0.3rem 0 0.8rem; }
-        .devlog-post p { color: var(--text-muted); }
+        .devlog-card:hover { transform: translateY(-3px); border-color: var(--accent); }
+        .devlog-card .thumb { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: #101014; }
+        .devlog-card .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .devlog-card .thumb-placeholder {
+            display: flex; align-items: center; justify-content: center;
+            aspect-ratio: 16 / 9;
+            background: radial-gradient(circle at 50% 40%, #1d2b21 0%, #101014 75%);
+        }
+        .devlog-card .thumb-placeholder img { width: 96px; height: auto; opacity: 0.9; filter: drop-shadow(0 0 12px rgba(46,232,111,0.35)); }
+        .devlog-body { padding: 1rem 1.1rem 1.15rem; display: flex; flex-direction: column; gap: 0.35rem; flex: 1; }
+        .devlog-date { color: var(--accent); font-size: 0.78rem; font-weight: bold; text-transform: uppercase; letter-spacing: 0.04em; }
+        .devlog-body h3 { font-size: 1.08rem; line-height: 1.3; }
+        .devlog-body p { color: var(--text-muted); font-size: 0.94rem; line-height: 1.45; flex: 1; }
+        .devlog-btn {
+            display: inline-block; align-self: flex-start; margin-top: 0.55rem;
+            background: var(--accent); color: #000; text-decoration: none;
+            padding: 0.5rem 1rem; border-radius: 7px; font-weight: bold; font-size: 0.92rem;
+        }
+        .devlog-btn:hover { opacity: 0.88; }
+        .devlog-btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+        .devlog-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 
         footer { text-align: center; padding: 3rem 1rem; color: var(--text-muted); font-size: 0.9rem; }
 
@@ -225,8 +246,8 @@
             h2 { font-size: clamp(1.2rem, 5.4vw, 1.5rem); margin-bottom: 1rem; }
             .models-hub { padding: 1.2rem 1rem; margin-bottom: 2.25rem; }
             .btn-models-page { display: block; width: 100%; padding: 0.8rem 1rem; text-align: center; }
-            .devlog-post { padding: 1rem; overflow-wrap: anywhere; }
-            .devlog-post h3 { font-size: 1.05rem; }
+            .devlog-grid { grid-template-columns: 1fr; gap: 1rem; }
+            .devlog-body h3 { font-size: 1.02rem; }
             footer { padding: 1.75rem 1rem; }
         }
         @media (max-width: 300px) { .social-links { grid-template-columns: 1fr; } }
@@ -272,26 +293,56 @@
 
         <section>
             <h2>Novidades do Projeto de Jogo (Devlog)</h2>
-            <div class="devlog-list">
+            <div class="devlog-grid">
 
-                <article class="devlog-post">
-                    <span class="devlog-date">17 de Dezembro de 2026</span>
-                    <h3>Devlog #03: O jogo agora se chama Mozovo Platu</h3>
-                    <p>O projeto ganhou nome oficial: <strong>Mozovo Platu</strong> (antes, era chamado internamente de DKB Elite). A faca tática foi modelada a partir de referências alinhadas, entrou no jogo como arma e já está disponível na <a href="modelos/">página de modelos</a> do site.</p>
-                    <p>Também comecei a publicar o andamento no YouTube, com trilha sonora original criada para os vídeos: <a href="https://youtu.be/Mm-fQKR9dyo" target="_blank" rel="noopener">modelagem da faca tática</a> e <a href="https://youtu.be/tVzdq6ZIcLg" target="_blank" rel="noopener">gameplay do modo por ondas</a> (ondas 9 a 11, com revólver e AK-47), além das versões em Shorts.</p>
+                <article class="devlog-card">
+                    <a class="thumb" href="https://youtu.be/tVzdq6ZIcLg" target="_blank" rel="noopener"><img src="devlog/thumbs/gameplay.svg" alt="Gameplay do Mozovo Platu" loading="lazy" width="640" height="360"></a>
+                    <div class="devlog-body">
+                        <span class="devlog-date">17 de Dezembro de 2026 · Devlog #03</span>
+                        <h3>O jogo agora se chama Mozovo Platu</h3>
+                        <p>Gameplay do modo por ondas: revólver, AK-47 e HUD funcionando.</p>
+                        <div class="devlog-actions">
+                            <a class="devlog-btn" href="https://youtu.be/tVzdq6ZIcLg" target="_blank" rel="noopener">&#9654; Ver gameplay</a>
+                            <a class="devlog-btn ghost" href="https://youtube.com/shorts/7SGvpK90PGM" target="_blank" rel="noopener">Short</a>
+                        </div>
+                    </div>
                 </article>
 
-
-                <article class="devlog-post">
-                    <span class="devlog-date">14 de Novembro de 2026</span>
-                    <h3>Devlog #02: Sistema de Câmera e Colisão Finalizados</h3>
-                    <p>Concluí a implementação da física do personagem, ajustes na câmera em terceira pessoa e detecção de colisão com paredes. No próximo passo, vou integrar os primeiros cenários texturizados.</p>
+                <article class="devlog-card">
+                    <a class="thumb" href="https://youtu.be/Mm-fQKR9dyo" target="_blank" rel="noopener"><img src="devlog/thumbs/faca.svg" alt="Faca tática 3D do Mozovo Platu" loading="lazy" width="640" height="360"></a>
+                    <div class="devlog-body">
+                        <span class="devlog-date">17 de Dezembro de 2026 · Devlog #03</span>
+                        <h3>Faca tática entrou no jogo</h3>
+                        <p>Modelada de referências alinhadas. Também está para baixar no site.</p>
+                        <div class="devlog-actions">
+                            <a class="devlog-btn" href="https://youtu.be/Mm-fQKR9dyo" target="_blank" rel="noopener">&#9654; Ver vídeo</a>
+                            <a class="devlog-btn ghost" href="modelos/">Baixar modelo</a>
+                        </div>
+                    </div>
                 </article>
 
-                <article class="devlog-post">
-                    <span class="devlog-date">01 de Novembro de 2026</span>
-                    <h3>Devlog #01: Início da Prototipagem</h3>
-                    <p>Comecei a estruturar as mecânicas principais do projeto e a definir o estilo visual dos personagens e armas.</p>
+                <article class="devlog-card">
+                    <a class="thumb-placeholder" href="https://youtu.be/tVzdq6ZIcLg" target="_blank" rel="noopener" aria-label="Ver gameplay"><img src="DKB.svg" alt="Logo DKB" loading="lazy" width="96" height="96"></a>
+                    <div class="devlog-body">
+                        <span class="devlog-date">14 de Novembro de 2026 · Devlog #02</span>
+                        <h3>Câmera e colisão finalizadas</h3>
+                        <p>Física do personagem, câmera em terceira pessoa e colisão prontas.</p>
+                        <div class="devlog-actions">
+                            <a class="devlog-btn" href="https://youtu.be/tVzdq6ZIcLg" target="_blank" rel="noopener">&#9654; Ver no jogo</a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="devlog-card">
+                    <a class="thumb-placeholder" href="modelos/" aria-label="Ver modelos 3D"><img src="DKB.svg" alt="Logo DKB" loading="lazy" width="96" height="96"></a>
+                    <div class="devlog-body">
+                        <span class="devlog-date">01 de Novembro de 2026 · Devlog #01</span>
+                        <h3>Início da prototipagem</h3>
+                        <p>Primeiras mecânicas e estilo visual dos personagens e armas.</p>
+                        <div class="devlog-actions">
+                            <a class="devlog-btn" href="modelos/">Ver modelos 3D</a>
+                        </div>
+                    </div>
                 </article>
 
             </div>
