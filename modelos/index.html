@@ -106,7 +106,177 @@
         ? `${(bytes / 1024).toFixed(0)} KB`
         : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 
-      const formatTitle = filename => filename
+      const NOMES_PT = {
+        "1Poste_DKB.glb": {
+                "titulo": "Poste de luz 1",
+                "arquivo": "poste-de-luz-1.glb"
+        },
+        "3_postes_DKB.glb": {
+                "titulo": "Tres postes",
+                "arquivo": "tres-postes.glb"
+        },
+        "Big castle Door_DKB.glb": {
+                "titulo": "Porta grande de castelo",
+                "arquivo": "porta-grande-de-castelo.glb"
+        },
+        "Bloque Arcilla_DKB.glb": {
+                "titulo": "Bloco de argila",
+                "arquivo": "bloco-de-argila.glb"
+        },
+        "Brick Iron Small Gate_DKB.glb": {
+                "titulo": "Portao pequeno de tijolo e ferro",
+                "arquivo": "portao-pequeno-de-tijolo-e-ferro.glb"
+        },
+        "Casa de favela_DKB.glb": {
+                "titulo": "Casa de favela",
+                "arquivo": "casa-de-favela.glb"
+        },
+        "Cinder Block_DKB.glb": {
+                "titulo": "Bloco de concreto",
+                "arquivo": "bloco-de-concreto.glb"
+        },
+        "Corrugated metal sheet roof_DKB.glb": {
+                "titulo": "Telhado de zinco",
+                "arquivo": "telhado-de-zinco.glb"
+        },
+        "DKB_dbk_loog.fbx": {
+                "titulo": "Logo DKB",
+                "arquivo": "logo-dkb.fbx"
+        },
+        "DKB_dbk_loog.glb": {
+                "titulo": "Logo DKB",
+                "arquivo": "logo-dkb.glb"
+        },
+        "Double-Arched Wrought Iron Gate_DKB.glb": {
+                "titulo": "Portao de ferro com arco duplo",
+                "arquivo": "portao-de-ferro-com-arco-duplo.glb"
+        },
+        "Emerald Wrought Iron Gate_DKB.glb": {
+                "titulo": "Portao de ferro verde esmeralda",
+                "arquivo": "portao-de-ferro-verde-esmeralda.glb"
+        },
+        "Farola_DKB.glb": {
+                "titulo": "Lampiao de rua",
+                "arquivo": "lampiao-de-rua.glb"
+        },
+        "Forgotten Gatehouse_DKB.glb": {
+                "titulo": "Portaria esquecida",
+                "arquivo": "portaria-esquecida.glb"
+        },
+        "Graffiti Alley Garage_DKB.glb": {
+                "titulo": "Garagem com grafite",
+                "arquivo": "garagem-com-grafite.glb"
+        },
+        "Hollow clay brick_DKB.glb": {
+                "titulo": "Tijolo baiano",
+                "arquivo": "tijolo-baiano.glb"
+        },
+        "Horror_Manor Gate_DKB.glb": {
+                "titulo": "Portao da mansao do terror",
+                "arquivo": "portao-da-mansao-do-terror.glb"
+        },
+        "Inert Semtex H Training Block_DKB.glb": {
+                "titulo": "Bloco de treino inerte",
+                "arquivo": "bloco-de-treino-inerte.glb"
+        },
+        "Ornate Baroque Iron Gate_DKB.glb": {
+                "titulo": "Portao de ferro barroco",
+                "arquivo": "portao-de-ferro-barroco.glb"
+        },
+        "Ornate Green Iron Gate_DKB.glb": {
+                "titulo": "Portao de ferro verde ornamentado",
+                "arquivo": "portao-de-ferro-verde-ornamentado.glb"
+        },
+        "Ornate Wrought-Iron Fence Panel_DKB.glb": {
+                "titulo": "Grade de ferro ornamentada",
+                "arquivo": "grade-de-ferro-ornamentada.glb"
+        },
+        "Perimeter Fence Gate_DKB.glb": {
+                "titulo": "Portao de cerca perimetral",
+                "arquivo": "portao-de-cerca-perimetral.glb"
+        },
+        "Rustic Facade brazilian house_DKB.glb": {
+                "titulo": "Fachada rustica casa brasileira",
+                "arquivo": "fachada-rustica-casa-brasileira.glb"
+        },
+        "Rusty Wrought Iron Gate_DKB.glb": {
+                "titulo": "Portao de ferro enferrujado",
+                "arquivo": "portao-de-ferro-enferrujado.glb"
+        },
+        "Stone portal_DKB.glb": {
+                "titulo": "Portal de pedra",
+                "arquivo": "portal-de-pedra.glb"
+        },
+        "Transformer Pole_DKB.glb": {
+                "titulo": "Poste com transformador",
+                "arquivo": "poste-com-transformador.glb"
+        },
+        "door_DKB.glb": {
+                "titulo": "Porta",
+                "arquivo": "porta.glb"
+        },
+        "faca_tatica_dkb.glb": {
+                "titulo": "Faca tática",
+                "arquivo": "faca-tatica.glb"
+        },
+        "lulis-fazOLporha.glb": {
+                "titulo": "Lulis faz o l",
+                "arquivo": "lulis-faz-o-l.glb"
+        },
+        "modular cemetery_DKB.glb": {
+                "titulo": "Cemiterio modular",
+                "arquivo": "cemiterio-modular.glb"
+        },
+        "pedra2_DKB.glb": {
+                "titulo": "Pedra 2",
+                "arquivo": "pedra-2.glb"
+        },
+        "pista2_DKB.glb": {
+                "titulo": "Pista 2",
+                "arquivo": "pista-2.glb"
+        },
+        "pista_e_caussada_DKB.glb": {
+                "titulo": "Pista e calcada",
+                "arquivo": "pista-e-calcada.glb"
+        },
+        "pista_rachada_DKB.glb": {
+                "titulo": "Pista rachada",
+                "arquivo": "pista-rachada.glb"
+        },
+        "poste_DKB.glb": {
+                "titulo": "Poste",
+                "arquivo": "poste.glb"
+        },
+        "poste_velho_DKB.glb": {
+                "titulo": "Poste velho",
+                "arquivo": "poste-velho.glb"
+        },
+        "quebra_mola_amarelo_e_preto_DKB.glb": {
+                "titulo": "Quebra molas amarelo e preto",
+                "arquivo": "quebra-molas-amarelo-e-preto.glb"
+        },
+        "rua_de_concreto_DKB.glb": {
+                "titulo": "Rua de concreto",
+                "arquivo": "rua-de-concreto.glb"
+        },
+        "rua_de_pedra_DKB.glb": {
+                "titulo": "Rua de pedra",
+                "arquivo": "rua-de-pedra.glb"
+        },
+        "rua_de_pedra_é_DKB.glb": {
+                "titulo": "Rua de pedra 2",
+                "arquivo": "rua-de-pedra-2.glb"
+        },
+        "rua_de_pedrinhas_DKB.glb": {
+                "titulo": "Rua de pedrinhas",
+                "arquivo": "rua-de-pedrinhas.glb"
+        },
+        "rua_quebrada_DKB.glb": {
+                "titulo": "Rua quebrada",
+                "arquivo": "rua-quebrada.glb"
+        }
+};
+      const formatTitle = filename => NOMES_PT[filename]?.titulo || filename
         .replace(/\.(glb|fbx)$/i, '')
         .replace(/_DKB$/i, '')
         .replace(/_/g, ' ');
@@ -135,7 +305,7 @@
         const link = document.createElement('a');
         link.className = 'download';
         link.href = encodeURIComponent(file.name);
-        link.download = file.name;
+        link.download = NOMES_PT[file.name]?.arquivo || file.name;
         link.rel = 'noopener';
         link.textContent = 'Baixar arquivo';
         details.append(title, meta, link);
