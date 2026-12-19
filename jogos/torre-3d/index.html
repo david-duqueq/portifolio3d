@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TORRE 3D // Empilhe com Precisão</title>
+    <!-- Fonte Google: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+            transition: background 1.2s ease;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            cursor: pointer;
+        }
+
+        canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        /* UI Overlay Layer */
+        #ui-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: clamp(24px, 5vh, 56px) 20px;
+        }
+
+        /* Score Display */
+        #score-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease;
+        }
+
+        #score {
+            font-size: clamp(4rem, 11vw, 7.5rem);
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1;
+            letter-spacing: -0.04em;
+            text-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+            transition: transform 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #score.pop {
+            transform: scale(1.18);
+        }
+
+        #combo-badge {
+            margin-top: 10px;
+            padding: 6px 16px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.18);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #ffffff;
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            opacity: 0;
+            transform: translateY(-10px) scale(0.85);
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        }
+    #combo-badge.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        /* Start Prompt */
+        #start-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12vh 24px 10vh;
+            pointer-events: none;
+            transition: opacity 0.45s ease, transform 0.45s ease;
+        }
+
+        #start-screen.hidden {
+            opacity: 0;
+            transform: scale(1.04);
+        }
+
+        .title-block {
+            text-align: center;
+        }
+
+        .game-title {
+            font-size: clamp(3.2rem, 9vw, 6rem);
+            font-weight: 800;
+            letter-spacing: 0.22em;
+            color: #ffffff;
+            text-indent: 0.22em;
+            text-shadow: 0 10px 40px rgba(0, 0, 0, 0.28);
+        }
+
+        .game-subtitle {
+            margin-top: 8px;
+            font-size: 0.9rem;
+            font-weight: 400;
+            letter-spacing: 0.32em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.72);
+        }
+
+        .prompt-pill {
+            padding: 14px 32px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #ffffff;
+            font-size: 0.95rem;
+            font-weight: 600;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            animation: pulsePrompt 2s ease-in-out infinite;
+        }
+
+        @keyframes pulsePrompt {
+            0%, 100% { transform: scale(1); opacity: 0.9; }
+            50% { transform: scale(1.05); opacity: 1; }
+        }
+
+        /* Game Over Screen */
+        #gameover-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+
+        #gameover-screen.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .gameover-card {
+            width: 100%;
+            max-width: 360px;
+            padding: 40px 32px;
+            border-radius: 28px;
+            background: rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+            text-align: center;
+            transform: translateY(20px) scale(0.95);
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+    
+
+        #gameover-screen.visible .gameover-card {
+            transform: translateY(0) scale(1);
+        }
+
+        .gameover-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 0.24em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.72);
+            margin-bottom: 18px;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 32px;
+            padding: 18px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.16);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1;
+        }
+
+        .stat-title {
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.65);
+        }
+
+        #restart-btn {
+            width: 100%;
+            padding: 16px 24px;
+            border-radius: 999px;
+            border: none;
+            background: #ffffff;
+            color: #0f172a;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+            transition: transform 0.15s ease, box-shadow 0.2s ease;
+        }
+
+        #restart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Top right controls container */
+        #top-controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .control-btn {
+            height: 44px;
+            padding: 0 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.15s ease;
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.22);
+            transform: scale(1.04);
+        }
+
+          #sound-btn {
+            width: 44px;
+            padding: 0;
+            border-radius: 50%;
+        }
+
+        #sound-btn svg {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Container do Canvas Three.js -->
+    <div id="canvas-container"></div>
+
+    <!-- Controles Superiores (Tema + Som) -->
+    <div id="top-controls">
+        <button id="theme-btn" class="control-btn" aria-label="Alternar Tema Visual" title="Alternar Tema">
+            <span id="theme-label">Tema: Minimalista</span>
+        </button>
+        <button id="sound-btn" class="control-btn" aria-label="Alternar Som" title="Alternar Som">
+            <svg id="sound-on-icon" viewBox="0 0 24 24">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg id="sound-off-icon" viewBox="0 0 24 24" style="display: none;">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+        </button>
+    </div>
+
+    <!-- HUD de Pontuação -->
+    <div id="ui-layer">
+        <div id="score-container" style="opacity: 0;">
+            <div id="score">0</div>
+            <div id="combo-badge">PERFEITO! ×2</div>
+        </div>
+    </div>
+
+    <!-- Tela Inicial -->
+    <div id="start-screen">
+        <div class="title-block">
+            <h1 class="game-title">TORRE 3D</h1>
+            <p class="game-subtitle">Precisão e Ritmo</p>
+        </div>
+        <div class="prompt-pill">Toque ou Espaço para Jogar</div>
+    </div>
+
+    <!-- Tela de Fim de Jogo -->
+    <div id="gameover-screen">
+        <div class="gameover-card">
+            <div class="gameover-label">Fim de Jogo</div>
+            <div class="stats-row">
+                <div class="stat-item">
+                    <span class="stat-value" id="final-score">0</span>
+                    <span class="stat-title">Pontos</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="best-score">0</span>
+                    <span class="stat-title">Recorde</span>
+                </div>
+            </div>
+            <button id="restart-btn">Jogar Novamente</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * TORRE 3D (Empilhador de Blocos)
+         * Arquivo único com Three.js + Web Audio API + Temas Visuais
+         * Variáveis, funções e comentários em Português.
+         */
+
+        // ============================================================
+        // 1. MOTOR DE ÁUDIO (Web Audio API)
+        // ============================================================
+        class MotorDeSom {
+            constructor() {
+                this.contexto = null;
+                this.mudo = false;
+                // Escala pentatônica harmônica para sons que sobem de tom
+                this.escala = [
+                    261.63, 293.66, 329.63, 392.00, 440.00,
+                    523.25, 587.33, 659.25, 783.99, 880.00,
+                    1046.50, 1174.66, 1318.51
+                ];
+            }
+
+            iniciar() {
+                if (!this.contexto) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) {
+                        this.contexto = new AudioCtx();
+                    }
+                }
+                if (this.contexto && this.contexto.state === 'suspended') {
+                    this.contexto.resume();
+                }
+            }
+
+            alternarMudo() {
+                this.mudo = !this.mudo;
+                return this.mudo;
+            }
+
+            tocarEncaixe() {
+                if (this.mudo || !this.contexto) return;
+                const agora = this.contexto.currentTime;
+                const osc = this.contexto.createOscillator();
+                const ganho = this.contexto.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(160, agora);
+                osc.frequency.exponentialRampToValueAtTime(65, agora + 0.08);
+                ganho.gain.setValueAtTime(0.18, agora);
+                ganho.gain.exponentialRampToValueAtTime(0.001, agora + 0.1);
+                osc.connect(ganho);
+                ganho.connect(this.contexto.destination);
+                osc.start(agora);
+                osc.stop(agora + 0.11);
+            }
+
+         tocarPerfeito(sequencia) {
+                if (this.mudo || !this.contexto) return;
+                const agora = this.contexto.currentTime;
+                const indice = Math.min(sequencia, this.escala.length - 1);
+                const freqBase = this.escala[indice];
+
+                // Som cristalino principal
+                const osc1 = this.contexto.createOscillator();
+                const ganho1 = this.contexto.createGain();
+                osc1.type = 'sine';
+                osc1.frequency.setValueAtTime(freqBase, agora);
+                ganho1.gain.setValueAtTime(0.22, agora);
+                ganho1.gain.exponentialRampToValueAtTime(0.001, agora + 0.45);
+                osc1.connect(ganho1);
+                ganho1.connect(this.contexto.destination);
+                osc1.start(agora);
+                osc1.stop(agora + 0.46);
+
+                // Harmônico extra
+                const osc2 = this.contexto.createOscillator();
+                const ganho2 = this.contexto.createGain();
+                osc2.type = 'triangle';
+                osc2.frequency.setValueAtTime(freqBase * 1.5, agora + 0.03);
+                ganho2.gain.setValueAtTime(0.12, agora + 0.03);
+                ganho2.gain.exponentialRampToValueAtTime(0.001, agora + 0.4);
+                osc2.connect(ganho2);
+                ganho2.connect(this.contexto.destination);
+                osc2.start(agora + 0.03);
+                osc2.stop(agora + 0.42);
+            }           tocarFimDeJogo() {
+                if (this.mudo || !this.contexto) return;
+                const agora = this.contexto.currentTime;
+                const notas = [261.63, 220.0, 174.61];
+                notas.forEach((freq, i) => {
+                    const osc = this.contexto.createOscillator();
+                    const ganho = this.contexto.createGain();
+                    osc.type = 'sine';
+                    const tempo = agora + i * 0.12;
+                    osc.frequency.setValueAtTime(freq, tempo);
+                    osc.frequency.exponentialRampToValueAtTime(freq * 0.92, tempo + 0.25);
+                    ganho.gain.setValueAtTime(0.16, tempo);
+                    ganho.gain.exponentialRampToValueAtTime(0.001, tempo + 0.35);
+                    osc.connect(ganho);
+                    ganho.connect(this.contexto.destination);
+                    osc.start(tempo);
+                    osc.stop(tempo + 0.36);
+                });
+            }
+        }
+
+ 
+        // ============================================================
+        // 2. CONSTANTES E ESTADO DO JOGO
+        // ============================================================
+        const ALTURA_BLOCO = 0.65;
+        const TAMANHO_INICIAL = 3.2;
+        const LIMITE_BALANCO = 4.2;
+        const LIMITE_PERFEITO = 0.14;
+        const VELOCIDADE_BASE = 2.6;
+        const VELOCIDADE_MAXIMA = 6.8;
+        const CHAVE_SALVAMENTO = 'torre3d_recorde_v1';
+
+        // 3 Temas Visuais Selecionáveis
+        const TEMAS = [
+            {
+   
+                id: 'minimalista',
+                nome: 'Minimalista',
+                fundo: (h) => `linear-gradient(155deg, hsl(${(h + 180) % 360}, 36%, 18%) 0%, hsl(${(h + 212) % 360}, 38%, 28%) 55%, hsl(${(h + 180) % 360}, 32%, 38%) 100%)`,
+                corNeblina: 0x1e293b,
+                densidadeNeblina: 0.015,
+                luzCeu: 0xffffff,
+                luzChao: 0x334155,
+                intHemi: 0.8,
+                corDir: 0xffffff,
+                intDir: 0.78,
+                sat: 68,
+                luz: 60,
+                rugosidade: 0.35,
+                metalico: 0.08,
+                intEmissiva: 0.0
+            },
+            {
+                id: 'neon',
+                nome: 'Neon',
+                fundo: () => `linear-gradient(160deg, #050214 0%, #12062e 50%, #091833 100%)`,
+                corNeblina: 0x09041c,
+                densidadeNeblina: 0.025,
+                luzCeu: 0x38bdf8,
+                luzChao: 0xec4899,
+                intHemi: 0.55,
+                corDir: 0x7dd3fc,
+                intDir: 0.9,
+                sat: 95,
+                luz: 55,
+                rugosidade: 0.2,
+                metalico: 0.35,
+                intEmissiva: 0.28
+            },
+            {
+                id: 'pordosol',
+                nome: 'Pôr do Sol',
+                fundo: () => `linear-gradient(165deg, #2d142c 0%, #801336 48%, #c72c41 78%, #ee4540 100%)`,
+                corNeblina: 0x4a1530,
+                densidadeNeblina: 0.02,
+                luzCeu: 0xffd3b6,
+                luzChao: 0x511845,
+                intHemi: 0.75,
+                corDir: 0xffb26b,
+                intDir: 0.95,
+                sat: 78,
+                luz: 58,
+                rugosidade: 0.4,
+                metalico: 0.1,
+                intEmissiva: 0.06
+            }
+        ];
+
+        let indiceTemaAtual = 0;
+        const ESTADOS = {
+            PRONTO: 'pronto',
+            JOGANDO: 'jogando',
+            FIM: 'fim'
+        };
+
+        let estadoJogo = ESTADOS.PRONTO;
+        let pontos = 0;
+        let recorde = parseInt(localStorage.getItem(CHAVE_SALVAMENTO) || '0', 10);
+        let combo = 0;
+        let eixoAtivo = 'x';
+        let direcao = 1;
+        let matizBase = Math.floor(Math.random() * 360);
+
+        let pilha = [];          // Blocos empilhados
+        let sobras = [];         // Pedaços cortados caindo
+        let aneisPulso = [];     // Anéis brilhantes do encaixe perfeito
+        let particulas = [];     // Partículas de comemoração
+        let blocoAtual = null;
+
+        let alvoCameraY = 0;
+        let intensidadeTremor = 0;
+        let relogio = new THREE.Clock();
+
+        const som = new MotorDeSom();
+
+        // Elementos da Tela (DOM)
+        const elPontos = document.getElementById('score');
+        const containerPontos = document.getElementById('score-container');
+        const badgeCombo = document.getElementById('combo-badge');
+        const telaInicial = document.getElementById('start-screen');
+        const telaFimDeJogo = document.getElementById('gameover-screen');
+        const elPontosFinais = document.getElementById('final-score');
+        const elRecorde = document.getElementById('best-score');
+        const btnReiniciar = document.getElementById('restart-btn');
+        const btnTema = document.getElementById('theme-btn');
+        const labelTema = document.getElementById('theme-label');
+        const btnSom = document.getElementById('sound-btn');
+        const iconeSomLigado = document.getElementById('sound-on-icon');
+        const iconeSomDesligado = document.getElementById('sound-off-icon');
+        const containerCanvas = document.getElementById('canvas-container');
+
+        // ============================================================
+        // 3. CONFIGURAÇÃO DA CENA THREE.JS
+        // ============================================================
+        const cena = new THREE.Scene();
+        cena.fog = new THREE.FogExp2(TEMAS[0].corNeblina, TEMAS[0].densidadeNeblina);
+        const proporcao = window.innerWidth / window.innerHeight;
+        const tamanhoFrustum = 11.5;
+        const camera = new THREE.OrthographicCamera(
+            (-tamanhoFrustum * proporcao) / 2,
+            (tamanhoFrustum * proporcao) / 2,
+            tamanhoFrustum / 2,
+            -tamanhoFrustum / 2,
+            -100,
+            100
+        );
+        camera.position.set(10, 10, 10);
+        camera.lookAt(0, 0, 0);
+
+        const renderizador = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderizador.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderizador.setSize(window.innerWidth, window.innerHeight);
+        renderizador.shadowMap.enabled = true;
+        renderizador.shadowMap.type = THREE.PCFSoftShadowMap;
+        containerCanvas.appendChild(renderizador.domElement);
+
+        // Iluminação
+        const luzHemisferica = new THREE.HemisphereLight(0xffffff, 0x334155, 0.78);
+        luzHemisferica.position.set(0, 20, 0);
+        cena.add(luzHemisferica);
+
+        const luzDirecional = new THREE.DirectionalLight(0xffffff, 0.75);
+        luzDirecional.position.set(12, 22, 10);
+        luzDirecional.castShadow = true;
+        luzDirecional.shadow.mapSize.width = 1024;
+        luzDirecional.shadow.mapSize.height = 1024;
+        luzDirecional.shadow.camera.near = 1;
+        luzDirecional.shadow.camera.far = 60;
+        const limiteSombra = 10;
+        luzDirecional.shadow.camera.left = -limiteSombra;
+        luzDirecional.shadow.camera.right = limiteSombra;
+        luzDirecional.shadow.camera.top = limiteSombra;
+        luzDirecional.shadow.camera.bottom = -limiteSombra;
+        luzDirecional.shadow.bias = -0.0005;
+        cena.add(luzDirecional);
+        cena.add(luzDirecional.target);
+
+        const luzContorno = new THREE.DirectionalLight(0xffffff, 0.25);
+        luzContorno.position.set(-10, 8, -10);
+        cena.add(luzContorno);
+
+        // ============================================================
+        // 4. CORES, TEMAS E EFEITOS VISUAIS
+        // ============================================================
+        function obterTemaAtivo() {
+            return TEMAS[indiceTemaAtual];
+        }
+
+        function obterCorCamada(indiceCamada) {
+            const tema = obterTemaAtivo();
+            let matiz;
+            if (tema.id === 'neon') {
+                matiz = (280 + indiceCamada * 11) % 360;
+            } else if (tema.id === 'pordosol') {
+                matiz = (10 + (Math.sin(indiceCamada * 0.18) * 0.5 + 0.5) * 42) % 360;
+            } else {
+                matiz = (matizBase + indiceCamada * 4.5) % 360;
+            }
+            return new THREE.Color(`hsl(${matiz}, ${tema.sat}%, ${tema.luz}%)`);
+        }
+
+        function aplicarTemaVisual() {
+            const tema = obterTemaAtivo();
+            labelTema.textContent = `Tema: ${tema.nome}`;
+            cena.fog.color.setHex(tema.corNeblina);
+            cena.fog.density = tema.densidadeNeblina;
+            luzHemisferica.color.setHex(tema.luzCeu);
+            luzHemisferica.groundColor.setHex(tema.luzChao);
+            luzHemisferica.intensity = tema.intHemi;
+            luzDirecional.color.setHex(tema.corDir);
+            luzDirecional.intensity = tema.intDir;
+            atualizarFundoGradiente(pontos);
+
+            pilha.forEach((item, idx) => {
+                const cor = obterCorCamada(idx);
+                item.mesh.material.color.copy(cor);
+                item.mesh.material.roughness = tema.rugosidade;
+                item.mesh.material.metalness = tema.metalico;
+                item.mesh.material.emissive.copy(cor);
+                item.mesh.material.emissiveIntensity = tema.intEmissiva;
+            });
+
+            if (blocoAtual) {
+                const cor = obterCorCamada(pilha.length);
+                blocoAtual.cor = cor;
+                blocoAtual.mesh.material.color.copy(cor);
+                blocoAtual.mesh.material.roughness = tema.rugosidade;
+                blocoAtual.mesh.material.metalness = tema.metalico;
+                blocoAtual.mesh.material.emissive.copy(cor);
+                blocoAtual.mesh.material.emissiveIntensity = tema.intEmissiva;
+            }
+        }
+
+        function atualizarFundoGradiente(indiceCamada) {
+            const tema = obterTemaAtivo();
+            document.body.style.background = tema.fundo((matizBase + indiceCamada * 4.5) % 360);
+        }
+
+        function criarBlocoMesh(largura, altura, profundidade, cor) {
+            const tema = obterTemaAtivo();
+            const geometria = new THREE.BoxGeometry(largura, altura, profundidade);
+            const material = new THREE.MeshStandardMaterial({
+                color: cor,
+                roughness: tema.rugosidade,
+                metalness: tema.metalico,
+                emissive: cor,
+                emissiveIntensity: tema.intEmissiva
+            });
+            const mesh = new THREE.Mesh(geometria, material);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            return mesh;
+        }
+
+        function criarAnelPulso(x, y, z, largura, profundidade) {
+            const margem = 0.2;
+            const extL = largura + margem * 2;
+            const extP = profundidade + margem * 2;
+            const forma = new THREE.Shape();
+            forma.moveTo(-extL / 2, -extP / 2);
+            forma.lineTo(extL / 2, -extP / 2);
+            forma.lineTo(extL / 2, extP / 2);
+            forma.lineTo(-extL / 2, extP / 2);
+            forma.closePath();
+
+            const furo = new THREE.Path();
+            const intL = Math.max(0.05, largura - 0.06);
+            const intP = Math.max(0.05, profundidade - 0.06);
+            furo.moveTo(-intL / 2, -intP / 2);
+            furo.lineTo(intL / 2, -intP / 2);
+            furo.lineTo(intL / 2, intP / 2);
+            furo.lineTo(-intL / 2, intP / 2);
+            furo.closePath();
+            forma.holes.push(furo);
+
+            const geometria = new THREE.ShapeGeometry(forma);
+            geometria.rotateX(-Math.PI / 2);
+            const material = new THREE.MeshBasicMaterial({
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.9,
+                side: THREE.DoubleSide
+            });
+            const anel = new THREE.Mesh(geometria, material);
+            anel.position.set(x, y - ALTURA_BLOCO / 2 + 0.02, z);
+            cena.add(anel);
+
+            aneisPulso.push({ mesh: anel, vida: 0, vidaMax: 0.5 });
+        }
+
+        function criarParticulasPerfeito(x, y, z, cor) {
+            const quantidade = 14;
+            const geometria = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+            for (let i = 0; i < quantidade; i++) {
+                const material = new THREE.MeshBasicMaterial({
+                    color: i % 2 === 0 ? 0xffffff : cor,
+                    transparent: true,
+                    opacity: 1
+                });
+                const mesh = new THREE.Mesh(geometria, material);
+                mesh.position.set(
+                    x + (Math.random() - 0.5) * 1.4,
+                    y,
+                    z + (Math.random() - 0.5) * 1.4
+                );
+                const angulo = Math.random() * Math.PI * 2;
+                const velocidade = 2.2 + Math.random() * 2.8;
+                cena.add(mesh);
+                particulas.push({
+                    mesh,
+                    vx: Math.cos(angulo) * velocidade,
+                    vy: 2.2 + Math.random() * 2.5,
+                    vz: Math.sin(angulo) * velocidade,
+                    velRot: (Math.random() - 0.5) * 10,
+                    vida: 0,
+                    vidaMax: 0.65 + Math.random() * 0.25
+                });
+            }
+        }
+
+        function criarSobraCaindo(x, y, z, largura, profundidade, cor, eixo, sinalDir) {
+            const mesh = criarBlocoMesh(largura, ALTURA_BLOCO, profundidade, cor);
+            mesh.position.set(x, y, z);
+            cena.add(mesh);
+
+            const giro = 2.2 + Math.random() * 1.8;
+            sobras.push({
+                mesh,
+                vx: eixo === 'x' ? sinalDir * (1.0 + Math.random() * 0.8) : 0,
+                vy: -0.5,
+                vz: eixo === 'z' ? sinalDir * (1.0 + Math.random() * 0.8) : 0,
+                rx: eixo === 'z' ? sinalDir * giro : (Math.random() - 0.5) * 0.8,
+                rz: eixo === 'x' ? -sinalDir * giro : (Math.random() - 0.5) * 0.8
+            });
+        }
+
+        // ============================================================
+        // 5. FLUXO DO JOGO E CORTE DOS BLOCOS
+        // ============================================================
+        function limparCena() {
+            pilha.forEach(item => cena.remove(item.mesh));
+            sobras.forEach(item => cena.remove(item.mesh));
+            aneisPulso.forEach(item => cena.remove(item.mesh));
+            particulas.forEach(item => cena.remove(item.mesh));
+            if (blocoAtual) {
+                cena.remove(blocoAtual.mesh);
+                blocoAtual = null;
+            }
+            pilha = [];
+            sobras = [];
+            aneisPulso = [];
+            particulas = [];
+        }
+
+        function prepararJogo() {
+            limparCena();
+            matizBase = Math.floor(Math.random() * 360);
+            pontos = 0;
+            combo = 0;
+            eixoAtivo = 'x';
+            direcao = 1;
+            alvoCameraY = 0;
+            intensidadeTremor = 0;
+
+            atualizarUIPontos(false);
+            atualizarUICombo(0);
+            atualizarFundoGradiente(0);
+
+            // Base fixa da torre
+            const alturaBase = 5;
+            const corBase = obterCorCamada(0);
+            const meshBase = criarBlocoMesh(TAMANHO_INICIAL, alturaBase, TAMANHO_INICIAL, corBase);
+            meshBase.position.set(0, -alturaBase / 2, 0);
+            cena.add(meshBase);
+
+            pilha.push({
+                mesh: meshBase,
+                largura: TAMANHO_INICIAL,
+                profundidade: TAMANHO_INICIAL,
+                x: 0,
+                z: 0,
+                y: -ALTURA_BLOCO / 2
+            });
+
+            camera.position.set(10, 10, 10);
+            camera.lookAt(0, 0, 0);
+            luzDirecional.position.set(12, 22, 10);
+            luzDirecional.target.position.set(0, 0, 0);
+        }
+
+        function criarProximoBloco() {
+            const topo = pilha[pilha.length - 1];
+            const indiceCamada = pilha.length;
+            const cor = obterCorCamada(indiceCamada);
+            const y = (indiceCamada - 1) * ALTURA_BLOCO + ALTURA_BLOCO / 2;
+
+            eixoAtivo = indiceCamada % 2 === 1 ? 'x' : 'z';
+            direcao = Math.random() > 0.5 ? 1 : -1;
+
+            const inicioX = eixoAtivo === 'x' ? -LIMITE_BALANCO * direcao : topo.x;
+            const inicioZ = eixoAtivo === 'z' ? -LIMITE_BALANCO * direcao : topo.z;
+
+            const mesh = criarBlocoMesh(topo.largura, ALTURA_BLOCO, topo.profundidade, cor);
+            mesh.position.set(inicioX, y, inicioZ);
+            cena.add(mesh);
+
+            blocoAtual = {
+                mesh,
+                largura: topo.largura,
+                profundidade: topo.profundidade,
+                x: inicioX,
+                y,
+                z: inicioZ,
+                cor
+            };
+
+            alvoCameraY = (indiceCamada - 1) * ALTURA_BLOCO;
+        }
+
+        function iniciarJogo() {
+            som.iniciar();
+            prepararJogo();
+            estadoJogo = ESTADOS.JOGANDO;
+            telaInicial.classList.add('hidden');
+            telaFimDeJogo.classList.remove('visible');
+            containerPontos.style.opacity = '1';
+            criarProximoBloco();
+        }
+
+        function soltarBloco() {
+            if (!blocoAtual) return;
+
+            const anterior = pilha[pilha.length - 1];
+            const atual = blocoAtual;
+            const eixo = eixoAtivo;
+            const tamanho = eixo === 'x' ? atual.largura : atual.profundidade;
+            const diferenca = atual[eixo] - anterior[eixo];
+            const distAbs = Math.abs(diferenca);
+
+            // Errou completamente -> Fim de Jogo
+            if (distAbs >= tamanho) {
+                criarSobraCaindo(
+                    atual.x, atual.y, atual.z,
+                    atual.largura, atual.profundidade,
+                    atual.cor, eixo, diferenca >= 0 ? 1 : -1
+                );
+                cena.remove(atual.mesh);
+                blocoAtual = null;
+                finalizarJogo();
+                return;
+            }
+
+            // Verifica encaixe perfeito
+            if (distAbs <= LIMITE_PERFEITO) {
+                combo++;
+                atual.x = anterior.x;
+                atual.z = anterior.z;
+                atual.mesh.position.set(atual.x, atual.y, atual.z);
+
+                criarAnelPulso(atual.x, atual.y, atual.z, atual.largura, atual.profundidade);
+                criarParticulasPerfeito(atual.x, atual.y, atual.z, atual.cor);
+                som.tocarPerfeito(combo - 1);
+                intensidadeTremor = 0.085;
+                atualizarUICombo(combo);
+            } else {
+                combo = 0;
+                atualizarUICombo(0);
+
+                // Corta a parte que sobrou
+                const novoTamanho = tamanho - distAbs;
+                const tamanhoSobra = distAbs;
+                const novaPos = anterior[eixo] + diferenca / 2;
+                const dirSobra = diferenca > 0 ? 1 : -1;
+                const posSobra = novaPos + dirSobra * (novoTamanho / 2 + tamanhoSobra / 2);
+
+                cena.remove(atual.mesh);
+                if (eixo === 'x') {
+                    atual.largura = novoTamanho;
+                    atual.x = novaPos;
+                    criarSobraCaindo(posSobra, atual.y, atual.z, tamanhoSobra, atual.profundidade, atual.cor, 'x', dirSobra);
+                } else {
+                    atual.profundidade = novoTamanho;
+                    atual.z = novaPos;
+                    criarSobraCaindo(atual.x, atual.y, posSobra, atual.largura, tamanhoSobra, atual.cor, 'z', dirSobra);
+                }
+
+                const meshCortado = criarBlocoMesh(atual.largura, ALTURA_BLOCO, atual.profundidade, atual.cor);
+                meshCortado.position.set(atual.x, atual.y, atual.z);
+                cena.add(meshCortado);
+                atual.mesh = meshCortado;
+
+                som.tocarEncaixe();
+                const proporcaoCorte = distAbs / tamanho;
+                intensidadeTremor = 0.05 + proporcaoCorte * 0.18;
+            }
+
+            pilha.push({
+                mesh: atual.mesh,
+                largura: atual.largura,
+                profundidade: atual.profundidade,
+                x: atual.x,
+                y: atual.y,
+                z: atual.z
+            });
+            blocoAtual = null;
+
+            pontos++;
+            atualizarUIPontos(true);
+            atualizarFundoGradiente(pontos);
+
+            criarProximoBloco();
+        }
+
+        function finalizarJogo() {
+            estadoJogo = ESTADOS.FIM;
+            som.tocarFimDeJogo();
+            intensidadeTremor = 0.22;
+
+            if (pontos > recorde) {
+                recorde = pontos;
+                localStorage.setItem(CHAVE_SALVAMENTO, String(recorde));
+            }
+
+            elPontosFinais.textContent = pontos;
+            elRecorde.textContent = recorde;
+            atualizarUICombo(0);
+
+            setTimeout(() => {
+                telaFimDeJogo.classList.add('visible');
+            }, 420);
+        }
+
+        function atualizarUIPontos(animar) {
+            elPontos.textContent = pontos;
+            if (animar) {
+                elPontos.classList.remove('pop');
+                void elPontos.offsetWidth;
+                elPontos.classList.add('pop');
+                setTimeout(() => elPontos.classList.remove('pop'), 150);
+            }
+        }
+
+        function atualizarUICombo(comboAtual) {
+            if (comboAtual >= 2) {
+                badgeCombo.textContent = `PERFEITO! ×${comboAtual}`;
+                badgeCombo.classList.add('visible');
+            } else if (comboAtual === 1) {
+                badgeCombo.textContent = `PERFEITO!`;
+                badgeCombo.classList.add('visible');
+            } else {
+                badgeCombo.classList.remove('visible');
+            }
+        }
+
+        // ============================================================
+        // 6. CONTROLES E EVENTOS
+        // ============================================================
+        function executarAcao() {
+            if (estadoJogo === ESTADOS.PRONTO) {
+                iniciarJogo();
+            } else if (estadoJogo === ESTADOS.JOGANDO) {
+                soltarBloco();
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (estadoJogo === ESTADOS.FIM && telaFimDeJogo.classList.contains('visible')) {
+                    iniciarJogo();
+                } else {
+                    executarAcao();
+                }
+            }
+        });
+
+        containerCanvas.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            executarAcao();
+        });
+
+        btnReiniciar.addEventListener('click', (e) => {
+            e.stopPropagation();
+            iniciarJogo();
+        });
+
+        btnTema.addEventListener('click', (e) => {
+            e.stopPropagation();
+            indiceTemaAtual = (indiceTemaAtual + 1) % TEMAS.length;
+            aplicarTemaVisual();
+        });
+
+        btnSom.addEventListener('click', (e) => {
+            e.stopPropagation();
+            som.iniciar();
+            const estaMudo = som.alternarMudo();
+            iconeSomLigado.style.display = estaMudo ? 'none' : 'block';
+            iconeSomDesligado.style.display = estaMudo ? 'block' : 'none';
+        });
+
+        window.addEventListener('resize', () => {
+            const novaProporcao = window.innerWidth / window.innerHeight;
+            camera.left = (-tamanhoFrustum * novaProporcao) / 2;
+            camera.right = (tamanhoFrustum * novaProporcao) / 2;
+            camera.top = tamanhoFrustum / 2;
+            camera.bottom = -tamanhoFrustum / 2;
+            camera.updateProjectionMatrix();
+            renderizador.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // ============================================================
+        // 7. LOOP PRINCIPAL DE ANIMAÇÃO
+        // ============================================================
+        function animar() {
+            requestAnimationFrame(animar);
+            const dt = Math.min(relogio.getDelta(), 0.05);
+
+            // Movimenta o bloco atual de um lado para o outro
+            if (estadoJogo === ESTADOS.JOGANDO && blocoAtual) {
+                const velocidade = Math.min(VELOCIDADE_BASE + pontos * 0.095, VELOCIDADE_MAXIMA);
+                blocoAtual[eixoAtivo] += direcao * velocidade * dt;
+
+                if (blocoAtual[eixoAtivo] > LIMITE_BALANCO) {
+                    blocoAtual[eixoAtivo] = LIMITE_BALANCO;
+                    direcao = -1;
+                } else if (blocoAtual[eixoAtivo] < -LIMITE_BALANCO) {
+                    blocoAtual[eixoAtivo] = -LIMITE_BALANCO;
+                    direcao = 1;
+                }
+                blocoAtual.mesh.position.set(blocoAtual.x, blocoAtual.y, blocoAtual.z);
+            }
+
+            // Atualiza pedaços cortados caindo
+            for (let i = sobras.length - 1; i >= 0; i--) {
+                const s = sobras[i];
+                s.vy -= 18 * dt;
+                s.mesh.position.x += s.vx * dt;
+                s.mesh.position.y += s.vy * dt;
+                s.mesh.position.z += s.vz * dt;
+                s.mesh.rotation.x += s.rx * dt;
+                s.mesh.rotation.z += s.rz * dt;
+
+                if (s.mesh.position.y < alvoCameraY - 22) {
+                    cena.remove(s.mesh);
+                    sobras.splice(i, 1);
+                }
+            }
+
+            // Atualiza anéis brilhantes
+            for (let i = aneisPulso.length - 1; i >= 0; i--) {
+                const a = aneisPulso[i];
+                a.vida += dt;
+                const progresso = a.vida / a.vidaMax;
+                const escala = 1 + progresso * 0.45;
+                a.mesh.scale.set(escala, 1, escala);
+                a.mesh.material.opacity = Math.max(0, 1 - progresso);
+                if (a.vida >= a.vidaMax) {
+                    cena.remove(a.mesh);
+                    aneisPulso.splice(i, 1);
+                }
+            }
+
+            // Atualiza partículas
+            for (let i = particulas.length - 1; i >= 0; i--) {
+                const p = particulas[i];
+                p.vida += dt;
+                p.vy -= 9.8 * dt;
+                p.mesh.position.x += p.vx * dt;
+                p.mesh.position.y += p.vy * dt;
+                p.mesh.position.z += p.vz * dt;
+                p.mesh.rotation.x += p.velRot * dt;
+                p.mesh.rotation.y += p.velRot * dt;
+                const progresso = p.vida / p.vidaMax;
+                const escala = Math.max(0.01, 1 - progresso);
+                p.mesh.scale.set(escala, escala, escala);
+                p.mesh.material.opacity = 1 - progresso;
+
+                if (p.vida >= p.vidaMax) {
+                    cena.remove(p.mesh);
+                    particulas.splice(i, 1);
+                }
+            }
+
+            // Movimento suave da câmera + tremor (screen shake)
+            const yDesejado = alvoCameraY + 10;
+            camera.position.y += (yDesejado - camera.position.y) * Math.min(1, dt * 4.5);
+
+            let tremorX = 0;
+            let tremorY = 0;
+            if (intensidadeTremor > 0.002) {
+                tremorX = (Math.random() - 0.5) * intensidadeTremor;
+                tremorY = (Math.random() - 0.5) * intensidadeTremor;
+                intensidadeTremor *= Math.pow(0.04, dt);
+            } else {
+                intensidadeTremor = 0;
+            }
+
+            camera.position.x = 10 + tremorX;
+            camera.position.z = 10 + tremorY;
+            camera.lookAt(0, camera.position.y - 10, 0);
+
+            luzDirecional.position.y = camera.position.y + 12;
+            luzDirecional.target.position.y = camera.position.y - 10;
+
+            renderizador.render(cena, camera);
+        }
+
+        // Inicia ao carregar a página
+        window.onload = () => {
+            prepararJogo();
+            animar();
+        };
+    </script>
+</body>
+</html>
