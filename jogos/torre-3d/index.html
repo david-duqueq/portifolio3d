@@ -1180,5 +1180,43 @@
             animar();
         };
     </script>
+
+<style>
+#ranking-global{position:fixed;left:16px;top:16px;z-index:50;background:rgba(15,23,42,.72);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:16px;padding:12px 16px;font-family:Inter,sans-serif;backdrop-filter:blur(10px);max-width:220px}
+#ranking-global h3{font-size:.8rem;letter-spacing:.15em;margin-bottom:8px}
+#ranking-lista{font-size:.85rem;line-height:1.5;list-style:none}
+#ranking-form{margin-top:10px;display:none;gap:6px}
+#ranking-nome{width:110px;padding:6px;border-radius:8px;border:none}
+#ranking-enviar{padding:6px 10px;border-radius:8px;border:none;background:#fff;font-weight:700;cursor:pointer}
+</style>
+<div id="ranking-global"><h3>🏆 RANKING GLOBAL</h3><ol id="ranking-lista"><li>Carregando…</li></ol>
+<div id="ranking-form"><input id="ranking-nome" maxlength="12" placeholder="Seu nome"><button id="ranking-enviar">Enviar</button></div></div>
+<script>
+(function(){
+const URL_BD='https://david-duque-default-rtdb.firebaseio.com/board-torre.json';
+const lista=document.getElementById('ranking-lista'),form=document.getElementById('ranking-form'),nome=document.getElementById('ranking-nome');
+nome.value=localStorage.getItem('torre3d_nome')||'';
+async function carregar(){
+ try{const r=await fetch(URL_BD);if(!r.ok)throw 0;const d=await r.json()||{};
+  const top=Object.values(d).sort((a,b)=>b.s-a.s).slice(0,10);
+  lista.innerHTML=top.length?top.map((e,i)=>`<li>${i+1}. ${String(e.n).replace(/[<>&]/g,'')} — <b>${e.s}</b></li>`).join(''):'<li>Seja o primeiro!</li>';
+ }catch(e){const local=JSON.parse(localStorage.getItem('torre3d_board_local')||'[]');
+  lista.innerHTML=local.length?local.map((e,i)=>`<li>${i+1}. ${e.n} — <b>${e.s}</b></li>`).join(''):'<li>Ranking em breve</li>';}
+}
+carregar();
+// mostra formulário quando tela de fim aparece
+const tela=document.getElementById('gameover-screen');
+new MutationObserver(()=>{if(tela.classList.contains('visible'))form.style.display='flex';}).observe(tela,{attributes:true,attributeFilter:['class']});
+document.getElementById('ranking-enviar').onclick=async()=>{
+ const n=(nome.value.trim()||'JOGADOR').toUpperCase().slice(0,12);
+ const s=parseInt(document.getElementById('final-score').textContent||'0',10);
+ localStorage.setItem('torre3d_nome',n);
+ const local=JSON.parse(localStorage.getItem('torre3d_board_local')||'[]');local.push({n,s});local.sort((a,b)=>b.s-a.s);
+ localStorage.setItem('torre3d_board_local',JSON.stringify(local.slice(0,10)));
+ try{await fetch(URL_BD,{method:'POST',body:JSON.stringify({n,s,d:Date.now(),t:'TORRE'})});}catch(e){}
+ form.style.display='none';carregar();
+};
+})();
+</script>
 </body>
 </html>
