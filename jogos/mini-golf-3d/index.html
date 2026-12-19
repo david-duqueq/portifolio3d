@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MINI-GOLF 3D // Um Botão</title>
+    <!-- Fonte Google: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(155deg, #064e3b 0%, #065f46 50%, #047857 100%);
+            transition: background 0.8s ease;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            cursor: pointer;
+        }
+
+        canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        /* Camada de Interface (HUD) */
+        #hud {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 24px 20px 36px;
+        }
+
+        .painel-superior {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: rgba(15, 23, 42, 0.35);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            padding: 12px 24px;
+            border-radius: 999px;
+            color: #ffffff;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 64px;
+        }
+
+        .info-valor {
+            font-size: 1.5rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .info-rotulo {
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            opacity: 0.78;
+            margin-top: 3px;
+        }
+
+        .divisor {
+            width: 1px;
+            height: 28px;
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Barra de Força (aparece ao segurar) */
+        #container-forca {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        #container-forca.visivel {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .barra-fundo {
+            width: 240px;
+            height: 14px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            overflow: hidden;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+        }
+
+        #barra-preenchimento {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #4ade80, #facc15, #ef4444);
+            border-radius: 999px;
+        }
+
+        .dica-acao {
+            padding: 12px 26px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #ffffff;
+            font-size: 0.88rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Controles Superiores */
+        #controles-topo {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 30;
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .btn-controle {
+            height: 42px;
+            padding: 0 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            background: rgba(15, 23, 42, 0.35);
+            backdrop-filter: blur(10px);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.15s ease;
+        }
+
+        .btn-controle:hover {
+            background: rgba(255, 255, 255, 0.22);
+            transform: scale(1.04);
+        }
+
+        /* Modal de Vitória / Fim de Fase */
+        #modal-vitoria {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(15, 23, 42, 0.48);
+            backdrop-filter: blur(8px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.35s ease;
+        }
+
+        #modal-vitoria.visivel {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .cartao-vitoria {
+            width: 90%;
+            max-width: 340px;
+            padding: 34px 28px;
+            border-radius: 28px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            text-align: center;
+            color: #ffffff;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+        }
+
+        .titulo-vitoria {
+            font-size: 1.75rem;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .subtitulo-vitoria {
+            font-size: 0.9rem;
+            opacity: 0.85;
+            margin-bottom: 24px;
+        }
+
+        .btn-principal {
+            width: 100%;
+            padding: 14px 22px;
+            border-radius: 999px;
+            border: none;
+            background: #ffffff;
+            color: #0f172a;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+
+    <!-- Botões no canto superior direito -->
+    <div id="controles-topo">
+        <button id="btn-tema" class="btn-controle">Tema: Gramado</button>
+        <button id="btn-reiniciar" class="btn-controle">Reiniciar</button>
+        <button id="btn-som" class="btn-controle">Som: Ligado</button>
+    </div>
+
+    <!-- HUD -->
+    <div id="hud">
+        <div class="painel-superior">
+            <div class="info-item">
+                <span class="info-valor" id="el-fase">1</span>
+                <span class="info-rotulo">Buraco</span>
+            </div>
+            <div class="divisor"></div>
+            <div class="info-item">
+                <span class="info-valor" id="el-tacadas">0</span>
+                <span class="info-rotulo">Tacadas</span>
+            </div>
+            <div class="divisor"></div>
+            <div class="info-item">
+                <span class="info-valor" id="el-total">0</span>
+                <span class="info-rotulo">Total</span>
+            </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; align-items:center; gap:14px;">
+            <div id="container-forca">
+                <div class="barra-fundo">
+                    <div id="barra-preenchimento"></div>
+                </div>
+            </div>
+            <div class="dica-acao" id="dica-texto">Segure Espaço ou o Clique para dar a tacada</div>
+        </div>
+    </div>
+
+    <!-- Modal de Vitória -->
+    <div id="modal-vitoria">
+        <div class="cartao-vitoria">
+            <div class="titulo-vitoria" id="titulo-vitoria">Na caçapa!</div>
+            <div class="subtitulo-vitoria" id="subtitulo-vitoria">Você acertou em 1 tacada (Hole-in-One!)</div>
+            <button class="btn-principal" id="btn-proximo">Próximo Buraco</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * MINI-GOLF 3D (Um Botão)
+         * Código completo em um único arquivo HTML com variáveis e comentários em português.
+         */
+
+        // ============================================================
+        // 1. MOTOR DE SOM (Web Audio API)
+        // ============================================================
+        class MotorDeSom {
+            constructor() {
+                this.contexto = null;
+                this.mudo = false;
+            }
+
+            iniciar() {
+                if (!this.contexto) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.contexto = new AudioCtx();
+                }
+                if (this.contexto && this.contexto.state === 'suspended') {
+                    this.contexto.resume();
+                }
+            }
+
+            alternarMudo() {
+                this.mudo = !this.mudo;
+                return this.mudo;
+            }
+
+            tocarTacada(forca) {
+                if (this.mudo || !this.contexto) return;
+                const agora = this.contexto.currentTime;
+                const osc = this.contexto.createOscillator();
+                const ganho = this.contexto.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(140 + forca * 120, agora);
+                osc.frequency.exponentialRampToValueAtTime(55, agora + 0.09);
+                ganho.gain.setValueAtTime(0.24, agora);
+                ganho.gain.exponentialRampToValueAtTime(0.001, agora + 0.11);
+                osc.connect(ganho);
+                ganho.connect(this.contexto.destination);
+                osc.start(agora);
+                osc.stop(agora + 0.12);
+            }
+
+            tocarRicochete() {
+                if (this.mudo || !this.contexto) return;
+                const agora = this.contexto.currentTime;
+                const osc = this.contexto.createOscillator();
+                const ganho = this.contexto.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(320, agora);
+                osc.frequency.exponentialRampToValueAtTime(180, agora + 0.06);
+                ganho.gain.setValueAtTime(0.14, agora);
+                ganho.gain.exponentialRampToValueAtTime(0.001, agora + 0.07);
+                osc.connect(ganho);
+                ganho.connect(this.contexto.destination);
+                osc.start(agora);
+                osc.stop(agora + 0.08);
+            }
+
+            tocarCacapa() {
+                if (this.mudo || !this.contexto) return;
+                const agora = this.contexto.currentTime;
+                const notas = [523.25, 659.25, 783.99, 1046.5];
+                notas.forEach((freq, i) => {
+                    const osc = this.contexto.createOscillator();
+                    const ganho = this.contexto.createGain();
+                    osc.type = 'sine';
+                    const t = agora + i * 0.07;
+                    osc.frequency.setValueAtTime(freq, t);
+                    ganho.gain.setValueAtTime(0.18, t);
+                    ganho.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+                    osc.connect(ganho);
+                    ganho.connect(this.contexto.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.26);
+                });
+            }
+        }
+
+        const som = new MotorDeSom();
+
+        // ============================================================
+        // 2. TEMAS VISUAIS E FASES
+        // ============================================================
+        const TEMAS = [
+            {
+                nome: 'Gramado',
+                fundo: 'linear-gradient(155deg, #064e3b 0%, #065f46 50%, #047857 100%)',
+                chao: 0x10b981,
+                parede: 0xf8fafc,
+                obstaculo: 0xf59e0b,
+                bola: 0xffffff,
+                seta: 0xfef08a
+            },
+            {
+                nome: 'Neon',
+                fundo: 'linear-gradient(160deg, #050214 0%, #160a33 55%, #0c1f3d 100%)',
+                chao: 0x1e1b4b,
+                parede: 0x38bdf8,
+                obstaculo: 0xec4899,
+                bola: 0xf8fafc,
+                seta: 0x22d3ee
+            },
+            {
+                nome: 'Deserto',
+                fundo: 'linear-gradient(160deg, #78350f 0%, #b45309 50%, #d97706 100%)',
+                chao: 0xfcd34d,
+                parede: 0x92400e,
+                obstaculo: 0xef4444,
+                bola: 0xffffff,
+                seta: 0x7c2d12
+            }
+        ];
+
+        let indiceTema = 0;
+
+        // 3 fases com obstáculos móveis
+        const FASES = [
+            {
+                largura: 6.5,
+                comprimento: 13,
+                inicio: { x: 0, z: 4.8 },
+                buraco: { x: 0, z: -4.8 },
+                obstaculos: []
+            },
+            {
+                largura: 7,
+                comprimento: 14,
+                inicio: { x: 0, z: 5.2 },
+                buraco: { x: 0, z: -5.2 },
+                obstaculos: [
+                    { x: 0, z: 0, w: 2.2, d: 0.6, vel: 2.2, limite: 2.1 }
+                ]
+            },
+            {
+                largura: 7.5,
+                comprimento: 15,
+                inicio: { x: 0, z: 5.8 },
+                buraco: { x: 0, z: -5.8 },
+                obstaculos: [
+                    { x: -1.5, z: 1.8, w: 2.0, d: 0.6, vel: 2.8, limite: 2.4 },
+                    { x: 1.5, z: -1.8, w: 2.0, d: 0.6, vel: -3.2, limite: 2.4 }
+                ]
+            }
+        ];
+
+        // ============================================================
+        // 3. ESTADO DO JOGO E CONSTANTES FÍSICAS
+        // ============================================================
+        const RAIO_BOLA = 0.28;
+        const RAIO_BURACO = 0.46;
+        const FORCA_MAXIMA = 19;
+        const ATRITO = 0.982;
+
+        let faseAtual = 0;
+        let tacadas = 0;
+        let totalTacadas = 0;
+        let estado = 'mirando'; // 'mirando', 'carregando', 'rolando', 'vitoria'
+
+        let anguloMira = -Math.PI / 2;
+        let velGiroMira = 1.85;
+        let forcaAtual = 0;
+        let dirForca = 1;
+
+        let posBola = { x: 0, z: 4.8 };
+        let velBola = { x: 0, z: 0 };
+        let tempoAtual = 0;
+        let obstaculosAtivos = [];
+        let grupoPista = new THREE.Group();
+
+        // Elementos DOM
+        const elFase = document.getElementById('el-fase');
+        const elTacadas = document.getElementById('el-tacadas');
+        const elTotal = document.getElementById('el-total');
+        const elContainerForca = document.getElementById('container-forca');
+        const elBarraForca = document.getElementById('barra-preenchimento');
+        const elDica = document.getElementById('dica-texto');
+        const elModalVitoria = document.getElementById('modal-vitoria');
+        const elTituloVitoria = document.getElementById('titulo-vitoria');
+        const elSubtituloVitoria = document.getElementById('subtitulo-vitoria');
+        const btnProximo = document.getElementById('btn-proximo');
+        const btnTema = document.getElementById('btn-tema');
+        const btnReiniciar = document.getElementById('btn-reiniciar');
+        const btnSom = document.getElementById('btn-som');
+        const containerCanvas = document.getElementById('canvas-container');
+
+        // ============================================================
+        // 4. CENA THREE.JS
+        // ============================================================
+        const cena = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 13.5, 13);
+        camera.lookAt(0, 0, 0);
+
+        const renderizador = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderizador.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderizador.setSize(window.innerWidth, window.innerHeight);
+        renderizador.shadowMap.enabled = true;
+        renderizador.shadowMap.type = THREE.PCFSoftShadowMap;
+        containerCanvas.appendChild(renderizador.domElement);
+
+        // Iluminação
+        const luzHemi = new THREE.HemisphereLight(0xffffff, 0x1e293b, 0.85);
+        cena.add(luzHemi);
+
+        const luzDir = new THREE.DirectionalLight(0xffffff, 0.9);
+        luzDir.position.set(8, 16, 10);
+        luzDir.castShadow = true;
+        luzDir.shadow.mapSize.width = 1024;
+        luzDir.shadow.mapSize.height = 1024;
+        cena.add(luzDir);
+
+        cena.add(grupoPista);
+
+        // Bola de Golfe
+        const geoBola = new THREE.SphereGeometry(RAIO_BOLA, 24, 24);
+        const matBola = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2, metalness: 0.1 });
+        const meshBola = new THREE.Mesh(geoBola, matBola);
+        meshBola.castShadow = true;
+        cena.add(meshBola);
+
+        // Seta de Mira
+        const geoSeta = new THREE.ConeGeometry(0.18, 0.55, 12);
+        geoSeta.rotateX(Math.PI / 2);
+        const matSeta = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+        const meshSeta = new THREE.Mesh(geoSeta, matSeta);
+        cena.add(meshSeta);
+
+        // ============================================================
+        // 5. MONTAGEM DA PISTA E TEMA
+        // ============================================================
+        function montarFase(indice) {
+            while (grupoPista.children.length > 0) {
+                grupoPista.remove(grupoPista.children[0]);
+            }
+            obstaculosAtivos = [];
+
+            const dados = FASES[indice];
+            const tema = TEMAS[indiceTema];
+            document.body.style.background = tema.fundo;
+            btnTema.textContent = `Tema: ${tema.nome}`;
+
+            matBola.color.setHex(tema.bola);
+            matSeta.color.setHex(tema.seta);
+
+            // Gramado / Pista
+            const geoChao = new THREE.BoxGeometry(dados.largura, 0.4, dados.comprimento);
+            const matChao = new THREE.MeshStandardMaterial({ color: tema.chao, roughness: 0.75 });
+            const chao = new THREE.Mesh(geoChao, matChao);
+            chao.position.y = -0.2;
+            chao.receiveShadow = true;
+            grupoPista.add(chao);
+
+            // Paredes Laterais
+            const matParede = new THREE.MeshStandardMaterial({ color: tema.parede, roughness: 0.4 });
+            const espessura = 0.45;
+            const alturaP = 0.75;
+
+            const paredesInfo = [
+                { w: dados.largura + espessura * 2, d: espessura, x: 0, z: -dados.comprimento / 2 - espessura / 2 },
+                { w: dados.largura + espessura * 2, d: espessura, x: 0, z: dados.comprimento / 2 + espessura / 2 },
+                { w: espessura, d: dados.comprimento, x: -dados.largura / 2 - espessura / 2, z: 0 },
+                { w: espessura, d: dados.comprimento, x: dados.largura / 2 + espessura / 2, z: 0 }
+            ];
+
+            paredesInfo.forEach(p => {
+                const meshP = new THREE.Mesh(new THREE.BoxGeometry(p.w, alturaP, p.d), matParede);
+                meshP.position.set(p.x, alturaP / 2 - 0.1, p.z);
+                meshP.castShadow = true;
+                meshP.receiveShadow = true;
+                grupoPista.add(meshP);
+            });
+
+            // Buraco (Caçapa)
+            const geoBuraco = new THREE.CylinderGeometry(RAIO_BURACO, RAIO_BURACO, 0.05, 24);
+            const matBuraco = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+            const meshBuraco = new THREE.Mesh(geoBuraco, matBuraco);
+            meshBuraco.position.set(dados.buraco.x, 0.01, dados.buraco.z);
+            grupoPista.add(meshBuraco);
+
+            // Bandeirinha
+            const mastro = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.04, 0.04, 2.2, 8),
+                new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })
+            );
+            mastro.position.set(dados.buraco.x, 1.1, dados.buraco.z);
+            grupoPista.add(mastro);
+
+            const bandeira = new THREE.Mesh(
+                new THREE.BoxGeometry(0.9, 0.45, 0.04),
+                new THREE.MeshStandardMaterial({ color: 0xef4444 })
+            );
+            bandeira.position.set(dados.buraco.x + 0.45, 1.9, dados.buraco.z);
+            grupoPista.add(bandeira);
+
+            // Obstáculos Móveis
+            const matObs = new THREE.MeshStandardMaterial({ color: tema.obstaculo, roughness: 0.35 });
+            dados.obstaculos.forEach(o => {
+                const meshObs = new THREE.Mesh(new THREE.BoxGeometry(o.w, 0.65, o.d), matObs);
+                meshObs.position.set(o.x, 0.325, o.z);
+                meshObs.castShadow = true;
+                grupoPista.add(meshObs);
+                obstaculosAtivos.push({
+                    mesh: meshObs,
+                    x: o.x,
+                    z: o.z,
+                    w: o.w,
+                    d: o.d,
+                    vel: o.vel,
+                    limite: o.limite
+                });
+            });
+
+            // Posição inicial da bola
+            posBola = { x: dados.inicio.x, z: dados.inicio.z };
+            velBola = { x: 0, z: 0 };
+            meshBola.position.set(posBola.x, RAIO_BOLA, posBola.z);
+            meshBola.scale.set(1, 1, 1);
+
+            tacadas = 0;
+            estado = 'mirando';
+            anguloMira = -Math.PI / 2;
+            forcaAtual = 0;
+            elContainerForca.classList.remove('visivel');
+            elModalVitoria.classList.remove('visivel');
+            elDica.textContent = 'Segure Espaço ou o Clique para dar a tacada';
+            atualizarHUD();
+        }
+
+        function atualizarHUD() {
+            elFase.textContent = faseAtual + 1;
+            elTacadas.textContent = tacadas;
+            elTotal.textContent = totalTacadas;
+        }
+
+        // ============================================================
+        // 6. AÇÃO DO JOGADOR (1 BOTÃO)
+        // ============================================================
+        function iniciarCarga() {
+            som.iniciar();
+            if (estado !== 'mirando') return;
+            estado = 'carregando';
+            forcaAtual = 0.08;
+            dirForca = 1;
+            elContainerForca.classList.add('visivel');
+            elDica.textContent = 'Solte para lançar!';
+        }
+
+        function soltarTacada() {
+            if (estado !== 'carregando') return;
+            estado = 'rolando';
+            elContainerForca.classList.remove('visivel');
+            elDica.textContent = 'Rolando...';
+
+            const velocidade = forcaAtual * FORCA_MAXIMA;
+            velBola.x = Math.cos(anguloMira) * velocidade;
+            velBola.z = Math.sin(anguloMira) * velocidade;
+
+            tacadas++;
+            totalTacadas++;
+            atualizarHUD();
+            som.tocarTacada(forcaAtual);
+        }
+
+        containerCanvas.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            iniciarCarga();
+        });
+        window.addEventListener('pointerup', () => soltarTacada());
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && !e.repeat) {
+                e.preventDefault();
+                if (estado === 'vitoria') {
+                    avancarFase();
+                } else {
+                    iniciarCarga();
+                }
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'Space') soltarTacada();
+        });
+
+        function avancarFase() {
+            faseAtual = (faseAtual + 1) % FASES.length;
+            if (faseAtual === 0) totalTacadas = 0;
+            montarFase(faseAtual);
+        }
+
+        btnProximo.addEventListener('click', avancarFase);
+        btnReiniciar.addEventListener('click', () => montarFase(faseAtual));
+        btnTema.addEventListener('click', () => {
+            indiceTema = (indiceTema + 1) % TEMAS.length;
+            montarFase(faseAtual);
+        });
+        btnSom.addEventListener('click', () => {
+            som.iniciar();
+            const mudo = som.alternarMudo();
+            btnSom.textContent = mudo ? 'Som: Mudo' : 'Som: Ligado';
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderizador.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // ============================================================
+        // 7. LOOP PRINCIPAL E FÍSICA
+        // ============================================================
+        const relogio = new THREE.Clock();
+
+        function animar() {
+            requestAnimationFrame(animar);
+            const dt = Math.min(relogio.getDelta(), 0.05);
+            tempoAtual += dt;
+            const dados = FASES[faseAtual];
+
+            // Atualiza obstáculos móveis
+            obstaculosAtivos.forEach(o => {
+                o.x += o.vel * dt;
+                if (o.x > o.limite) {
+                    o.x = o.limite;
+                    o.vel *= -1;
+                } else if (o.x < -o.limite) {
+                    o.x = -o.limite;
+                    o.vel *= -1;
+                }
+                o.mesh.position.x = o.x;
+            });
+
+            // Estado: Mirando (seta oscila suavemente)
+            if (estado === 'mirando') {
+                anguloMira += velGiroMira * dt;
+                if (anguloMira > -0.35 || anguloMira < -Math.PI + 0.35) {
+                    velGiroMira *= -1;
+                }
+                meshSeta.visible = true;
+                const distSeta = 1.05;
+                meshSeta.position.set(
+                    posBola.x + Math.cos(anguloMira) * distSeta,
+                    RAIO_BOLA,
+                    posBola.z + Math.sin(anguloMira) * distSeta
+                );
+                meshSeta.rotation.y = -anguloMira + Math.PI / 2;
+            } else if (estado === 'carregando') {
+                forcaAtual += dirForca * dt * 1.4;
+                if (forcaAtual >= 1) {
+                    forcaAtual = 1;
+                    dirForca = -1;
+                } else if (forcaAtual <= 0.1) {
+                    forcaAtual = 0.1;
+                    dirForca = 1;
+                }
+                elBarraForca.style.width = `${Math.round(forcaAtual * 100)}%`;
+            } else {
+                meshSeta.visible = false;
+            }
+
+            // Estado: Rolando (física, ricochetes e caçapa)
+            if (estado === 'rolando') {
+                posBola.x += velBola.x * dt;
+                posBola.z += velBola.z * dt;
+
+                // Atrito da grama
+                const fatorAtrito = Math.pow(ATRITO, dt * 60);
+                velBola.x *= fatorAtrito;
+                velBola.z *= fatorAtrito;
+
+                // Ricochete nas paredes
+                const limX = dados.largura / 2 - RAIO_BOLA;
+                const limZ = dados.comprimento / 2 - RAIO_BOLA;
+
+                if (posBola.x > limX) {
+                    posBola.x = limX;
+                    velBola.x *= -0.82;
+                    som.tocarRicochete();
+                } else if (posBola.x < -limX) {
+                    posBola.x = -limX;
+                    velBola.x *= -0.82;
+                    som.tocarRicochete();
+                }
+
+                if (posBola.z > limZ) {
+                    posBola.z = limZ;
+                    velBola.z *= -0.82;
+                    som.tocarRicochete();
+                } else if (posBola.z < -limZ) {
+                    posBola.z = -limZ;
+                    velBola.z *= -0.82;
+                    som.tocarRicochete();
+                }
+
+                // Colisão com obstáculos móveis
+                obstaculosAtivos.forEach(o => {
+                    const meiaL = o.w / 2 + RAIO_BOLA;
+                    const meiaP = o.d / 2 + RAIO_BOLA;
+                    const dx = posBola.x - o.x;
+                    const dz = posBola.z - o.z;
+                    if (Math.abs(dx) < meiaL && Math.abs(dz) < meiaP) {
+                        if (meiaL - Math.abs(dx) < meiaP - Math.abs(dz)) {
+                            posBola.x = o.x + Math.sign(dx || 1) * meiaL;
+                            velBola.x *= -0.85;
+                        } else {
+                            posBola.z = o.z + Math.sign(dz || 1) * meiaP;
+                            velBola.z *= -0.85;
+                        }
+                        som.tocarRicochete();
+                    }
+                });
+
+                meshBola.position.set(posBola.x, RAIO_BOLA, posBola.z);
+
+                // Verifica se caiu na caçapa
+                const distBuraco = Math.hypot(posBola.x - dados.buraco.x, posBola.z - dados.buraco.z);
+                if (distBuraco < RAIO_BURACO) {
+                    estado = 'vitoria';
+                    som.tocarCacapa();
+                    meshBola.position.set(dados.buraco.x, 0.05, dados.buraco.z);
+                    meshBola.scale.set(0.4, 0.4, 0.4);
+                    elTituloVitoria.textContent = tacadas === 1 ? 'HOLE-IN-ONE!' : 'Na caçapa!';
+                    elSubtituloVitoria.textContent = `Você acertou o buraco ${faseAtual + 1} em ${tacadas} ${tacadas === 1 ? 'tacada' : 'tacadas'}.`;
+                    btnProximo.textContent = faseAtual === FASES.length - 1 ? 'Jogar Novamente' : 'Próximo Buraco';
+                    setTimeout(() => elModalVitoria.classList.add('visivel'), 300);
+                }
+
+                // Se parou, volta a mirar
+                const velocidadeTotal = Math.hypot(velBola.x, velBola.z);
+                if (velocidadeTotal < 0.18 && estado === 'rolando') {
+                    velBola.x = 0;
+                    velBola.z = 0;
+                    estado = 'mirando';
+                    elDica.textContent = 'Segure Espaço ou o Clique para dar a tacada';
+                }
+            }
+
+            renderizador.render(cena, camera);
+        }
+
+        window.onload = () => {
+            montarFase(0);
+            animar();
+        };
+    </script>
+
+<style>
+#ranking-global{position:fixed;left:16px;top:16px;z-index:50;background:rgba(15,23,42,.72);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:16px;padding:12px 16px;font-family:Inter,sans-serif;backdrop-filter:blur(10px);max-width:220px}
+#ranking-global h3{font-size:.8rem;letter-spacing:.15em;margin-bottom:8px}
+#ranking-global .ranking-nota{font-size:.7rem;opacity:.75;margin-bottom:6px}
+#ranking-lista{font-size:.85rem;line-height:1.5;list-style:none}
+#ranking-form{margin-top:10px;display:none;gap:6px}
+#ranking-nome{width:110px;padding:6px;border-radius:8px;border:none}
+#ranking-enviar{padding:6px 10px;border-radius:8px;border:none;background:#fff;font-weight:700;cursor:pointer}
+@media (max-width:640px){#ranking-global{left:8px;top:8px;padding:8px 10px;max-width:150px}#ranking-lista{font-size:.72rem}#ranking-nome{width:80px}}
+</style>
+<div id="ranking-global"><h3>🏆 RANKING GLOBAL</h3><div class="ranking-nota">Menor total de tacadas (3 buracos)</div><ol id="ranking-lista"><li>Carregando…</li></ol>
+<div id="ranking-form"><input id="ranking-nome" maxlength="12" placeholder="Seu nome"><button id="ranking-enviar">Enviar</button></div></div>
+<script>
+(function(){
+const URL_BD='https://david-duque-default-rtdb.firebaseio.com/board-mini-golf.json';
+const lista=document.getElementById('ranking-lista'),form=document.getElementById('ranking-form'),nome=document.getElementById('ranking-nome');
+nome.value=localStorage.getItem('minigolf3d_nome')||'';
+nome.addEventListener('keydown',e=>e.stopPropagation());
+nome.addEventListener('keyup',e=>e.stopPropagation());
+function esc(v){return String(v).replace(/[<>&"]/g,'');}
+function mostrar(top,rotulo){
+  lista.innerHTML=top.length?top.map((e,i)=>`<li>${i+1}. ${esc(e.n)} — <b>${e.s}</b> tacadas</li>`).join(''):rotulo;
+}
+async function carregar(){
+ try{const r=await fetch(URL_BD);if(!r.ok)throw 0;const d=await r.json()||{};
+  const top=Object.values(d).filter(e=>e&&typeof e.s==='number'&&e.s>=3).sort((a,b)=>a.s-b.s).slice(0,10);
+  mostrar(top,'<li>Seja o primeiro!</li>');
+ }catch(e){const local=JSON.parse(localStorage.getItem('minigolf3d_board_local')||'[]');
+  mostrar(local,'<li>Ranking em breve</li>');}
+}
+carregar();
+// mostra o formulário ao completar o último buraco (modal com "Jogar Novamente")
+const tela=document.getElementById('modal-vitoria'),btnProximo=document.getElementById('btn-proximo');
+let enviado=false;
+new MutationObserver(()=>{
+  const fim=tela.classList.contains('visivel')&&btnProximo.textContent.trim()==='Jogar Novamente';
+  if(fim&&!enviado)form.style.display='flex';
+  if(!tela.classList.contains('visivel')){form.style.display='none';enviado=false;}
+}).observe(tela,{attributes:true,attributeFilter:['class']});
+document.getElementById('ranking-enviar').onclick=async()=>{
+ const n=(nome.value.trim()||'JOGADOR').toUpperCase().slice(0,12);
+ const s=parseInt(document.getElementById('el-total').textContent||'0',10);
+ if(!(s>=3))return;
+ enviado=true;
+ localStorage.setItem('minigolf3d_nome',n);
+ const local=JSON.parse(localStorage.getItem('minigolf3d_board_local')||'[]');local.push({n,s});local.sort((a,b)=>a.s-b.s);
+ localStorage.setItem('minigolf3d_board_local',JSON.stringify(local.slice(0,10)));
+ try{await fetch(URL_BD,{method:'POST',body:JSON.stringify({n,s,d:Date.now(),t:'MINI-GOLF'})});}catch(e){}
+ form.style.display='none';carregar();
+};
+})();
+</script>
+
+<style>#btn-voltar-inicio{position:fixed;left:16px;bottom:16px;z-index:60;background:rgba(15,23,42,.8);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:10px 18px;font-family:Inter,sans-serif;font-weight:700;cursor:pointer;backdrop-filter:blur(10px)}
+#btn-voltar-inicio:hover{background:rgba(255,255,255,.25)}</style>
+<button id="btn-voltar-inicio" title="Voltar à tela inicial">⬅ Início</button>
+<script>(function(){var b=document.getElementById('btn-voltar-inicio');b.addEventListener('pointerdown',function(e){e.stopPropagation();});b.onclick=function(e){e.stopPropagation();location.reload();};})();</script>
+</body>
+</html>
