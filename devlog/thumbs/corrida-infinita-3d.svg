@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" role="img" aria-label="Corrida Infinita 3D">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b1055"/>
+      <stop offset="0.55" stop-color="#9b3d8f"/>
+      <stop offset="1" stop-color="#ff8c42"/>
+    </linearGradient>
+    <linearGradient id="pista" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#454552"/>
+      <stop offset="1" stop-color="#26262f"/>
+    </linearGradient>
+    <linearGradient id="carro" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff5964"/>
+      <stop offset="1" stop-color="#c1121f"/>
+    </linearGradient>
+    <linearGradient id="titulo" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffd166"/>
+      <stop offset="0.55" stop-color="#ff7b54"/>
+      <stop offset="1" stop-color="#ff4e7a"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Céu de entardecer -->
+  <rect width="640" height="360" fill="url(#ceu)"/>
+  <circle cx="150" cy="168" r="58" fill="#ff9e5e" opacity="0.35"/>
+  <circle cx="150" cy="168" r="40" fill="#ffd166"/>
+  <g fill="#ffffff" opacity="0.85">
+    <circle cx="60" cy="34" r="2"/><circle cx="180" cy="20" r="1.6"/><circle cx="300" cy="42" r="2"/>
+    <circle cx="430" cy="24" r="1.6"/><circle cx="540" cy="46" r="2"/><circle cx="600" cy="18" r="1.5"/>
+    <circle cx="370" cy="14" r="1.4"/><circle cx="90" cy="70" r="1.4"/><circle cx="580" cy="84" r="1.4"/>
+  </g>
+
+  <!-- Montanhas -->
+  <polygon points="0,205 90,128 175,205" fill="#5b2a72"/>
+  <polygon points="110,205 225,108 340,205" fill="#4a2266"/>
+  <polygon points="330,205 445,120 555,205" fill="#5b2a72"/>
+  <polygon points="490,205 575,138 640,205" fill="#3d1d57"/>
+
+  <!-- Chão -->
+  <rect y="200" width="640" height="160" fill="#2e1a47"/>
+
+  <!-- Pista em perspectiva -->
+  <polygon points="272,200 368,200 560,360 80,360" fill="url(#pista)"/>
+  <polygon points="272,200 280,200 128,360 80,360" fill="#ffd166"/>
+  <polygon points="360,200 368,200 560,360 512,360" fill="#ffd166"/>
+
+  <!-- Tracinhos das faixas -->
+  <g fill="#f5f0e6">
+    <polygon points="302,208 306,208 282,232 274,232"/>
+    <polygon points="334,208 338,208 366,232 358,232"/>
+    <polygon points="288,248 294,248 256,288 244,288"/>
+    <polygon points="346,248 352,248 396,288 384,288"/>
+    <polygon points="264,308 274,308 222,360 204,360"/>
+    <polygon points="366,308 376,308 436,360 418,360"/>
+  </g>
+
+  <!-- Árvores e postes laterais -->
+  <g>
+    <polygon points="196,214 210,178 224,214" fill="#1f6f4a"/>
+    <rect x="207" y="212" width="6" height="12" fill="#5a3a26"/>
+    <polygon points="416,214 430,178 444,214" fill="#1f6f4a"/>
+    <rect x="427" y="212" width="6" height="12" fill="#5a3a26"/>
+    <polygon points="108,268 132,204 156,268" fill="#175c3c"/>
+    <rect x="128" y="264" width="8" height="18" fill="#5a3a26"/>
+    <polygon points="484,268 508,204 532,268" fill="#175c3c"/>
+    <rect x="504" y="264" width="8" height="18" fill="#5a3a26"/>
+  </g>
+
+  <!-- Moedas -->
+  <g fill="#ffc93c" stroke="#e09f00" stroke-width="3">
+    <ellipse cx="320" cy="222" rx="7" ry="10"/>
+    <ellipse cx="320" cy="252" rx="10" ry="14"/>
+  </g>
+
+  <!-- Carro estilizado (vista traseira em perspectiva) -->
+  <g>
+    <!-- sombra -->
+    <ellipse cx="320" cy="340" rx="104" ry="14" fill="#000000" opacity="0.4"/>
+    <!-- aerofólio -->
+    <rect x="238" y="252" width="164" height="13" rx="6" fill="#14141c"/>
+    <rect x="258" y="264" width="12" height="24" fill="#14141c"/>
+    <rect x="370" y="264" width="12" height="24" fill="#14141c"/>
+    <!-- cabine / vidro -->
+    <polygon points="272,288 288,252 352,252 368,288" fill="#1b2a3d"/>
+    <polygon points="292,282 300,258 330,258 326,282" fill="#3d6a96" opacity="0.8"/>
+    <!-- carroceria -->
+    <path d="M228 340 L232 300 Q234 284 256 282 L384 282 Q406 284 408 300 L412 340 Q412 348 402 348 L238 348 Q228 348 228 340 Z" fill="url(#carro)"/>
+    <!-- faixa esportiva -->
+    <rect x="306" y="282" width="28" height="66" fill="#ffffff" opacity="0.9"/>
+    <!-- lanternas -->
+    <rect x="240" y="296" width="52" height="15" rx="7" fill="#ff2e4d"/>
+    <rect x="348" y="296" width="52" height="15" rx="7" fill="#ff2e4d"/>
+    <rect x="246" y="299" width="40" height="5" rx="2.5" fill="#ff8fa3"/>
+    <rect x="354" y="299" width="40" height="5" rx="2.5" fill="#ff8fa3"/>
+    <!-- para-choque e escapamento -->
+    <rect x="232" y="326" width="176" height="16" rx="8" fill="#14141c"/>
+    <circle cx="378" cy="334" r="7" fill="#b8b8c4"/>
+    <circle cx="378" cy="334" r="3.5" fill="#55555f"/>
+    <!-- rodas -->
+    <rect x="216" y="306" width="26" height="42" rx="9" fill="#101016"/>
+    <rect x="398" y="306" width="26" height="42" rx="9" fill="#101016"/>
+  </g>
+
+  <!-- Título -->
+  <text x="320" y="66" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="47" font-weight="900" letter-spacing="1" fill="url(#titulo)" stroke="#2b1055" stroke-width="1.5">CORRIDA INFINITA 3D</text>
+  <text x="320" y="98" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="17" font-weight="700" fill="#ffe8d6">Desvie, colete moedas e vá o mais longe que der!</text>
+</svg>

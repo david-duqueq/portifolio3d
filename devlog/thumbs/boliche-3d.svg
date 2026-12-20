@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b1a6e"/>
+      <stop offset="1" stop-color="#0d0a24"/>
+    </linearGradient>
+    <linearGradient id="pista" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8b06a"/>
+      <stop offset="1" stop-color="#c97e35"/>
+    </linearGradient>
+    <radialGradient id="bola" cx="0.35" cy="0.3" r="0.9">
+      <stop offset="0" stop-color="#f0abfc"/>
+      <stop offset="0.45" stop-color="#c026d3"/>
+      <stop offset="1" stop-color="#701a75"/>
+    </radialGradient>
+    <g id="pino">
+      <path d="M0,-34 C7,-34 10,-26 8,-18 C6,-11 5,-8 9,2 C14,14 13,30 7,34 L-7,34 C-13,30 -14,14 -9,2 C-5,-8 -6,-11 -8,-18 C-10,-26 -7,-34 0,-34 Z" fill="#ffffff"/>
+      <path d="M-7.5,-16 Q0,-12.5 7.5,-16 L7,-11 Q0,-7.8 -7,-11 Z" fill="#e02040"/>
+      <path d="M-6.8,-8 Q0,-5 6.8,-8 L7.6,-3.4 Q0,-0.6 -7.6,-3.4 Z" fill="#e02040"/>
+    </g>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#fundo)"/>
+  <!-- luzes do salão -->
+  <circle cx="90" cy="52" r="7" fill="#ff6b9d"/>
+  <circle cx="180" cy="36" r="6" fill="#39d5e8"/>
+  <circle cx="460" cy="36" r="6" fill="#ffd166"/>
+  <circle cx="550" cy="52" r="7" fill="#8be9c9"/>
+  <circle cx="320" cy="28" r="6" fill="#b18cff"/>
+
+  <!-- pista em perspectiva -->
+  <polygon points="235,150 405,150 560,360 80,360" fill="url(#pista)"/>
+  <g stroke="#9a5a1e" stroke-width="2" opacity="0.55">
+    <line x1="263" y1="150" x2="160" y2="360"/>
+    <line x1="292" y1="150" x2="240" y2="360"/>
+    <line x1="320" y1="150" x2="320" y2="360"/>
+    <line x1="348" y1="150" x2="400" y2="360"/>
+    <line x1="377" y1="150" x2="480" y2="360"/>
+  </g>
+  <!-- canaletas -->
+  <polygon points="212,150 235,150 80,360 28,360" fill="#2a2456"/>
+  <polygon points="405,150 428,150 612,360 560,360" fill="#2a2456"/>
+  <polygon points="206,150 212,150 28,360 16,360" fill="#ff6b9d"/>
+  <polygon points="428,150 434,150 624,360 612,360" fill="#39d5e8"/>
+  <!-- setas-guia -->
+  <g fill="#7a4416" opacity="0.8">
+    <polygon points="270,238 260,262 280,262"/>
+    <polygon points="320,228 310,254 330,254"/>
+    <polygon points="370,238 360,262 380,262"/>
+  </g>
+
+  <!-- pinos -->
+  <g>
+    <use href="#pino" transform="translate(268,138) scale(0.82)"/>
+    <use href="#pino" transform="translate(303,132) scale(0.82)"/>
+    <use href="#pino" transform="translate(338,132) scale(0.82)"/>
+    <use href="#pino" transform="translate(372,138) scale(0.82)"/>
+    <use href="#pino" transform="translate(286,148) scale(0.95)"/>
+    <use href="#pino" transform="translate(320,144) scale(0.95)"/>
+    <use href="#pino" transform="translate(354,148) scale(0.95)"/>
+    <use href="#pino" transform="translate(303,162) scale(1.08)"/>
+    <use href="#pino" transform="translate(337,162) scale(1.08)"/>
+    <use href="#pino" transform="translate(320,178) scale(1.22)"/>
+  </g>
+
+  <!-- bola -->
+  <ellipse cx="320" cy="338" rx="58" ry="10" fill="#000000" opacity="0.35"/>
+  <circle cx="320" cy="300" r="46" fill="url(#bola)"/>
+  <circle cx="304" cy="282" r="6" fill="#2a0a33"/>
+  <circle cx="324" cy="276" r="6" fill="#2a0a33"/>
+  <circle cx="316" cy="294" r="6" fill="#2a0a33"/>
+  <ellipse cx="300" cy="272" rx="14" ry="8" fill="#ffffff" opacity="0.45" transform="rotate(-24 300 272)"/>
+
+  <!-- título -->
+  <text x="320" y="86" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="54" font-weight="900" letter-spacing="3" fill="#ffd166" stroke="#0d0a24" stroke-width="6" paint-order="stroke">BOLICHE 3D</text>
+</svg>

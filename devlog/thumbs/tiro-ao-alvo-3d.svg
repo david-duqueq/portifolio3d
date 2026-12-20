@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#16213c"/>
+      <stop offset="1" stop-color="#0b0f1a"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.42" r="0.55">
+      <stop offset="0" stop-color="#3d5a8f" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#3d5a8f" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#fundo)"/>
+  <rect width="640" height="360" fill="url(#brilho)"/>
+
+  <!-- Chão do estande em perspectiva -->
+  <polygon points="0,360 640,360 520,268 120,268" fill="#232c42"/>
+  <g stroke="#3d5a8f" stroke-width="3" opacity="0.8">
+    <line x1="120" y1="360" x2="225" y2="268"/>
+    <line x1="320" y1="360" x2="320" y2="268"/>
+    <line x1="520" y1="360" x2="415" y2="268"/>
+  </g>
+
+  <!-- Alvos menores ao fundo -->
+  <g opacity="0.85">
+    <circle cx="108" cy="128" r="34" fill="#f5f2ea"/>
+    <circle cx="108" cy="128" r="27" fill="#d92626"/>
+    <circle cx="108" cy="128" r="20" fill="#f5f2ea"/>
+    <circle cx="108" cy="128" r="13" fill="#d92626"/>
+    <circle cx="108" cy="128" r="6" fill="#ffc21f"/>
+    <rect x="105" y="162" width="6" height="52" fill="#8a93a6"/>
+  </g>
+  <g opacity="0.85">
+    <circle cx="536" cy="104" r="26" fill="#f5f2ea"/>
+    <circle cx="536" cy="104" r="21" fill="#d92626"/>
+    <circle cx="536" cy="104" r="15" fill="#f5f2ea"/>
+    <circle cx="536" cy="104" r="10" fill="#d92626"/>
+    <circle cx="536" cy="104" r="5" fill="#ffc21f"/>
+    <rect x="533" y="130" width="5" height="60" fill="#8a93a6"/>
+  </g>
+
+  <!-- Alvo principal -->
+  <ellipse cx="320" cy="300" rx="86" ry="13" fill="#000000" opacity="0.35"/>
+  <rect x="314" y="212" width="12" height="84" rx="4" fill="#8a93a6"/>
+  <circle cx="320" cy="142" r="88" fill="#222222"/>
+  <circle cx="320" cy="142" r="82" fill="#f5f2ea"/>
+  <circle cx="320" cy="142" r="66" fill="#d92626"/>
+  <circle cx="320" cy="142" r="49" fill="#f5f2ea"/>
+  <circle cx="320" cy="142" r="33" fill="#d92626"/>
+  <circle cx="320" cy="142" r="16" fill="#ffc21f"/>
+  <!-- Furo do tiro no centro -->
+  <circle cx="326" cy="136" r="5" fill="#141414"/>
+
+  <!-- Mira -->
+  <g stroke="#ffd94d" stroke-width="3" stroke-linecap="round">
+    <circle cx="320" cy="142" r="104" fill="none" opacity="0.9"/>
+    <line x1="320" y1="18" x2="320" y2="46"/>
+    <line x1="320" y1="238" x2="320" y2="266"/>
+    <line x1="196" y1="142" x2="224" y2="142"/>
+    <line x1="416" y1="142" x2="444" y2="142"/>
+  </g>
+
+  <!-- Título -->
+  <text x="320" y="338" text-anchor="middle"
+        font-family="Inter, Arial, Helvetica, sans-serif"
+        font-size="40" font-weight="900" letter-spacing="2"
+        fill="#ffffff" stroke="#0b0f1a" stroke-width="6" paint-order="stroke">TIRO AO ALVO 3D</text>
+</svg>

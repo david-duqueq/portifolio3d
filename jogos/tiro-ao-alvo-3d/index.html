@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tiro ao Alvo 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; }
+  body { font-family:'Inter', system-ui, sans-serif; background:#0b0f1a; color:#fff; }
+  #cena { position:fixed; inset:0; }
+  #cena canvas { display:block; touch-action:none; }
+  body.jogando #cena canvas { cursor:none; }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:none; align-items:stretch; gap:8px;
+    padding:10px 12px; pointer-events:none;
+  }
+  body.jogando #hud { display:flex; }
+  .hud-caixa {
+    background:rgba(10,14,26,.72); border:1px solid rgba(255,255,255,.16);
+    border-radius:14px; padding:7px 14px; text-align:center; min-width:76px;
+    backdrop-filter:blur(6px);
+  }
+  .hud-caixa .rotulo { font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#9fb4d8; }
+  .hud-caixa .valor { font-size:24px; font-weight:900; line-height:1.15; }
+  #hud-tempo { flex:1; }
+  #tempo-num { color:#ffd94d; }
+  #tempo-num.urgente { color:#ff5252; animation:pulsa .5s infinite alternate; }
+  @keyframes pulsa { from { transform:scale(1); } to { transform:scale(1.14); } }
+  #barra-fundo { height:8px; background:rgba(255,255,255,.15); border-radius:99px; margin-top:4px; overflow:hidden; }
+  #barra-tempo { height:100%; width:100%; background:linear-gradient(90deg,#37d67a,#ffd94d); border-radius:99px; transition:width .15s linear; }
+  #combo-valor { color:#ff9f43; }
+  #combo-valor.quente { color:#ff5252; }
+
+  /* ---------- Mira ---------- */
+  #mira {
+    position:fixed; z-index:20; width:44px; height:44px; margin:-22px 0 0 -22px;
+    pointer-events:none; display:none; left:50%; top:50%;
+  }
+  body.jogando #mira { display:block; }
+  #mira::before, #mira::after { content:''; position:absolute; background:#ffd94d; box-shadow:0 0 6px rgba(0,0,0,.8); }
+  #mira::before { left:50%; top:0; width:2px; height:100%; margin-left:-1px; }
+  #mira::after { top:50%; left:0; height:2px; width:100%; margin-top:-1px; }
+  #mira .anel {
+    position:absolute; inset:8px; border:2px solid #ffd94d; border-radius:50%;
+    box-shadow:0 0 8px rgba(0,0,0,.7), inset 0 0 8px rgba(0,0,0,.5);
+  }
+  #mira .ponto { position:absolute; left:50%; top:50%; width:4px; height:4px; margin:-2px; background:#ff5252; border-radius:50%; }
+
+  /* ---------- Marcadores flutuantes ---------- */
+  .flutuante {
+    position:fixed; z-index:15; pointer-events:none; font-weight:900;
+    transform:translate(-50%,-50%); text-shadow:0 2px 8px rgba(0,0,0,.85);
+    animation:sobe 0.9s ease-out forwards; white-space:nowrap;
+  }
+  @keyframes sobe {
+    0% { opacity:0; transform:translate(-50%,-30%) scale(.6); }
+    18% { opacity:1; transform:translate(-50%,-60%) scale(1.15); }
+    100% { opacity:0; transform:translate(-50%,-190%) scale(1); }
+  }
+  #flash-erro {
+    position:fixed; inset:0; z-index:8; pointer-events:none; opacity:0;
+    box-shadow:inset 0 0 90px rgba(255,40,40,.75); transition:opacity .35s;
+  }
+
+  /* ---------- Telas (início / fim) ---------- */
+  .tela {
+    position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+    padding:14px; background:radial-gradient(ellipse at center, rgba(5,8,16,.25), rgba(5,8,16,.78));
+  }
+  .tela.oculta { display:none; }
+  .painel {
+    width:min(460px, 100%); max-height:calc(100vh - 28px); overflow-y:auto;
+    background:rgba(13,18,34,.92); border:1px solid rgba(255,255,255,.16);
+    border-radius:22px; padding:26px 26px 22px; text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,.6); backdrop-filter:blur(8px);
+  }
+  .painel h1 { font-size:clamp(28px, 7vw, 40px); font-weight:900; letter-spacing:-.01em; }
+  .painel h2 { font-size:clamp(24px, 6vw, 32px); font-weight:900; }
+  .como-jogar { color:#c4d3ee; font-size:15px; line-height:1.5; margin:10px 0 18px; }
+  .botao {
+    display:block; width:100%; border:none; cursor:pointer; font-family:inherit;
+    font-size:19px; font-weight:900; padding:15px 20px; border-radius:15px;
+    background:linear-gradient(180deg,#ff5a5a,#d92626); color:#fff;
+    box-shadow:0 8px 22px rgba(217,38,38,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .08s, filter .15s;
+  }
+  .botao:hover { filter:brightness(1.1); }
+  .botao:active { transform:scale(.97); }
+  .botao.secundario {
+    background:rgba(255,255,255,.1); box-shadow:none; border:1px solid rgba(255,255,255,.25);
+    font-size:16px; padding:12px 20px; margin-top:10px;
+  }
+  .botao:disabled { opacity:.45; cursor:default; filter:none; transform:none; }
+
+  .ranking { margin-top:20px; text-align:left; }
+  .ranking h3 { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#ffd94d; text-align:center; margin-bottom:8px; }
+  .ranking ol { list-style:none; }
+  .ranking li {
+    display:flex; align-items:center; gap:10px; padding:6px 12px; border-radius:10px;
+    font-size:15px; font-weight:600;
+  }
+  .ranking li:nth-child(odd) { background:rgba(255,255,255,.06); }
+  .ranking .pos { width:26px; text-align:center; font-weight:900; color:#9fb4d8; }
+  .ranking li:nth-child(1) .pos { color:#ffd94d; }
+  .ranking li:nth-child(2) .pos { color:#e8edf5; }
+  .ranking li:nth-child(3) .pos { color:#f0a35e; }
+  .ranking .nome { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.04em; }
+  .ranking .pontos { font-weight:900; color:#ffd94d; }
+  .ranking .vazio { text-align:center; color:#9fb4d8; font-size:14px; padding:8px 0; }
+
+  .estatisticas { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:18px 0 6px; }
+  .estatisticas .caixa { background:rgba(255,255,255,.07); border-radius:14px; padding:12px 8px; }
+  .estatisticas .rotulo { font-size:10px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; color:#9fb4d8; }
+  .estatisticas .valor { font-size:26px; font-weight:900; margin-top:2px; }
+  #score-final { font-size:56px; font-weight:900; color:#ffd94d; line-height:1.05; text-shadow:0 4px 24px rgba(255,180,0,.35); }
+  .rotulo-score { font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:#9fb4d8; margin-top:14px; }
+  #campo-nome {
+    width:100%; margin:16px 0 10px; padding:14px; border-radius:14px; text-align:center;
+    border:2px solid rgba(255,255,255,.25); background:rgba(0,0,0,.35); color:#fff;
+    font-family:inherit; font-size:19px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; outline:none;
+  }
+  #campo-nome:focus { border-color:#ffd94d; }
+  #msg-salvar { min-height:20px; font-size:14px; color:#37d67a; font-weight:700; margin-top:8px; }
+
+  #btn-som {
+    position:fixed; right:12px; bottom:12px; z-index:40; width:48px; height:48px;
+    border-radius:50%; border:1px solid rgba(255,255,255,.3); cursor:pointer;
+    background:rgba(10,14,26,.75); font-size:22px; line-height:1; backdrop-filter:blur(6px);
+  }
+
+  @media (max-width:560px) {
+    .hud-caixa { min-width:0; padding:6px 9px; border-radius:11px; }
+    .hud-caixa .valor { font-size:18px; }
+    .hud-caixa .rotulo { font-size:8.5px; }
+    #hud { gap:6px; padding:8px; }
+    .painel { padding:20px 18px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cena"></div>
+<div id="flash-erro"></div>
+<div id="mira"><div class="anel"></div><div class="ponto"></div></div>
+
+<!-- HUD da partida -->
+<div id="hud">
+  <div class="hud-caixa">
+    <div class="rotulo">Pontos</div>
+    <div class="valor" id="hud-score">0</div>
+  </div>
+  <div class="hud-caixa" id="hud-tempo">
+    <div class="rotulo">Tempo</div>
+    <div class="valor" id="tempo-num">60</div>
+    <div id="barra-fundo"><div id="barra-tempo"></div></div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Combo</div>
+    <div class="valor" id="combo-valor">x1</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Acertos / Erros</div>
+    <div class="valor"><span id="hud-acertos">0</span>/<span id="hud-erros">0</span></div>
+  </div>
+</div>
+
+<!-- Tela inicial -->
+<div class="tela" id="tela-inicio">
+  <div class="painel">
+    <h1>🎯 Tiro ao Alvo 3D</h1>
+    <p class="como-jogar">Clique ou toque nos alvos para atirar: o centro e os alvos distantes valem mais, e acertos seguidos aumentam o combo. Você tem 60 segundos!</p>
+    <button class="botao" id="btn-jogar">▶ Jogar</button>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-inicio"><li class="vazio">Carregando…</li></ol>
+    </div>
+  </div>
+</div>
+
+<!-- Tela de fim de jogo -->
+<div class="tela oculta" id="tela-fim">
+  <div class="painel">
+    <h2>⏱️ Fim de jogo!</h2>
+    <div class="rotulo-score">Sua pontuação</div>
+    <div id="score-final">0</div>
+    <div class="estatisticas">
+      <div class="caixa"><div class="rotulo">Acertos</div><div class="valor" id="fim-acertos">0</div></div>
+      <div class="caixa"><div class="rotulo">Precisão</div><div class="valor" id="fim-precisao">0%</div></div>
+      <div class="caixa"><div class="rotulo">Erros</div><div class="valor" id="fim-erros">0</div></div>
+      <div class="caixa"><div class="rotulo">Melhor combo</div><div class="valor" id="fim-combo">x1</div></div>
+    </div>
+    <input id="campo-nome" type="text" maxlength="12" placeholder="SEU NOME" autocomplete="off">
+    <button class="botao" id="btn-salvar">💾 Salvar no ranking</button>
+    <div id="msg-salvar"></div>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-fim"><li class="vazio">Carregando…</li></ol>
+    </div>
+    <button class="botao" id="btn-denovo" style="margin-top:18px">🔁 Jogar de novo</button>
+    <button class="botao secundario" id="btn-inicio">⬅ Início</button>
+  </div>
+</div>
+
+<button id="btn-som" title="Ligar/desligar som">🔊</button>
+
+<script>
+'use strict';
+
+/* ============================================================
+   Tiro ao Alvo 3D — jogo de navegador em arquivo único
+   ============================================================ */
+
+// ---------- Configuração ----------
+var DURACAO = 60;                 // segundos por partida
+var MAX_ALVOS = 5;                // alvos simultâneos
+var URL_RANKING = 'https://david-duque-default-rtdb.firebaseio.com/board-tiro-ao-alvo.json';
+var CHAVE_LOCAL = 'tiro3d_board_local';
+var CHAVE_NOME = 'tiro3d_nome';
+
+// Anéis do alvo, de fora para dentro: raio relativo e pontos base
+var ANEIS = [
+  { raio: 1.00, cor: 0xf5f2ea, pontos: 10 },
+  { raio: 0.80, cor: 0xd92626, pontos: 15 },
+  { raio: 0.60, cor: 0xf5f2ea, pontos: 25 },
+  { raio: 0.40, cor: 0xd92626, pontos: 35 },
+  { raio: 0.20, cor: 0xffc21f, pontos: 50 }  // centro dourado
+];
+
+// ---------- Estado da partida ----------
+var jogando = false;
+var score = 0, acertos = 0, erros = 0;
+var combo = 0, melhorCombo = 0, multiplicador = 1;
+var tempoRestante = DURACAO;
+var ultimoSpawn = 0;
+var salvo = false;
+
+// ---------- Áudio (WebAudio, sem arquivos) ----------
+var audioCtx = null, somLigado = true;
+function iniciarAudio() {
+  if (!audioCtx) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function tom(freqIni, freqFim, dur, tipo, volume, atraso) {
+  if (!audioCtx || !somLigado) return;
+  var t = audioCtx.currentTime + (atraso || 0);
+  var osc = audioCtx.createOscillator(), ganho = audioCtx.createGain();
+  osc.type = tipo || 'sine';
+  osc.frequency.setValueAtTime(freqIni, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(freqFim, 1), t + dur);
+  ganho.gain.setValueAtTime(volume || 0.18, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(ganho); ganho.connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + dur + 0.02);
+}
+function somTiro() {
+  if (!audioCtx || !somLigado) return;
+  var t = audioCtx.currentTime;
+  var dur = 0.12, buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+  var dados = buffer.getChannelData(0);
+  for (var i = 0; i < dados.length; i++) dados[i] = (Math.random() * 2 - 1) * (1 - i / dados.length);
+  var fonte = audioCtx.createBufferSource(); fonte.buffer = buffer;
+  var filtro = audioCtx.createBiquadFilter(); filtro.type = 'lowpass';
+  filtro.frequency.setValueAtTime(3200, t);
+  filtro.frequency.exponentialRampToValueAtTime(300, t + dur);
+  var ganho = audioCtx.createGain();
+  ganho.gain.setValueAtTime(0.35, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  fonte.connect(filtro); filtro.connect(ganho); ganho.connect(audioCtx.destination);
+  fonte.start(t);
+}
+function somAcerto() { // pitch sobe com o combo
+  var base = 520 + Math.min(combo, 14) * 45;
+  tom(base, base * 1.6, 0.16, 'triangle', 0.22);
+  tom(base * 2, base * 2.4, 0.12, 'sine', 0.10, 0.03);
+}
+function somErro() { tom(190, 90, 0.22, 'sawtooth', 0.10); }
+function somFim() {
+  tom(523, 523, 0.18, 'triangle', 0.2, 0);
+  tom(659, 659, 0.18, 'triangle', 0.2, 0.16);
+  tom(784, 784, 0.34, 'triangle', 0.22, 0.32);
+}
+
+// ---------- Cena 3D ----------
+var cena = new THREE.Scene();
+cena.background = new THREE.Color(0x0b0f1a);
+cena.fog = new THREE.Fog(0x0b0f1a, 18, 34);
+
+var camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 80);
+camera.position.set(0, 2.3, 6.5);
+camera.lookAt(0, 1.9, -10);
+
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.getElementById('cena').appendChild(renderer.domElement);
+
+// Iluminação
+cena.add(new THREE.AmbientLight(0x8899bb, 0.55));
+var luzPrincipal = new THREE.DirectionalLight(0xffffff, 0.95);
+luzPrincipal.position.set(4, 9, 3);
+luzPrincipal.castShadow = true;
+luzPrincipal.shadow.mapSize.set(1024, 1024);
+luzPrincipal.shadow.camera.left = -9; luzPrincipal.shadow.camera.right = 9;
+luzPrincipal.shadow.camera.top = 9; luzPrincipal.shadow.camera.bottom = -9;
+luzPrincipal.shadow.camera.far = 40;
+cena.add(luzPrincipal);
+var luzFundo = new THREE.PointLight(0xffb36b, 0.55, 30);
+luzFundo.position.set(0, 4.5, -13);
+cena.add(luzFundo);
+
+function caixa(larg, alt, prof, cor, x, y, z, emissivo) {
+  var mat = new THREE.MeshStandardMaterial({ color: cor, roughness: 0.9, metalness: 0.05 });
+  if (emissivo) { mat.emissive = new THREE.Color(emissivo); mat.emissiveIntensity = 0.9; }
+  var m = new THREE.Mesh(new THREE.BoxGeometry(larg, alt, prof), mat);
+  m.position.set(x, y, z);
+  m.receiveShadow = true; m.castShadow = true;
+  cena.add(m);
+  return m;
+}
+
+// Estande: chão, paredes, teto, divisórias e balcão
+(function montarEstande() {
+  var chao = new THREE.Mesh(
+    new THREE.PlaneGeometry(16, 30),
+    new THREE.MeshStandardMaterial({ color: 0x232c42, roughness: 0.95 })
+  );
+  chao.rotation.x = -Math.PI / 2;
+  chao.position.set(0, 0, -8);
+  chao.receiveShadow = true;
+  cena.add(chao);
+
+  // Faixas das raias no chão
+  for (var i = -2; i <= 2; i++) {
+    var faixa = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.14, 22),
+      new THREE.MeshBasicMaterial({ color: 0x3d5a8f })
+    );
+    faixa.rotation.x = -Math.PI / 2;
+    faixa.position.set(i * 2.6, 0.01, -8);
+    cena.add(faixa);
+  }
+
+  caixa(16, 7, 0.4, 0x1a2338, 0, 3.5, -19);          // parede do fundo
+  caixa(0.4, 7, 30, 0x141c2e, -7.6, 3.5, -8);        // parede esquerda
+  caixa(0.4, 7, 30, 0x141c2e, 7.6, 3.5, -8);         // parede direita
+  caixa(16, 0.4, 30, 0x101728, 0, 6.6, -8);          // teto
+
+  // Painel decorativo no fundo (sem inscrições)
+  caixa(11, 3.6, 0.15, 0x27355a, 0, 3.1, -18.7);
+  caixa(11, 0.18, 0.18, 0xffc21f, 0, 5.0, -18.65, 0x8a5f00);
+  caixa(11, 0.18, 0.18, 0xd92626, 0, 1.2, -18.65, 0x6e0d0d);
+
+  // Luminárias no teto
+  for (var j = 0; j < 4; j++) {
+    caixa(4.5, 0.1, 0.5, 0xffffff, 0, 6.35, -2 - j * 4.5, 0xcfd8ff);
+  }
+
+  // Divisórias laterais das cabines
+  caixa(0.16, 2.4, 3.4, 0x2c3a5c, -3.4, 1.2, 3.4);
+  caixa(0.16, 2.4, 3.4, 0x2c3a5c, 3.4, 1.2, 3.4);
+  caixa(0.2, 0.14, 3.4, 0xffc21f, -3.4, 2.45, 3.4);
+  caixa(0.2, 0.14, 3.4, 0xffc21f, 3.4, 2.45, 3.4);
+
+  // Balcão à frente do jogador
+  caixa(7.4, 0.16, 0.9, 0x4a3421, 0, 1.02, 4.6);
+  caixa(7.4, 1.0, 0.7, 0x2e2015, 0, 0.5, 4.7);
+})();
+
+// ---------- Alvos ----------
+var alvos = [];       // alvos vivos (ou caindo)
+var geometriasAnel = ANEIS.map(function (a) { return new THREE.CircleGeometry(a.raio, 40); });
+var materiaisAnel = ANEIS.map(function (a) {
+  return new THREE.MeshStandardMaterial({ color: a.cor, roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide });
+});
+var matBorda = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.7 });
+var matHaste = new THREE.MeshStandardMaterial({ color: 0x8a93a6, roughness: 0.4, metalness: 0.7 });
+var matFuro = new THREE.MeshBasicMaterial({ color: 0x141414 });
+
+function criarAlvo(decorativo) {
+  var grupo = new THREE.Group();
+  var raio = 0.62 + Math.random() * 0.25;
+  var distancia = 4.5 + Math.random() * 12.5;            // profundidade: 4,5 a 17
+  var x = (Math.random() * 2 - 1) * (2.2 + distancia * 0.22);
+  var y = 1.35 + Math.random() * 2.5;                    // altura variada
+  grupo.position.set(x, y, -distancia);
+  grupo.scale.setScalar(0.001);
+
+  // Disco de trás (borda escura) + anéis concêntricos
+  var disco = new THREE.Mesh(new THREE.CylinderGeometry(1.04, 1.04, 0.09, 40), matBorda);
+  disco.rotation.x = Math.PI / 2;
+  disco.castShadow = true;
+  grupo.add(disco);
+
+  var alvo = {
+    grupo: grupo, raio: raio, distancia: distancia, decorativo: !!decorativo,
+    tipo: Math.random() < 0.5 ? 'deslizante' : 'parado',
+    velocidade: (0.9 + Math.random() * 1.1) * (Math.random() < 0.5 ? -1 : 1),
+    limiteX: 2.2 + distancia * 0.22,
+    nascimento: performance.now(),
+    vida: 2600 + Math.random() * 2200,
+    estado: 'surgindo',          // surgindo | ativo | caindo | sumindo
+    inicioQueda: 0, malhas: []
+  };
+
+  ANEIS.forEach(function (anel, i) {
+    var m = new THREE.Mesh(geometriasAnel[i], materiaisAnel[i]);
+    m.position.z = 0.05 + i * 0.012;
+    m.castShadow = true;
+    m.userData.alvo = alvo;
+    m.userData.pontos = anel.pontos;
+    grupo.add(m);
+    alvo.malhas.push(m);
+  });
+
+  // Haste de suporte até o chão
+  var alturaHaste = Math.max(y - raio, 0.2);
+  var haste = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, alturaHaste / raio, 10), matHaste);
+  haste.position.set(0, -(1 + alturaHaste / raio / 2) + 0.1, -0.06);
+  grupo.add(haste);
+
+  cena.add(grupo);
+  alvos.push(alvo);
+  return alvo;
+}
+
+function removerAlvo(alvo) {
+  cena.remove(alvo.grupo);
+  var i = alvos.indexOf(alvo);
+  if (i >= 0) alvos.splice(i, 1);
+}
+
+function limparAlvos() {
+  while (alvos.length) removerAlvo(alvos[0]);
+}
+
+// Alvos decorativos atrás das telas de início/fim
+function alvosDecorativos() {
+  limparAlvos();
+  for (var i = 0; i < 4; i++) {
+    var a = criarAlvo(true);
+    a.estado = 'ativo';
+    a.grupo.scale.setScalar(a.raio);
+  }
+}
+
+function atualizarAlvos(agora, dt) {
+  for (var i = alvos.length - 1; i >= 0; i--) {
+    var a = alvos[i], g = a.grupo;
+    if (a.estado === 'surgindo') {
+      var p = Math.min((agora - a.nascimento) / 220, 1);
+      var escala = a.raio * (1 + Math.sin(p * Math.PI) * 0.12) * p; // leve "pop"
+      g.scale.setScalar(Math.max(escala, 0.001));
+      if (p >= 1) { g.scale.setScalar(a.raio); a.estado = 'ativo'; }
+    } else if (a.estado === 'ativo') {
+      if (a.tipo === 'deslizante' && !a.decorativo) {
+        g.position.x += a.velocidade * dt;
+        if (g.position.x > a.limiteX) { g.position.x = a.limiteX; a.velocidade *= -1; }
+        if (g.position.x < -a.limiteX) { g.position.x = -a.limiteX; a.velocidade *= -1; }
+      }
+      if (!a.decorativo && agora - a.nascimento > a.vida) a.estado = 'sumindo';
+    } else if (a.estado === 'sumindo') {
+      var s = g.scale.x - dt * a.raio * 4;
+      if (s <= 0.01) { removerAlvo(a); continue; }
+      g.scale.setScalar(s);
+    } else if (a.estado === 'caindo') {
+      var q = (agora - a.inicioQueda) / 480;
+      if (q >= 1) { removerAlvo(a); continue; }
+      g.rotation.x = -q * q * 1.5;              // tomba para trás
+      g.position.y -= dt * q * 2.2;
+      g.scale.setScalar(a.raio * (1 - q * 0.35));
+    }
+  }
+}
+
+// ---------- HUD e marcadores ----------
+var el = function (id) { return document.getElementById(id); };
+
+function atualizarHUD() {
+  el('hud-score').textContent = score;
+  el('hud-acertos').textContent = acertos;
+  el('hud-erros').textContent = erros;
+  var c = el('combo-valor');
+  c.textContent = 'x' + multiplicador + (combo > 1 ? ' (' + combo + ')' : '');
+  c.className = 'valor' + (multiplicador >= 3 ? ' quente' : '');
+}
+
+function atualizarTempo() {
+  var seg = Math.max(Math.ceil(tempoRestante), 0);
+  var num = el('tempo-num');
+  num.textContent = seg;
+  num.className = 'valor' + (tempoRestante <= 10.5 ? ' urgente' : '');
+  var barra = el('barra-tempo');
+  barra.style.width = Math.max(tempoRestante / DURACAO * 100, 0) + '%';
+  barra.style.background = tempoRestante <= 10.5
+    ? 'linear-gradient(90deg,#ff5252,#ff9f43)'
+    : 'linear-gradient(90deg,#37d67a,#ffd94d)';
+}
+
+// Marcador flutuante (+50 / ✕) projetado do ponto 3D para a tela
+var vetorProj = new THREE.Vector3();
+function marcador(ponto3D, texto, cor, tamanho) {
+  vetorProj.copy(ponto3D).project(camera);
+  var x = (vetorProj.x * 0.5 + 0.5) * innerWidth;
+  var y = (-vetorProj.y * 0.5 + 0.5) * innerHeight;
+  marcadorNaTela(x, y, texto, cor, tamanho);
+}
+function marcadorNaTela(x, y, texto, cor, tamanho) {
+  var d = document.createElement('div');
+  d.className = 'flutuante';
+  d.textContent = texto;
+  d.style.left = x + 'px';
+  d.style.top = y + 'px';
+  d.style.color = cor;
+  d.style.fontSize = (tamanho || 30) + 'px';
+  document.body.appendChild(d);
+  setTimeout(function () { d.remove(); }, 920);
+}
+
+// ---------- Tiro ----------
+var raycaster = new THREE.Raycaster();
+var ponteiro = new THREE.Vector2();
+
+function atirar(clienteX, clienteY) {
+  if (!jogando) return;
+  iniciarAudio();
+  somTiro();
+  ponteiro.x = (clienteX / innerWidth) * 2 - 1;
+  ponteiro.y = -(clienteY / innerHeight) * 2 + 1;
+  raycaster.setFromCamera(ponteiro, camera);
+
+  var malhas = [];
+  alvos.forEach(function (a) {
+    if (a.estado === 'ativo' || a.estado === 'surgindo') malhas = malhas.concat(a.malhas);
+  });
+  var batidas = raycaster.intersectObjects(malhas, false);
+
+  if (batidas.length) {
+    var batida = batidas[0];
+    var alvo = batida.object.userData.alvo;
+    var base = batida.object.userData.pontos;
+
+    acertos++;
+    combo++;
+    if (combo > melhorCombo) melhorCombo = combo;
+    multiplicador = combo >= 10 ? 4 : combo >= 6 ? 3 : combo >= 3 ? 2 : 1;
+
+    // Alvo distante vale mais (fator de 1,0 a ~1,9)
+    var fatorDistancia = 1 + Math.max(alvo.distancia - 4.5, 0) / 12.5 * 0.9;
+    var pontos = Math.round(base * fatorDistancia / 5) * 5 * multiplicador;
+    score += pontos;
+
+    // Furo onde acertou
+    var local = alvo.grupo.worldToLocal(batida.point.clone());
+    var furo = new THREE.Mesh(new THREE.CircleGeometry(0.09, 16), matFuro);
+    furo.position.set(local.x, local.y, 0.13);
+    alvo.grupo.add(furo);
+
+    alvo.estado = 'caindo';
+    alvo.inicioQueda = performance.now();
+
+    var cor = base >= 50 ? '#ffd94d' : base >= 25 ? '#7CFC9A' : '#ffffff';
+    marcador(batida.point, '+' + pontos + (multiplicador > 1 ? '  x' + multiplicador : ''), cor, base >= 50 ? 40 : 30);
+    somAcerto();
+  } else {
+    erros++;
+    combo = 0;
+    multiplicador = 1;
+    marcadorNaTela(clienteX, clienteY, '✕', '#ff5252', 34);
+    var flash = el('flash-erro');
+    flash.style.opacity = '1';
+    setTimeout(function () { flash.style.opacity = '0'; }, 90);
+    somErro();
+  }
+  atualizarHUD();
+}
+
+// Mira seguindo mouse/dedo; toque atira no ponto tocado
+var mira = el('mira');
+function moverMira(x, y) { mira.style.left = x + 'px'; mira.style.top = y + 'px'; }
+addEventListener('pointermove', function (e) { moverMira(e.clientX, e.clientY); });
+renderer.domElement.addEventListener('pointerdown', function (e) {
+  moverMira(e.clientX, e.clientY);
+  atirar(e.clientX, e.clientY);
+});
+
+// ---------- Fluxo da partida ----------
+function iniciarPartida() {
+  iniciarAudio();
+  score = 0; acertos = 0; erros = 0;
+  combo = 0; melhorCombo = 0; multiplicador = 1;
+  tempoRestante = DURACAO;
+  salvo = false;
+  limparAlvos();
+  ultimoSpawn = 0;
+  jogando = true;
+  document.body.classList.add('jogando');
+  el('tela-inicio').classList.add('oculta');
+  el('tela-fim').classList.add('oculta');
+  atualizarHUD();
+  atualizarTempo();
+  // Primeiros alvos de uma vez
+  for (var i = 0; i < 3; i++) criarAlvo(false);
+}
+
+function encerrarPartida() {
+  jogando = false;
+  document.body.classList.remove('jogando');
+  somFim();
+  alvosDecorativos();
+
+  var total = acertos + erros;
+  el('score-final').textContent = score;
+  el('fim-acertos').textContent = acertos;
+  el('fim-erros').textContent = erros;
+  el('fim-precisao').textContent = (total ? Math.round(acertos / total * 100) : 0) + '%';
+  el('fim-combo').textContent = 'x' + (melhorCombo >= 10 ? 4 : melhorCombo >= 6 ? 3 : melhorCombo >= 3 ? 2 : 1) +
+    (melhorCombo > 1 ? ' (' + melhorCombo + ')' : '');
+
+  var campo = el('campo-nome');
+  campo.value = localStorage.getItem(CHAVE_NOME) || '';
+  el('btn-salvar').disabled = false;
+  el('msg-salvar').textContent = '';
+  el('tela-fim').classList.remove('oculta');
+  carregarRanking(el('ranking-fim'));
+}
+
+// ---------- Ranking (Firebase com fallback local) ----------
+function lerLocal() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_LOCAL)) || []; }
+  catch (e) { return []; }
+}
+function gravarLocal(lista) {
+  try { localStorage.setItem(CHAVE_LOCAL, JSON.stringify(lista.slice(0, 50))); } catch (e) {}
+}
+function ordenar(lista) {
+  return lista
+    .filter(function (e) { return e && typeof e.s === 'number' && e.n; })
+    .sort(function (a, b) { return b.s - a.s; })
+    .slice(0, 10);
+}
+function mostrarRanking(ol, lista) {
+  ol.innerHTML = '';
+  if (!lista.length) {
+    var vazio = document.createElement('li');
+    vazio.className = 'vazio';
+    vazio.textContent = 'Nenhuma pontuação ainda. Seja o primeiro!';
+    ol.appendChild(vazio);
+    return;
+  }
+  lista.forEach(function (entrada, i) {
+    var li = document.createElement('li');
+    var pos = document.createElement('span'); pos.className = 'pos'; pos.textContent = (i + 1) + 'º';
+    var nome = document.createElement('span'); nome.className = 'nome';
+    nome.textContent = String(entrada.n).slice(0, 12);   // textContent = nome escapado
+    var pontos = document.createElement('span'); pontos.className = 'pontos';
+    pontos.textContent = entrada.s;
+    li.appendChild(pos); li.appendChild(nome); li.appendChild(pontos);
+    ol.appendChild(li);
+  });
+}
+function carregarRanking(ol) {
+  fetch(URL_RANKING)
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (dados) {
+      var lista = dados ? Object.keys(dados).map(function (k) { return dados[k]; }) : [];
+      mostrarRanking(ol, ordenar(lista));
+    })
+    .catch(function () { mostrarRanking(ol, ordenar(lerLocal())); });
+}
+function salvarRanking() {
+  if (salvo) return;
+  var nome = (el('campo-nome').value || '').trim().toUpperCase().slice(0, 12) || 'JOGADOR';
+  el('campo-nome').value = nome;
+  try { localStorage.setItem(CHAVE_NOME, nome); } catch (e) {}
+  salvo = true;
+  el('btn-salvar').disabled = true;
+  el('msg-salvar').textContent = 'Salvando…';
+
+  var entrada = { n: nome, s: score, d: Date.now(), t: 'TIRO' };
+  fetch(URL_RANKING, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entrada)
+  })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function () {
+      el('msg-salvar').textContent = '✅ Pontuação salva no ranking!';
+      carregarRanking(el('ranking-fim'));
+      carregarRanking(el('ranking-inicio'));
+    })
+    .catch(function () {
+      // Board ainda bloqueado pelas regras: guarda no aparelho
+      var lista = lerLocal();
+      lista.push(entrada);
+      lista.sort(function (a, b) { return b.s - a.s; });
+      gravarLocal(lista);
+      el('msg-salvar').textContent = '✅ Pontuação salva neste aparelho!';
+      mostrarRanking(el('ranking-fim'), ordenar(lerLocal()));
+      mostrarRanking(el('ranking-inicio'), ordenar(lerLocal()));
+    });
+}
+
+// ---------- Botões ----------
+el('btn-jogar').addEventListener('click', iniciarPartida);
+el('btn-denovo').addEventListener('click', iniciarPartida);
+el('btn-salvar').addEventListener('click', salvarRanking);
+el('btn-inicio').addEventListener('click', function () { location.reload(); });
+el('campo-nome').addEventListener('keydown', function (e) { if (e.key === 'Enter') salvarRanking(); });
+el('btn-som').addEventListener('click', function () {
+  somLigado = !somLigado;
+  this.textContent = somLigado ? '🔊' : '🔇';
+  if (somLigado) iniciarAudio();
+});
+
+// ---------- Loop principal ----------
+var relogio = new THREE.Clock();
+function animar() {
+  requestAnimationFrame(animar);
+  var dt = Math.min(relogio.getDelta(), 0.05);
+  var agora = performance.now();
+
+  if (jogando) {
+    tempoRestante -= dt;
+    if (tempoRestante <= 0) {
+      tempoRestante = 0;
+      atualizarTempo();
+      encerrarPartida();
+    } else {
+      atualizarTempo();
+      // Ritmo acelera nos últimos 10 segundos
+      var intervalo = tempoRestante <= 10 ? 480 : 800;
+      var vivos = alvos.filter(function (a) { return a.estado !== 'caindo'; }).length;
+      if (vivos < MAX_ALVOS && agora - ultimoSpawn > intervalo) {
+        criarAlvo(false);
+        ultimoSpawn = agora;
+      }
+    }
+  }
+
+  atualizarAlvos(agora, dt);
+  renderer.render(cena, camera);
+}
+
+addEventListener('resize', function () {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ---------- Começo ----------
+alvosDecorativos();
+carregarRanking(el('ranking-inicio'));
+animar();
+</script>
+</body>
+</html>
