@@ -263,28 +263,59 @@
                 transition-duration: 0.01ms !important;
                 scroll-behavior: auto !important;
             }
+        }
 
+        /* Menu sanduiche do topo */
+        .topbar { position:sticky; top:0; z-index:90; display:flex; align-items:center; justify-content:space-between;
+            padding:.55rem 1rem; background:rgba(18,18,20,.92); backdrop-filter:blur(10px); border-bottom:1px solid #2a2a32; }
+        .topbar-marca { display:flex; align-items:center; gap:.6rem; font-weight:800; font-size:1.05rem; color:var(--text-main); text-decoration:none; }
+        .topbar-marca img { width:34px; height:34px; }
+        #btn-menu-site { width:48px; height:48px; border-radius:14px; border:1px solid #32323c; background:var(--card-bg);
+            color:var(--text-main); font-size:24px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; touch-action:manipulation; }
+        #btn-menu-site:active { transform:scale(.94); }
+        #menu-site-fundo { position:fixed; inset:0; z-index:94; display:none; background:rgba(0,0,0,.45); }
+        #menu-site-fundo.aberto { display:block; }
+        #menu-site { position:fixed; top:70px; right:12px; z-index:95; width:min(300px,88vw); max-height:calc(100dvh - 86px); overflow-y:auto;
+            display:none; background:#1b1b22; border:1px solid #32323c; border-radius:18px; padding:.8rem;
+            box-shadow:0 22px 60px rgba(0,0,0,.6); }
+        #menu-site.aberto { display:block; }
+        #menu-site h3 { font-size:.8rem; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); margin:.7rem .6rem .35rem; }
+        #menu-site h3:first-child { margin-top:.2rem; }
+        #menu-site a { display:flex; align-items:center; gap:.6rem; padding:.72rem .7rem; border-radius:12px;
+            color:var(--text-main); text-decoration:none; font-weight:600; font-size:1rem; }
+        #menu-site a:hover, #menu-site a:active { background:rgba(255,255,255,.08); color:var(--accent); }
     </style>
 </head>
 <body>
+
+
+    <div class="topbar">
+        <a class="topbar-marca" href="./"><img src="DKB.svg" alt="Logo DKB" width="34" height="34">David Duque</a>
+        <button id="btn-menu-site" title="Menu" aria-label="Abrir menu" aria-expanded="false">☰</button>
+    </div>
+    <div id="menu-site-fundo"></div>
+    <nav id="menu-site" aria-label="Menu do site">
+        <h3>🎮 Jogos</h3>
+        <a href="jogos/torre-3d/">🗼 Torre 3D</a>
+        <a href="jogos/mini-golf-3d/">⛳ Mini Golf 3D</a>
+        <a href="jogos/boliche-3d/">🎳 Boliche 3D</a>
+        <a href="jogos/corrida-infinita-3d/">🏎️ Corrida Infinita 3D</a>
+        <a href="jogos/tiro-ao-alvo-3d/">🎯 Tiro ao Alvo 3D</a>
+        <h3>📂 Site</h3>
+        <a href="modelos/">🧊 Modelos 3D</a>
+        <a href="sobre/">👤 Sobre mim</a>
+        <a href="contato/">✉️ Contato</a>
+        <h3>🔗 Redes</h3>
+        <a href="https://www.youtube.com/@davidstudio_1690/featured" target="_blank" rel="noopener noreferrer">▶️ YouTube</a>
+        <a href="https://www.instagram.com/dkb.david/" target="_blank" rel="noopener noreferrer">📷 Instagram</a>
+        <a href="https://www.facebook.com/DKB.dvid/" target="_blank" rel="noopener noreferrer">👍 Facebook</a>
+        <a href="mailto:davidduqueq@gmail.com">📧 E-mail</a>
+    </nav>
 
     <header>
         <img src="DKB.svg" alt="Logo DKB" class="logo" width="120" height="120" decoding="async">
         <h1><span id="easter-egg-trigger" title="Clique para jogar" tabindex="0" role="button" aria-label="David Duque — abrir o jogo DKB Snake">David Duque</span><span class="title-sep"> - </span><span class="title-sub">Portfólio 3D</span></h1>
         <p>Artista 3D & Desenvolvedor Indie. Baixe meus assets gratuitamente e acompanhe o desenvolvimento do meu jogo.</p>
-        <div class="social-links">
-            <a href="https://www.youtube.com/@davidstudio_1690/featured" target="_blank" rel="noopener noreferrer">YouTube</a>
-            <a href="https://www.instagram.com/dkb.david/" target="_blank" rel="noopener noreferrer">Instagram</a>
-            <a href="https://www.facebook.com/DKB.dvid/" target="_blank" rel="noopener noreferrer">Facebook</a>
-            <a href="jogos/torre-3d/">Torre 3D</a>
-            <a href="jogos/mini-golf-3d/">Mini Golf 3D</a>
-            <a href="jogos/boliche-3d/">Boliche 3D</a>
-            <a href="jogos/corrida-infinita-3d/">Corrida Infinita 3D</a>
-            <a href="jogos/tiro-ao-alvo-3d/">Tiro ao Alvo 3D</a>
-            <a href="sobre/">Sobre mim</a>
-            <a href="contato/">Contato</a>
-            <a href="mailto:davidduqueq@gmail.com">E-mail</a>
-        </div>
     </header>
 
     <main>
@@ -604,6 +635,30 @@
                     trigger.click();
                 }
             });
+        })();
+    </script>
+
+    <script>
+        // Menu sanduiche do topo: abre/fecha, fecha ao tocar fora ou num link
+        (function () {
+            var btn = document.getElementById('btn-menu-site');
+            var menu = document.getElementById('menu-site');
+            var fundo = document.getElementById('menu-site-fundo');
+            function fechar() {
+                menu.classList.remove('aberto'); fundo.classList.remove('aberto');
+                btn.textContent = '☰'; btn.setAttribute('aria-expanded', 'false');
+            }
+            function abrir() {
+                menu.classList.add('aberto'); fundo.classList.add('aberto');
+                btn.textContent = '✕'; btn.setAttribute('aria-expanded', 'true');
+            }
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                menu.classList.contains('aberto') ? fechar() : abrir();
+            });
+            fundo.addEventListener('click', fechar);
+            menu.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', fechar); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fechar(); });
         })();
     </script>
 </body>

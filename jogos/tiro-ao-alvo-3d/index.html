@@ -171,6 +171,8 @@
   </div>
 </div>
 
+<button id="btn-som" title="Ligar/desligar som">🔊</button>
+
 <!-- Tela inicial -->
 <div class="tela" id="tela-inicio">
   <div class="painel">
@@ -207,8 +209,6 @@
     <button class="botao secundario" id="btn-inicio">⬅ Início</button>
   </div>
 </div>
-
-<button id="btn-som" title="Ligar/desligar som">🔊</button>
 
 <script>
 'use strict';
@@ -714,15 +714,15 @@ function salvarRanking() {
 
 // ---------- Botões ----------
 el('btn-jogar').addEventListener('click', iniciarPartida);
-el('btn-denovo').addEventListener('click', iniciarPartida);
-el('btn-salvar').addEventListener('click', salvarRanking);
-el('btn-inicio').addEventListener('click', function () { location.reload(); });
-el('campo-nome').addEventListener('keydown', function (e) { if (e.key === 'Enter') salvarRanking(); });
 el('btn-som').addEventListener('click', function () {
   somLigado = !somLigado;
   this.textContent = somLigado ? '🔊' : '🔇';
   if (somLigado) iniciarAudio();
 });
+el('btn-denovo').addEventListener('click', iniciarPartida);
+el('btn-salvar').addEventListener('click', salvarRanking);
+el('btn-inicio').addEventListener('click', function () { location.href = '../../'; });
+el('campo-nome').addEventListener('keydown', function (e) { if (e.key === 'Enter') salvarRanking(); });
 
 // ---------- Loop principal ----------
 var relogio = new THREE.Clock();
@@ -764,5 +764,15 @@ alvosDecorativos();
 carregarRanking(el('ranking-inicio'));
 animar();
 </script>
+
+
+
+<style>#btn-voltar-inicio{position:fixed;left:16px;bottom:16px;z-index:60;background:rgba(15,23,42,.8);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:10px 18px;font-family:Inter,sans-serif;font-weight:700;font-size:15px;cursor:pointer;backdrop-filter:blur(10px);touch-action:manipulation}
+#btn-voltar-inicio:hover{background:rgba(255,255,255,.25)}
+@media (max-width:640px){#btn-voltar-inicio{left:10px;bottom:10px;padding:9px 15px;font-size:14px}}</style>
+<button id="btn-voltar-inicio" title="Sair do jogo e voltar ao site">⬅ Sair</button>
+<script>(function(){var b=document.getElementById('btn-voltar-inicio');
+['pointerdown','touchstart','mousedown'].forEach(function(ev){b.addEventListener(ev,function(e){e.stopPropagation();},{passive:true});});
+b.addEventListener('click',function(e){e.stopPropagation();location.href='../../';});})();</script>
 </body>
 </html>
