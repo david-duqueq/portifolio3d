@@ -90,7 +90,7 @@
   }
   #btnAcao { min-width:min(320px,86vw); touch-action:none; }
   #medidor {
-    position:absolute; left:50%; transform:translateX(-50%); bottom:126px; width:min(340px,80vw); height:18px;
+    position:absolute; left:50%; transform:translateX(-50%); bottom:170px; width:min(340px,80vw); height:18px;
     border-radius:999px; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.3);
     overflow:hidden; display:none;
   }
@@ -113,7 +113,7 @@
     .quadro { width:34px; font-size:11px; }
     #instrucao { bottom:112px; }
     #controles { bottom:58px; }
-    #medidor { bottom:120px; }
+    #medidor { bottom:164px; }
   }
   /* Mensagem grande (STRIKE! / SPARE!) */
   #mensagem {
@@ -193,7 +193,7 @@
 
 // ---------- Constantes da pista ----------
 var LARGURA_PISTA = 2.1;          // largura útil da pista (x de -1.05 a 1.05)
-var BOLA_Z = 7.2;                 // z inicial da bola
+var BOLA_Z = 5.2;                 // z inicial da bola
 var PINO_Z = -10.6;               // z do pino da frente (pino 1)
 var RAIO_BOLA = 0.29;
 var FIREBASE_URL = 'https://david-duque-default-rtdb.firebaseio.com/board-boliche.json';
@@ -230,8 +230,8 @@ function ajustarCamera() {
   // No celular (tela estreita) afasta a câmera e abre o campo de visão.
   if (camera.aspect < 0.8) { camera.fov = 72; camera.position.set(0, 5.4, 13.4); }
   else if (camera.aspect < 1.2) { camera.fov = 62; camera.position.set(0, 4.8, 12.4); }
-  else { camera.fov = 52; camera.position.set(0, 4.3, 11.6); }
-  camera.lookAt(0, 0.4, -6);
+  else { camera.fov = 54; camera.position.set(0, 5.2, 13.6); }
+  camera.lookAt(0, 0.4, camera.aspect >= 1.2 ? -2.2 : -6); // paisagem: cena mais alta, bola visivel acima do HUD
   camera.updateProjectionMatrix();
   renderizador.setSize(innerWidth, innerHeight);
 }
