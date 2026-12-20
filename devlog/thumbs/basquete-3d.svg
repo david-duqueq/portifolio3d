@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#16213c"/>
+      <stop offset="1" stop-color="#0b0f1a"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.4" r="0.55">
+      <stop offset="0" stop-color="#3d5a8f" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#3d5a8f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="quadra" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a8733a"/>
+      <stop offset="1" stop-color="#c08847"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#fundo)"/>
+  <rect width="640" height="360" fill="url(#brilho)"/>
+
+  <!-- Arquibancada ao fundo -->
+  <g opacity="0.9">
+    <rect x="0" y="196" width="640" height="16" fill="#24365e"/>
+    <rect x="0" y="214" width="640" height="16" fill="#1d2c4d"/>
+    <rect x="0" y="232" width="640" height="16" fill="#24365e"/>
+  </g>
+  <rect x="36" y="52" width="120" height="42" rx="6" fill="#e05e00" opacity="0.9"/>
+  <rect x="484" y="52" width="120" height="42" rx="6" fill="#1d6fb8" opacity="0.9"/>
+
+  <!-- Quadra em perspectiva -->
+  <polygon points="0,360 640,360 545,248 95,248" fill="url(#quadra)"/>
+  <polygon points="252,360 388,360 368,248 272,248" fill="#1d4e89" opacity="0.9"/>
+  <g stroke="#ffffff" stroke-width="3" opacity="0.85" fill="none">
+    <line x1="95" y1="248" x2="545" y2="248"/>
+    <line x1="252" y1="360" x2="272" y2="248"/>
+    <line x1="388" y1="360" x2="368" y2="248"/>
+    <ellipse cx="320" cy="330" rx="86" ry="20"/>
+  </g>
+
+  <!-- Poste, tabela e aro -->
+  <rect x="306" y="118" width="28" height="140" rx="6" fill="#1d4e89"/>
+  <rect x="240" y="52" width="160" height="104" rx="6" fill="#f2f6fb"/>
+  <rect x="240" y="52" width="160" height="104" rx="6" fill="none" stroke="#e05e00" stroke-width="7"/>
+  <rect x="290" y="92" width="60" height="48" fill="none" stroke="#e05e00" stroke-width="6"/>
+  <ellipse cx="320" cy="162" rx="42" ry="11" fill="none" stroke="#e05e00" stroke-width="8"/>
+
+  <!-- Rede -->
+  <g stroke="#ffffff" stroke-width="3" opacity="0.9" fill="none">
+    <path d="M282 166 L296 214 L320 222 L344 214 L358 166"/>
+    <path d="M282 166 L312 216 M358 166 L328 216 M301 169 L320 222 M339 169 L320 222"/>
+    <path d="M288 190 L352 190 M296 210 L344 210"/>
+  </g>
+
+  <!-- Trajetória do arremesso -->
+  <path d="M128 292 Q 215 92 318 150" fill="none" stroke="#ffd94d" stroke-width="5"
+        stroke-linecap="round" stroke-dasharray="1 16"/>
+
+  <!-- Bola -->
+  <g>
+    <circle cx="128" cy="292" r="42" fill="#e8720c"/>
+    <g stroke="#2a1608" stroke-width="4" fill="none">
+      <path d="M86 292 H170"/>
+      <path d="M128 250 V334"/>
+      <path d="M96 262 Q128 292 96 322"/>
+      <path d="M160 262 Q128 292 160 322"/>
+    </g>
+    <circle cx="128" cy="292" r="42" fill="none" stroke="#2a1608" stroke-width="4"/>
+  </g>
+
+  <!-- Título -->
+  <text x="320" y="342" text-anchor="middle"
+        font-family="Inter, Arial, Helvetica, sans-serif"
+        font-size="42" font-weight="900" letter-spacing="2"
+        fill="#ffffff" stroke="#0b0f1a" stroke-width="7" paint-order="stroke">BASQUETE 3D</text>
+</svg>

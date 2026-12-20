@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Basquete 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; }
+  body { font-family:'Inter', system-ui, sans-serif; background:#0b0f1a; color:#fff; }
+  #cena { position:fixed; inset:0; }
+  #cena canvas { display:block; touch-action:none; }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:none; align-items:stretch; gap:8px;
+    padding:10px 12px; pointer-events:none;
+  }
+  body.jogando #hud { display:flex; }
+  .hud-caixa {
+    background:rgba(10,14,26,.72); border:1px solid rgba(255,255,255,.16);
+    border-radius:14px; padding:7px 14px; text-align:center; min-width:76px;
+    backdrop-filter:blur(6px);
+  }
+  .hud-caixa .rotulo { font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#9fb4d8; }
+  .hud-caixa .valor { font-size:24px; font-weight:900; line-height:1.15; }
+  #hud-tempo { flex:1; }
+  #tempo-num { color:#ffd94d; }
+  #tempo-num.urgente { color:#ff5252; animation:pulsa .5s infinite alternate; }
+  @keyframes pulsa { from { transform:scale(1); } to { transform:scale(1.14); } }
+  #barra-fundo { height:8px; background:rgba(255,255,255,.15); border-radius:99px; margin-top:4px; overflow:hidden; }
+  #barra-tempo { height:100%; width:100%; background:linear-gradient(90deg,#37d67a,#ffd94d); border-radius:99px; transition:width .15s linear; }
+  #combo-valor { color:#ff9f43; }
+  #combo-valor.quente { color:#ff5252; }
+
+  /* ---------- Mensagem central (CESTA! / Limpa! / Errou) ---------- */
+  #mensagem {
+    position:fixed; left:50%; top:30%; z-index:18; pointer-events:none;
+    transform:translate(-50%,-50%); font-size:clamp(38px, 11vw, 64px); font-weight:900;
+    letter-spacing:.01em; text-shadow:0 4px 22px rgba(0,0,0,.85); white-space:nowrap;
+    opacity:0;
+  }
+  #mensagem.mostrar { animation:msg 1.05s ease-out forwards; }
+  @keyframes msg {
+    0% { opacity:0; transform:translate(-50%,-38%) scale(.55); }
+    16% { opacity:1; transform:translate(-50%,-50%) scale(1.12); }
+    28% { transform:translate(-50%,-50%) scale(1); }
+    78% { opacity:1; }
+    100% { opacity:0; transform:translate(-50%,-66%) scale(1); }
+  }
+
+  /* ---------- Marcadores flutuantes ---------- */
+  .flutuante {
+    position:fixed; z-index:15; pointer-events:none; font-weight:900;
+    transform:translate(-50%,-50%); text-shadow:0 2px 8px rgba(0,0,0,.85);
+    animation:sobe 0.95s ease-out forwards; white-space:nowrap;
+  }
+  @keyframes sobe {
+    0% { opacity:0; transform:translate(-50%,-30%) scale(.6); }
+    18% { opacity:1; transform:translate(-50%,-60%) scale(1.15); }
+    100% { opacity:0; transform:translate(-50%,-190%) scale(1); }
+  }
+
+  /* ---------- Dica e medidor de força ---------- */
+  #dica {
+    position:fixed; left:50%; bottom:26px; transform:translateX(-50%); z-index:12;
+    display:none; pointer-events:none; white-space:nowrap;
+    background:rgba(10,14,26,.72); border:1px solid rgba(255,255,255,.2);
+    border-radius:999px; padding:9px 18px; font-size:14px; font-weight:700;
+    backdrop-filter:blur(6px);
+  }
+  body.jogando #dica.visivel { display:block; }
+  #medidor {
+    position:fixed; left:50%; bottom:26px; transform:translateX(-50%); z-index:12;
+    display:none; width:min(270px, 56vw); pointer-events:none; text-align:center;
+  }
+  #medidor.visivel { display:block; }
+  #medidor .rotulo { font-size:10px; font-weight:800; letter-spacing:.16em; color:#ffd94d; text-shadow:0 1px 6px #000; margin-bottom:4px; }
+  #medidor-fundo {
+    height:16px; border-radius:99px; overflow:hidden;
+    background:rgba(10,14,26,.75); border:1px solid rgba(255,255,255,.3);
+  }
+  #medidor-forca {
+    height:100%; width:0%;
+    background:linear-gradient(90deg,#37d67a,#ffd94d,#ff7b2e,#ff5252);
+    border-radius:99px;
+  }
+
+  /* ---------- Telas (início / fim) ---------- */
+  .tela {
+    position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+    padding:14px; background:radial-gradient(ellipse at center, rgba(5,8,16,.25), rgba(5,8,16,.78));
+  }
+  .tela.oculta { display:none; }
+  .painel {
+    width:min(460px, 100%); max-height:calc(100vh - 28px); overflow-y:auto;
+    background:rgba(13,18,34,.92); border:1px solid rgba(255,255,255,.16);
+    border-radius:22px; padding:26px 26px 22px; text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,.6); backdrop-filter:blur(8px);
+  }
+  .painel h1 { font-size:clamp(28px, 7vw, 40px); font-weight:900; letter-spacing:-.01em; }
+  .painel h2 { font-size:clamp(24px, 6vw, 32px); font-weight:900; }
+  .como-jogar { color:#c4d3ee; font-size:15px; line-height:1.5; margin:10px 0 18px; }
+  .como-jogar .teclado { display:block; margin-top:8px; font-size:13px; color:#9fb4d8; }
+  .botao {
+    display:block; width:100%; border:none; cursor:pointer; font-family:inherit;
+    font-size:19px; font-weight:900; padding:15px 20px; border-radius:15px;
+    background:linear-gradient(180deg,#ff9a3d,#e05e00); color:#fff;
+    box-shadow:0 8px 22px rgba(224,94,0,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .08s, filter .15s;
+  }
+  .botao:hover { filter:brightness(1.1); }
+  .botao:active { transform:scale(.97); }
+  .botao.secundario {
+    background:rgba(255,255,255,.1); box-shadow:none; border:1px solid rgba(255,255,255,.25);
+    font-size:16px; padding:12px 20px; margin-top:10px;
+  }
+  .botao:disabled { opacity:.45; cursor:default; filter:none; transform:none; }
+
+  .ranking { margin-top:20px; text-align:left; }
+  .ranking h3 { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#ffd94d; text-align:center; margin-bottom:8px; }
+  .ranking ol { list-style:none; }
+  .ranking li {
+    display:flex; align-items:center; gap:10px; padding:6px 12px; border-radius:10px;
+    font-size:15px; font-weight:600;
+  }
+  .ranking li:nth-child(odd) { background:rgba(255,255,255,.06); }
+  .ranking .pos { width:26px; text-align:center; font-weight:900; color:#9fb4d8; }
+  .ranking li:nth-child(1) .pos { color:#ffd94d; }
+  .ranking li:nth-child(2) .pos { color:#e8edf5; }
+  .ranking li:nth-child(3) .pos { color:#f0a35e; }
+  .ranking .nome { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.04em; }
+  .ranking .pontos { font-weight:900; color:#ffd94d; }
+  .ranking .vazio { text-align:center; justify-content:center; color:#9fb4d8; font-size:14px; padding:8px 10px; }
+
+  .estatisticas { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:18px 0 6px; }
+  .estatisticas .caixa { background:rgba(255,255,255,.07); border-radius:14px; padding:12px 8px; }
+  .estatisticas .rotulo { font-size:10px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; color:#9fb4d8; }
+  .estatisticas .valor { font-size:26px; font-weight:900; margin-top:2px; }
+  #score-final { font-size:56px; font-weight:900; color:#ffd94d; line-height:1.05; text-shadow:0 4px 24px rgba(255,180,0,.35); }
+  .rotulo-score { font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:#9fb4d8; margin-top:14px; }
+  #campo-nome {
+    width:100%; margin:16px 0 10px; padding:14px; border-radius:14px; text-align:center;
+    border:2px solid rgba(255,255,255,.25); background:rgba(0,0,0,.35); color:#fff;
+    font-family:inherit; font-size:19px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; outline:none;
+  }
+  #campo-nome:focus { border-color:#ffd94d; }
+  #msg-salvar { min-height:20px; font-size:14px; color:#37d67a; font-weight:700; margin-top:8px; }
+
+  #btn-som {
+    position:fixed; right:12px; bottom:12px; z-index:40; width:48px; height:48px;
+    border-radius:50%; border:1px solid rgba(255,255,255,.3); cursor:pointer;
+    background:rgba(10,14,26,.75); font-size:22px; line-height:1; backdrop-filter:blur(6px);
+  }
+
+  @media (max-width:560px) {
+    .hud-caixa { min-width:0; padding:6px 9px; border-radius:11px; }
+    .hud-caixa .valor { font-size:18px; }
+    .hud-caixa .rotulo { font-size:8.5px; }
+    #hud { gap:6px; padding:8px; }
+    .painel { padding:20px 18px 16px; }
+    #dica { font-size:12.5px; padding:8px 14px; bottom:20px; }
+    #medidor { bottom:20px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cena"></div>
+<div id="mensagem"></div>
+
+<!-- HUD da partida -->
+<div id="hud">
+  <div class="hud-caixa">
+    <div class="rotulo">Pontos</div>
+    <div class="valor" id="hud-score">0</div>
+  </div>
+  <div class="hud-caixa" id="hud-tempo">
+    <div class="rotulo">Tempo</div>
+    <div class="valor" id="tempo-num">60</div>
+    <div id="barra-fundo"><div id="barra-tempo"></div></div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Combo</div>
+    <div class="valor" id="combo-valor">—</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Cestas / Tent.</div>
+    <div class="valor"><span id="hud-cestas">0</span>/<span id="hud-tentativas">0</span></div>
+  </div>
+</div>
+
+<div id="dica">🏀 Arraste para cima e solte para arremessar</div>
+<div id="medidor">
+  <div class="rotulo">FORÇA</div>
+  <div id="medidor-fundo"><div id="medidor-forca"></div></div>
+</div>
+
+<button id="btn-som" title="Ligar/desligar som">🔊</button>
+
+<!-- Tela inicial -->
+<div class="tela" id="tela-inicio">
+  <div class="painel">
+    <h1>🏀 Basquete 3D</h1>
+    <p class="como-jogar">Arraste para cima e solte para arremessar: quanto mais arrastar, mais forte; arraste para o lado para ajustar a direção e siga os pontinhos da trajetória. Cesta vale 100, cesta limpa (sem tocar no aro) vale 150, e cestas seguidas dão bônus de combo. Você tem 60 segundos!
+      <span class="teclado">No teclado: setas ajustam força e direção, espaço arremessa.</span>
+    </p>
+    <button class="botao" id="btn-jogar">▶ Jogar</button>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-inicio"><li class="vazio">Carregando…</li></ol>
+    </div>
+  </div>
+</div>
+
+<!-- Tela de fim de jogo -->
+<div class="tela oculta" id="tela-fim">
+  <div class="painel">
+    <h2>⏱️ Fim de jogo!</h2>
+    <div class="rotulo-score">Sua pontuação</div>
+    <div id="score-final">0</div>
+    <div class="estatisticas">
+      <div class="caixa"><div class="rotulo">Cestas</div><div class="valor" id="fim-cestas">0</div></div>
+      <div class="caixa"><div class="rotulo">Precisão</div><div class="valor" id="fim-precisao">0%</div></div>
+      <div class="caixa"><div class="rotulo">Tentativas</div><div class="valor" id="fim-tentativas">0</div></div>
+      <div class="caixa"><div class="rotulo">Melhor combo</div><div class="valor" id="fim-combo">—</div></div>
+    </div>
+    <input id="campo-nome" type="text" maxlength="12" placeholder="SEU NOME" autocomplete="off">
+    <button class="botao" id="btn-salvar">💾 Salvar no ranking</button>
+    <div id="msg-salvar"></div>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-fim"><li class="vazio">Carregando…</li></ol>
+    </div>
+    <button class="botao" id="btn-denovo" style="margin-top:18px">🔁 Jogar de novo</button>
+    <button class="botao secundario" id="btn-inicio">⬅ Sair</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   Basquete 3D — jogo de navegador em arquivo único
+   Arremesso: arrastar para cima e soltar (força = distância do
+   arrasto, direção = desvio lateral), com prévia da trajetória.
+   ============================================================ */
+
+// ---------- Configuração ----------
+var DURACAO = 60;                 // segundos por partida
+var URL_RANKING = 'https://david-duque-default-rtdb.firebaseio.com/board-basquete.json';
+var CHAVE_LOCAL = 'basquete3d_board_local';
+var CHAVE_NOME = 'basquete3d_nome';
+
+var GRAVIDADE = 9.0;
+var ARO = new THREE.Vector3(0, 3.05, -5.2);   // centro do aro
+var RAIO_ARO = 0.38;                          // aro generoso, para ser jogável
+var TUBO_ARO = 0.035;
+var RAIO_BOLA = 0.15;
+var FACE_TABELA_Z = -5.60;                    // face da frente da tabela
+var ALTURA_SOLTA = 1.35;                      // altura da bola na mão
+
+// Posições de arremesso (x, z); a primeira é sempre central
+var POSICOES = [
+  [0, 0], [-1.2, -0.4], [1.2, -0.4], [-0.9, 0.6], [0.9, 0.6],
+  [0, 1.1], [-1.25, 0.45], [1.25, 0.45], [0, -0.7], [-0.6, 1.0], [0.6, 1.0]
+];
+
+// ---------- Estado da partida ----------
+var jogando = false;
+var score = 0, cestas = 0, tentativas = 0;
+var combo = 0, melhorCombo = 0;
+var tempoRestante = DURACAO;
+var salvo = false;
+
+// Estado da bola: 'pronta' (na mão) | 'voando'
+var estadoBola = 'pronta';
+var posicaoAtual = POSICOES[0];
+var velocidade = new THREE.Vector3();
+var tempoVoo = 0;
+var marcouCesta = false, tocouAro = false, tocouTabela = false, tocouChao = false;
+var resolverEm = -1;              // instante (tempoVoo) de encerrar o arremesso
+var nascimentoBola = 0;           // para a animação de "pop" ao voltar
+var ultimoSomAro = 0, ultimoSomQuique = 0;
+
+// Mira (arrasto ou teclado)
+var arrastando = false, arrastoX0 = 0, arrastoY0 = 0, arrastoDX = 0, arrastoDY = 0;
+var forcaTeclado = 0.52, lateralTeclado = 0, miraTeclado = false;
+
+// ---------- Áudio (WebAudio, sem arquivos) ----------
+var audioCtx = null, somLigado = true;
+function iniciarAudio() {
+  if (!audioCtx) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function tom(freqIni, freqFim, dur, tipo, volume, atraso) {
+  if (!audioCtx || !somLigado) return;
+  var t = audioCtx.currentTime + (atraso || 0);
+  var osc = audioCtx.createOscillator(), ganho = audioCtx.createGain();
+  osc.type = tipo || 'sine';
+  osc.frequency.setValueAtTime(freqIni, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(freqFim, 1), t + dur);
+  ganho.gain.setValueAtTime(volume || 0.18, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(ganho); ganho.connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + dur + 0.02);
+}
+function ruido(dur, freqIni, freqFim, volume, tipoFiltro) {
+  if (!audioCtx || !somLigado) return;
+  var t = audioCtx.currentTime;
+  var buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+  var dados = buffer.getChannelData(0);
+  for (var i = 0; i < dados.length; i++) dados[i] = (Math.random() * 2 - 1) * (1 - i / dados.length);
+  var fonte = audioCtx.createBufferSource(); fonte.buffer = buffer;
+  var filtro = audioCtx.createBiquadFilter(); filtro.type = tipoFiltro || 'lowpass';
+  filtro.frequency.setValueAtTime(freqIni, t);
+  filtro.frequency.exponentialRampToValueAtTime(Math.max(freqFim, 1), t + dur);
+  var ganho = audioCtx.createGain();
+  ganho.gain.setValueAtTime(volume, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  fonte.connect(filtro); filtro.connect(ganho); ganho.connect(audioCtx.destination);
+  fonte.start(t);
+}
+function somQuique(forca) { tom(115, 55, 0.13, 'sine', Math.min(0.3, 0.08 + forca * 0.05)); }
+function somAro() { // clang metálico
+  tom(1180, 1120, 0.28, 'square', 0.045);
+  tom(1760, 1690, 0.2, 'square', 0.03);
+  tom(740, 700, 0.32, 'triangle', 0.07);
+}
+function somTabela() { tom(150, 80, 0.16, 'triangle', 0.2); ruido(0.08, 900, 300, 0.12); }
+function somRede() { ruido(0.32, 5200, 1400, 0.2, 'bandpass'); }
+function somCesta(limpa) {
+  var base = 560 + Math.min(combo, 10) * 40;
+  tom(base, base * 1.5, 0.16, 'triangle', 0.22);
+  tom(base * 1.5, base * 2, 0.2, 'triangle', 0.18, 0.09);
+  if (limpa) tom(base * 2.4, base * 3, 0.26, 'sine', 0.14, 0.18);
+}
+function somErro() { tom(200, 110, 0.24, 'sawtooth', 0.08); }
+function somFim() {
+  tom(523, 523, 0.18, 'triangle', 0.2, 0);
+  tom(659, 659, 0.18, 'triangle', 0.2, 0.16);
+  tom(784, 784, 0.34, 'triangle', 0.22, 0.32);
+}
+
+// ---------- Cena 3D ----------
+var cena = new THREE.Scene();
+cena.background = new THREE.Color(0x0b0f1a);
+cena.fog = new THREE.Fog(0x0b0f1a, 16, 34);
+
+var camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 80);
+camera.position.set(0, 2.55, 3.6);
+
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.getElementById('cena').appendChild(renderer.domElement);
+
+cena.add(new THREE.AmbientLight(0x8899bb, 0.6));
+var luzPrincipal = new THREE.DirectionalLight(0xffffff, 0.95);
+luzPrincipal.position.set(4, 10, 2);
+luzPrincipal.castShadow = true;
+luzPrincipal.shadow.mapSize.set(1024, 1024);
+luzPrincipal.shadow.camera.left = -8; luzPrincipal.shadow.camera.right = 8;
+luzPrincipal.shadow.camera.top = 9; luzPrincipal.shadow.camera.bottom = -6;
+luzPrincipal.shadow.camera.far = 40;
+cena.add(luzPrincipal);
+var luzCesta = new THREE.PointLight(0xffc98a, 0.6, 22);
+luzCesta.position.set(0, 5.2, -4.2);
+cena.add(luzCesta);
+
+function caixa(larg, alt, prof, cor, x, y, z, emissivo) {
+  var mat = new THREE.MeshStandardMaterial({ color: cor, roughness: 0.9, metalness: 0.05 });
+  if (emissivo) { mat.emissive = new THREE.Color(emissivo); mat.emissiveIntensity = 0.9; }
+  var m = new THREE.Mesh(new THREE.BoxGeometry(larg, alt, prof), mat);
+  m.position.set(x, y, z);
+  m.receiveShadow = true; m.castShadow = true;
+  cena.add(m);
+  return m;
+}
+function planoChao(larg, prof, cor, x, z, opacidade) {
+  var mat = new THREE.MeshStandardMaterial({
+    color: cor, roughness: 0.85, metalness: 0.02,
+    transparent: opacidade !== undefined, opacity: opacidade === undefined ? 1 : opacidade
+  });
+  var m = new THREE.Mesh(new THREE.PlaneGeometry(larg, prof), mat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(x, 0.012, z);
+  m.receiveShadow = true;
+  cena.add(m);
+  return m;
+}
+
+// Textura de madeira da quadra (desenhada em canvas, sem arquivos)
+function texturaMadeira() {
+  var c = document.createElement('canvas'); c.width = c.height = 512;
+  var g = c.getContext('2d');
+  var tons = ['#b57e42', '#a8733a', '#c08847', '#ad783e'];
+  for (var i = 0; i < 8; i++) {
+    g.fillStyle = tons[i % tons.length];
+    g.fillRect(0, i * 64, 512, 64);
+    g.fillStyle = 'rgba(90,55,20,.55)';
+    g.fillRect(0, i * 64, 512, 3);
+    // veios
+    g.strokeStyle = 'rgba(120,75,30,.35)';
+    g.lineWidth = 2;
+    for (var j = 0; j < 5; j++) {
+      var y = i * 64 + 10 + Math.random() * 46;
+      g.beginPath(); g.moveTo(0, y);
+      g.bezierCurveTo(150, y + Math.random() * 6 - 3, 360, y + Math.random() * 6 - 3, 512, y);
+      g.stroke();
+    }
+    // emendas das tábuas
+    g.fillStyle = 'rgba(90,55,20,.5)';
+    g.fillRect((i * 173) % 512, i * 64, 3, 64);
+  }
+  var tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 3);
+  return tex;
+}
+
+// ---------- Quadra e arquibancada ----------
+(function montarQuadra() {
+  var chao = new THREE.Mesh(
+    new THREE.PlaneGeometry(17, 19),
+    new THREE.MeshStandardMaterial({ map: texturaMadeira(), roughness: 0.65, metalness: 0.05 })
+  );
+  chao.rotation.x = -Math.PI / 2;
+  chao.position.set(0, 0, -2.2);
+  chao.receiveShadow = true;
+  cena.add(chao);
+
+  // Garrafão pintado e linhas
+  planoChao(3.7, 5.9, 0x1a4476, 0, -3.55, 0.88);
+  planoChao(3.9, 0.09, 0xffffff, 0, -0.6);                 // linha do lance livre
+  planoChao(0.09, 5.9, 0xffffff, -1.85, -3.55);
+  planoChao(0.09, 5.9, 0xffffff, 1.85, -3.55);
+  planoChao(13, 0.1, 0xffffff, 0, -6.5);                   // linha de fundo
+  planoChao(0.1, 13.5, 0xffffff, -6.5, -0.2);              // laterais
+  planoChao(0.1, 13.5, 0xffffff, 6.5, -0.2);
+  planoChao(13, 0.1, 0xffffff, 0, 4.6);
+
+  // Círculo do lance livre
+  var circulo = new THREE.Mesh(
+    new THREE.RingGeometry(1.78, 1.87, 48),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+  );
+  circulo.rotation.x = -Math.PI / 2;
+  circulo.position.set(0, 0.016, -0.6);
+  cena.add(circulo);
+
+  // Arco de 3 pontos
+  var arco = new THREE.Mesh(
+    new THREE.TorusGeometry(4.7, 0.035, 8, 64, Math.PI * 0.92),
+    new THREE.MeshBasicMaterial({ color: 0xffffff })
+  );
+  arco.rotation.x = Math.PI / 2;
+  arco.rotation.z = Math.PI * 0.54;
+  arco.position.set(0, 0.02, ARO.z);
+  cena.add(arco);
+
+  // Parede e arquibancada ao fundo
+  caixa(20, 9, 0.4, 0x131c30, 0, 4.5, -11.5);
+  for (var i = 0; i < 4; i++) {
+    caixa(17, 0.85, 1.1, i % 2 ? 0x1d2c4d : 0x24365e, 0, 1.1 + i * 0.95, -9.6 - i * 0.55);
+  }
+  // Painéis coloridos (sem inscrições)
+  caixa(2.7, 0.95, 0.12, 0xe05e00, -4.9, 6.35, -11.25, 0x5a2600);
+  caixa(2.7, 0.95, 0.12, 0x1d6fb8, 4.9, 6.35, -11.25, 0x0a2f4d);
+  caixa(3.0, 1.05, 0.12, 0x101a2e, 0, 6.45, -11.25);
+  caixa(3.06, 0.09, 0.13, 0xffc21f, 0, 7.0, -11.25, 0x6e5200);
+  caixa(3.06, 0.09, 0.13, 0xffc21f, 0, 5.9, -11.25, 0x6e5200);
+  // Luminárias
+  for (var j = 0; j < 3; j++) caixa(4.2, 0.1, 0.5, 0xffffff, 0, 7.9, -6.5 + j * 3.5, 0xcfd8ff);
+})();
+
+// ---------- Tabela, aro e rede ----------
+var rede;
+(function montarCesta() {
+  // Poste acolchoado e braço
+  caixa(0.42, 3.95, 0.42, 0x1d4e89, 0, 1.97, -6.35);
+  caixa(0.9, 0.5, 1.1, 0x16283f, 0, 0.25, -6.35);
+  var braco = caixa(0.16, 0.16, 0.85, 0x39465e, 0, 3.78, -6.0);
+  braco.rotation.x = 0.1;
+
+  // Tabela
+  var tabela = new THREE.Mesh(
+    new THREE.BoxGeometry(1.9, 1.2, 0.07),
+    new THREE.MeshStandardMaterial({
+      color: 0xf2f6fb, roughness: 0.25, metalness: 0.05,
+      transparent: true, opacity: 0.94
+    })
+  );
+  tabela.position.set(0, 3.32, FACE_TABELA_Z - 0.035);
+  tabela.castShadow = true; tabela.receiveShadow = true;
+  cena.add(tabela);
+  // Moldura e quadrado do alvo
+  var zF = FACE_TABELA_Z + 0.012;
+  caixa(1.94, 0.07, 0.03, 0xe05e00, 0, 3.92, zF);
+  caixa(1.94, 0.07, 0.03, 0xe05e00, 0, 2.72, zF);
+  caixa(0.07, 1.24, 0.03, 0xe05e00, -0.95, 3.32, zF);
+  caixa(0.07, 1.24, 0.03, 0xe05e00, 0.95, 3.32, zF);
+  caixa(0.72, 0.055, 0.03, 0xe05e00, 0, 3.42, zF);
+  caixa(0.055, 0.52, 0.03, 0xe05e00, -0.36, 3.16, zF);
+  caixa(0.055, 0.52, 0.03, 0xe05e00, 0.36, 3.16, zF);
+
+  // Aro
+  var aro = new THREE.Mesh(
+    new THREE.TorusGeometry(RAIO_ARO, TUBO_ARO, 12, 40),
+    new THREE.MeshStandardMaterial({ color: 0xe05e00, roughness: 0.35, metalness: 0.65 })
+  );
+  aro.rotation.x = Math.PI / 2;
+  aro.position.copy(ARO);
+  aro.castShadow = true;
+  cena.add(aro);
+  caixa(0.16, 0.07, 0.24, 0xe05e00, 0, ARO.y - 0.02, -5.52);   // suporte do aro
+
+  // Rede (cone vazado)
+  rede = new THREE.Mesh(
+    new THREE.CylinderGeometry(RAIO_ARO - 0.02, 0.23, 0.44, 12, 4, true),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.8 })
+  );
+  rede.position.set(ARO.x, ARO.y - 0.23, ARO.z);
+  cena.add(rede);
+})();
+
+// ---------- Bola ----------
+var bola = new THREE.Group();
+(function montarBola() {
+  var corpo = new THREE.Mesh(
+    new THREE.SphereGeometry(RAIO_BOLA, 28, 22),
+    new THREE.MeshStandardMaterial({ color: 0xe8720c, roughness: 0.75, metalness: 0.02 })
+  );
+  corpo.castShadow = true;
+  bola.add(corpo);
+  var matCostura = new THREE.MeshBasicMaterial({ color: 0x2a1608 });
+  function costura(rx, ry) {
+    var t = new THREE.Mesh(new THREE.TorusGeometry(RAIO_BOLA + 0.001, 0.006, 6, 40), matCostura);
+    t.rotation.set(rx, ry, 0);
+    bola.add(t);
+  }
+  costura(0, 0);
+  costura(Math.PI / 2, 0);
+  costura(0, Math.PI / 2);
+  costura(Math.PI / 3, Math.PI / 4);
+  costura(-Math.PI / 3, -Math.PI / 4);
+  bola.position.set(0, ALTURA_SOLTA, 0);
+  cena.add(bola);
+})();
+
+// Marcador da posição de arremesso no chão
+var marcadorPosicao = new THREE.Mesh(
+  new THREE.RingGeometry(0.22, 0.29, 36),
+  new THREE.MeshBasicMaterial({ color: 0xffd94d, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+);
+marcadorPosicao.rotation.x = -Math.PI / 2;
+marcadorPosicao.position.set(0, 0.02, 0);
+cena.add(marcadorPosicao);
+
+// Pontinhos da prévia da trajetória
+var pontinhos = [];
+(function montarPontinhos() {
+  var geo = new THREE.SphereGeometry(0.035, 10, 8);
+  for (var i = 0; i < 26; i++) {
+    var m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      color: 0xffd94d, transparent: true, opacity: Math.max(0.95 - i * 0.033, 0.15)
+    }));
+    m.visible = false;
+    cena.add(m);
+    pontinhos.push(m);
+  }
+})();
+
+// ---------- HUD e mensagens ----------
+var el = function (id) { return document.getElementById(id); };
+
+function atualizarHUD() {
+  el('hud-score').textContent = score;
+  el('hud-cestas').textContent = cestas;
+  el('hud-tentativas').textContent = tentativas;
+  var c = el('combo-valor');
+  c.textContent = combo >= 2 ? '🔥' + combo : (combo === 1 ? '1' : '—');
+  c.className = 'valor' + (combo >= 4 ? ' quente' : '');
+}
+function atualizarTempo() {
+  var seg = Math.max(Math.ceil(tempoRestante), 0);
+  var num = el('tempo-num');
+  num.textContent = seg;
+  num.className = 'valor' + (tempoRestante <= 10.5 ? ' urgente' : '');
+  var barra = el('barra-tempo');
+  barra.style.width = Math.max(tempoRestante / DURACAO * 100, 0) + '%';
+  barra.style.background = tempoRestante <= 10.5
+    ? 'linear-gradient(90deg,#ff5252,#ff9f43)'
+    : 'linear-gradient(90deg,#37d67a,#ffd94d)';
+}
+function mensagem(texto, cor) {
+  var m = el('mensagem');
+  m.textContent = texto;
+  m.style.color = cor;
+  m.classList.remove('mostrar');
+  void m.offsetWidth;               // reinicia a animação
+  m.classList.add('mostrar');
+}
+var vetorProj = new THREE.Vector3();
+function marcador(ponto3D, texto, cor, tamanho) {
+  vetorProj.copy(ponto3D).project(camera);
+  var d = document.createElement('div');
+  d.className = 'flutuante';
+  d.textContent = texto;
+  d.style.left = ((vetorProj.x * 0.5 + 0.5) * innerWidth) + 'px';
+  d.style.top = ((-vetorProj.y * 0.5 + 0.5) * innerHeight) + 'px';
+  d.style.color = cor;
+  d.style.fontSize = (tamanho || 32) + 'px';
+  document.body.appendChild(d);
+  setTimeout(function () { d.remove(); }, 970);
+}
+
+// ---------- Arremesso ----------
+function limitar(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+// Força 0..1 e desvio lateral -1..1 viram velocidade inicial.
+// Ângulo fixo (~57°): o jogador controla força e direção, como num lance livre.
+function calcularVelocidade(forca, lateral) {
+  var rapidez = 6.0 + forca * 4.0;
+  var dx = ARO.x - posicaoAtual[0], dz = ARO.z - posicaoAtual[1];
+  var dist = Math.sqrt(dx * dx + dz * dz);
+  dx /= dist; dz /= dist;
+  var horizontal = rapidez * 0.543;
+  var perpX = -dz, perpZ = dx;      // perpendicular, para o desvio lateral
+  return new THREE.Vector3(
+    dx * horizontal + perpX * lateral * 1.6,
+    rapidez * 0.84,
+    dz * horizontal + perpZ * lateral * 1.6
+  );
+}
+
+function mostrarPrevia(forca, lateral) {
+  var v = calcularVelocidade(forca, lateral);
+  var p = new THREE.Vector3(posicaoAtual[0], ALTURA_SOLTA, posicaoAtual[1]);
+  var passo = 0.062;
+  var parar = false;
+  for (var i = 0; i < pontinhos.length; i++) {
+    v.y -= GRAVIDADE * passo;
+    p.addScaledVector(v, passo);
+    // Para de desenhar ao entrar na cesta ou bater na tabela
+    var dxA = p.x - ARO.x, dzA = p.z - ARO.z;
+    if (v.y < 0 && p.y < ARO.y - 0.15 && dxA * dxA + dzA * dzA < 0.36) parar = true;
+    if (p.z < FACE_TABELA_Z + 0.12) parar = true;
+    if (parar || p.y < 0.1) { pontinhos[i].visible = false; continue; }
+    pontinhos[i].position.copy(p);
+    pontinhos[i].visible = true;
+    var s = 1 - i * 0.02;
+    pontinhos[i].scale.setScalar(Math.max(s, 0.45));
+  }
+  el('medidor-forca').style.width = Math.round(forca * 100) + '%';
+  el('medidor').classList.add('visivel');
+  el('dica').classList.remove('visivel');
+}
+function esconderPrevia() {
+  pontinhos.forEach(function (p) { p.visible = false; });
+  el('medidor').classList.remove('visivel');
+  if (jogando && estadoBola === 'pronta') el('dica').classList.add('visivel');
+}
+
+function arremessar(forca, lateral) {
+  if (!jogando || estadoBola !== 'pronta') return;
+  iniciarAudio();
+  tentativas++;
+  estadoBola = 'voando';
+  tempoVoo = 0;
+  marcouCesta = tocouAro = tocouTabela = tocouChao = false;
+  resolverEm = -1;
+  bola.position.set(posicaoAtual[0], ALTURA_SOLTA, posicaoAtual[1]);
+  bola.scale.setScalar(1);
+  velocidade.copy(calcularVelocidade(forca, lateral));
+  esconderPrevia();
+  el('dica').classList.remove('visivel');
+  atualizarHUD();
+}
+
+function novaPosicao(primeira) {
+  if (primeira) {
+    posicaoAtual = POSICOES[0];
+  } else {
+    var anterior = posicaoAtual;
+    do {
+      posicaoAtual = POSICOES[Math.floor(Math.random() * POSICOES.length)];
+    } while (posicaoAtual === anterior);
+  }
+  estadoBola = 'pronta';
+  velocidade.set(0, 0, 0);
+  bola.position.set(posicaoAtual[0], ALTURA_SOLTA, posicaoAtual[1]);
+  bola.rotation.set(0, 0, 0);
+  marcadorPosicao.position.set(posicaoAtual[0], 0.02, posicaoAtual[1]);
+  nascimentoBola = performance.now();
+  miraTeclado = false;
+  if (jogando) el('dica').classList.add('visivel');
+}
+
+function registrarCesta() {
+  marcouCesta = true;
+  cestas++;
+  combo++;
+  if (combo > melhorCombo) melhorCombo = combo;
+  var limpa = !tocouAro && !tocouTabela;
+  var bonus = 25 * Math.min(combo - 1, 4);       // +25 por nível de combo, até +100
+  var pontos = (limpa ? 150 : 100) + bonus;
+  score += pontos;
+  // A rede segura a bola: ela cai quase reta
+  velocidade.x *= 0.22;
+  velocidade.z *= 0.22;
+  velocidade.y = Math.min(velocidade.y, -1.4);
+  resolverEm = tempoVoo + 0.65;
+  mensagem(limpa ? 'Limpa! ✨' : 'CESTA!', limpa ? '#7CFC9A' : '#ffd94d');
+  marcador(ARO, '+' + pontos + (bonus ? '  🔥' + combo : ''), limpa ? '#7CFC9A' : '#ffd94d', limpa ? 40 : 34);
+  somRede();
+  somCesta(limpa);
+  atualizarHUD();
+}
+
+function encerrarArremesso() {
+  if (!marcouCesta) {
+    combo = 0;
+    mensagem('Errou', '#ff8a8a');
+    somErro();
+    atualizarHUD();
+  }
+  novaPosicao(false);
+}
+
+// Física da bola com subpassos (colisões estáveis)
+function atualizarBola(dt) {
+  if (estadoBola !== 'voando') {
+    // Na mão: leve balanço e "pop" ao reaparecer
+    var agora = performance.now();
+    var pop = Math.min((agora - nascimentoBola) / 200, 1);
+    bola.scale.setScalar(0.3 + 0.7 * pop);
+    bola.position.y = ALTURA_SOLTA + Math.sin(agora / 420) * 0.035;
+    bola.rotation.y += dt * 0.6;
+    return;
+  }
+
+  tempoVoo += dt;
+  var sub = Math.max(1, Math.ceil(dt / (1 / 240)));
+  var h = dt / sub;
+  for (var i = 0; i < sub; i++) {
+    var yAntes = bola.position.y;
+    velocidade.y -= GRAVIDADE * h;
+    bola.position.addScaledVector(velocidade, h);
+    var p = bola.position;
+
+    // Cesta: cruzou o plano do aro de cima para baixo, perto do centro
+    if (!marcouCesta && velocidade.y < 0 && yAntes > ARO.y && p.y <= ARO.y) {
+      var dxC = p.x - ARO.x, dzC = p.z - ARO.z;
+      if (dxC * dxC + dzC * dzC < 0.23 * 0.23) registrarCesta();
+    }
+
+    if (marcouCesta && p.y < ARO.y && p.y > ARO.y - 0.55) {
+      // Guiada pela rede em direção ao centro
+      p.x += (ARO.x - p.x) * Math.min(h * 14, 1);
+      p.z += (ARO.z - p.z) * Math.min(h * 14, 1);
+    } else if (!marcouCesta) {
+      // Colisão com o aro (círculo)
+      var dx = p.x - ARO.x, dz = p.z - ARO.z;
+      var lh = Math.sqrt(dx * dx + dz * dz);
+      if (lh > 0.001) {
+        var cx = ARO.x + dx / lh * RAIO_ARO, cz = ARO.z + dz / lh * RAIO_ARO;
+        var nx = p.x - cx, ny = p.y - ARO.y, nz = p.z - cz;
+        var dist = Math.sqrt(nx * nx + ny * ny + nz * nz);
+        var minimo = RAIO_BOLA + TUBO_ARO;
+        if (dist < minimo && dist > 0.0001) {
+          nx /= dist; ny /= dist; nz /= dist;
+          p.set(cx + nx * minimo, ARO.y + ny * minimo, cz + nz * minimo);
+          var vn = velocidade.x * nx + velocidade.y * ny + velocidade.z * nz;
+          if (vn < 0) {
+            velocidade.x -= 1.45 * vn * nx;
+            velocidade.y -= 1.45 * vn * ny;
+            velocidade.z -= 1.45 * vn * nz;
+            velocidade.multiplyScalar(0.94);
+          }
+          tocouAro = true;
+          if (performance.now() - ultimoSomAro > 180) { somAro(); ultimoSomAro = performance.now(); }
+        }
+      }
+      // Colisão com a tabela
+      if (velocidade.z < 0 && p.z - RAIO_BOLA < FACE_TABELA_Z && p.z > FACE_TABELA_Z - 0.45 &&
+          Math.abs(p.x) < 0.95 && p.y > 2.72 && p.y < 3.92) {
+        p.z = FACE_TABELA_Z + RAIO_BOLA;
+        velocidade.z *= -0.55;
+        velocidade.x *= 0.9;
+        tocouTabela = true;
+        somTabela();
+      }
+      // Poste atrás da tabela
+      var dxP = p.x, dzP = p.z + 6.35;
+      var distP = Math.sqrt(dxP * dxP + dzP * dzP);
+      if (distP < RAIO_BOLA + 0.24 && distP > 0.001 && p.y < 3.95) {
+        p.x = dxP / distP * (RAIO_BOLA + 0.24);
+        p.z = -6.35 + dzP / distP * (RAIO_BOLA + 0.24);
+        var vnP = (velocidade.x * dxP + velocidade.z * dzP) / distP;
+        if (vnP < 0) {
+          velocidade.x -= 1.5 * vnP * dxP / distP;
+          velocidade.z -= 1.5 * vnP * dzP / distP;
+        }
+      }
+    }
+
+    // Chão
+    if (p.y < RAIO_BOLA) {
+      p.y = RAIO_BOLA;
+      if (velocidade.y < -1.1) {
+        if (performance.now() - ultimoSomQuique > 120) {
+          somQuique(Math.abs(velocidade.y));
+          ultimoSomQuique = performance.now();
+        }
+        velocidade.y *= -0.58;
+        velocidade.x *= 0.74;
+        velocidade.z *= 0.74;
+      } else {
+        velocidade.y = 0;
+        velocidade.x *= (1 - h * 2.4);
+        velocidade.z *= (1 - h * 2.4);
+      }
+      if (!tocouChao) {
+        tocouChao = true;
+        if (!marcouCesta && resolverEm < 0) resolverEm = tempoVoo + 0.4;
+      }
+    }
+  }
+
+  // Giro de costas (backspin) durante o voo
+  bola.rotation.x -= dt * 5.5;
+
+  // Rede balança quando a cesta entra
+  if (marcouCesta && resolverEm > 0) {
+    var restante = resolverEm - tempoVoo;
+    var balanco = Math.sin(restante * 22) * Math.max(restante, 0) * 0.35;
+    rede.scale.set(1 + balanco, 1 + Math.abs(balanco) * 0.7, 1 + balanco);
+  } else {
+    rede.scale.set(1, 1, 1);
+  }
+
+  var fora = Math.abs(bola.position.x) > 9 || bola.position.z < -10.5 || bola.position.z > 6.5;
+  if (fora && resolverEm < 0) resolverEm = tempoVoo;
+  if (tempoVoo > 3.6 && resolverEm < 0) resolverEm = tempoVoo;   // bola presa no aro etc.
+  if (resolverEm >= 0 && tempoVoo >= resolverEm && jogando) encerrarArremesso();
+}
+
+// ---------- Controles: arrastar e soltar ----------
+function forcaDoArrasto() { return limitar(arrastoDY / 360, 0, 1); }
+function lateralDoArrasto() { return limitar(arrastoDX / 140, -1, 1); }
+
+renderer.domElement.addEventListener('pointerdown', function (e) {
+  if (!jogando || estadoBola !== 'pronta') return;
+  iniciarAudio();
+  arrastando = true;
+  arrastoX0 = e.clientX; arrastoY0 = e.clientY;
+  arrastoDX = 0; arrastoDY = 0;
+});
+addEventListener('pointermove', function (e) {
+  if (!arrastando) return;
+  arrastoDX = e.clientX - arrastoX0;
+  arrastoDY = arrastoY0 - e.clientY;          // arrastar para cima = força
+  if (arrastoDY > 12) mostrarPrevia(forcaDoArrasto(), lateralDoArrasto());
+  else esconderPrevia();
+});
+function soltarArrasto() {
+  if (!arrastando) return;
+  arrastando = false;
+  if (arrastoDY >= 45) arremessar(forcaDoArrasto(), lateralDoArrasto());
+  else esconderPrevia();                       // arrasto curto cancela
+}
+addEventListener('pointerup', soltarArrasto);
+addEventListener('pointercancel', function () { arrastando = false; esconderPrevia(); });
+
+// Teclado: setas ajustam, espaço arremessa
+addEventListener('keydown', function (e) {
+  if (!jogando || estadoBola !== 'pronta') return;
+  if (document.activeElement === el('campo-nome')) return;
+  var usou = true;
+  if (e.key === 'ArrowUp') forcaTeclado = limitar(forcaTeclado + 0.025, 0, 1);
+  else if (e.key === 'ArrowDown') forcaTeclado = limitar(forcaTeclado - 0.025, 0, 1);
+  else if (e.key === 'ArrowLeft') lateralTeclado = limitar(lateralTeclado - 0.08, -1, 1);
+  else if (e.key === 'ArrowRight') lateralTeclado = limitar(lateralTeclado + 0.08, -1, 1);
+  else if (e.key === ' ' || e.key === 'Enter') {
+    if (miraTeclado) arremessar(forcaTeclado, lateralTeclado);
+  } else usou = false;
+  if (usou) {
+    e.preventDefault();
+    if (e.key.indexOf('Arrow') === 0) {
+      miraTeclado = true;
+      mostrarPrevia(forcaTeclado, lateralTeclado);
+    }
+  }
+});
+
+// ---------- Fluxo da partida ----------
+function iniciarPartida() {
+  iniciarAudio();
+  score = 0; cestas = 0; tentativas = 0;
+  combo = 0; melhorCombo = 0;
+  tempoRestante = DURACAO;
+  salvo = false;
+  jogando = true;
+  document.body.classList.add('jogando');
+  el('tela-inicio').classList.add('oculta');
+  el('tela-fim').classList.add('oculta');
+  novaPosicao(true);
+  atualizarHUD();
+  atualizarTempo();
+}
+
+function encerrarPartida() {
+  jogando = false;
+  document.body.classList.remove('jogando');
+  esconderPrevia();
+  el('dica').classList.remove('visivel');
+  somFim();
+  novaPosicao(true);
+
+  el('score-final').textContent = score;
+  el('fim-cestas').textContent = cestas;
+  el('fim-tentativas').textContent = tentativas;
+  el('fim-precisao').textContent = (tentativas ? Math.round(cestas / tentativas * 100) : 0) + '%';
+  el('fim-combo').textContent = melhorCombo >= 2 ? '🔥' + melhorCombo : (melhorCombo === 1 ? '1' : '—');
+
+  var campo = el('campo-nome');
+  campo.value = localStorage.getItem(CHAVE_NOME) || '';
+  el('btn-salvar').disabled = false;
+  el('msg-salvar').textContent = '';
+  el('tela-fim').classList.remove('oculta');
+  carregarRanking(el('ranking-fim'));
+}
+
+// ---------- Ranking (Firebase com fallback local) ----------
+function lerLocal() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_LOCAL)) || []; }
+  catch (e) { return []; }
+}
+function gravarLocal(lista) {
+  try { localStorage.setItem(CHAVE_LOCAL, JSON.stringify(lista.slice(0, 50))); } catch (e) {}
+}
+function ordenar(lista) {
+  return lista
+    .filter(function (e) { return e && typeof e.s === 'number' && e.n; })
+    .sort(function (a, b) { return b.s - a.s; })
+    .slice(0, 10);
+}
+function mostrarRanking(ol, lista) {
+  ol.innerHTML = '';
+  if (!lista.length) {
+    var vazio = document.createElement('li');
+    vazio.className = 'vazio';
+    vazio.textContent = 'Nenhuma pontuação ainda. Seja o primeiro!';
+    ol.appendChild(vazio);
+    return;
+  }
+  lista.forEach(function (entrada, i) {
+    var li = document.createElement('li');
+    var pos = document.createElement('span'); pos.className = 'pos'; pos.textContent = (i + 1) + 'º';
+    var nome = document.createElement('span'); nome.className = 'nome';
+    nome.textContent = String(entrada.n).slice(0, 12);   // textContent = nome escapado
+    var pontos = document.createElement('span'); pontos.className = 'pontos';
+    pontos.textContent = entrada.s;
+    li.appendChild(pos); li.appendChild(nome); li.appendChild(pontos);
+    ol.appendChild(li);
+  });
+}
+function carregarRanking(ol) {
+  fetch(URL_RANKING)
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (dados) {
+      var lista = dados ? Object.keys(dados).map(function (k) { return dados[k]; }) : [];
+      mostrarRanking(ol, ordenar(lista));
+    })
+    .catch(function () { mostrarRanking(ol, ordenar(lerLocal())); });
+}
+function salvarRanking() {
+  if (salvo) return;
+  var nome = (el('campo-nome').value || '').trim().toUpperCase().slice(0, 12) || 'JOGADOR';
+  el('campo-nome').value = nome;
+  try { localStorage.setItem(CHAVE_NOME, nome); } catch (e) {}
+  salvo = true;
+  el('btn-salvar').disabled = true;
+  el('msg-salvar').textContent = 'Salvando…';
+
+  var entrada = { n: nome, s: score, d: Date.now(), t: 'BASQUETE' };
+  fetch(URL_RANKING, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entrada)
+  })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function () {
+      el('msg-salvar').textContent = '✅ Pontuação salva no ranking!';
+      carregarRanking(el('ranking-fim'));
+      carregarRanking(el('ranking-inicio'));
+    })
+    .catch(function () {
+      // Board ainda bloqueado pelas regras: guarda no aparelho
+      var lista = lerLocal();
+      lista.push(entrada);
+      lista.sort(function (a, b) { return b.s - a.s; });
+      gravarLocal(lista);
+      el('msg-salvar').textContent = '✅ Pontuação salva neste aparelho!';
+      mostrarRanking(el('ranking-fim'), ordenar(lerLocal()));
+      mostrarRanking(el('ranking-inicio'), ordenar(lerLocal()));
+    });
+}
+
+// ---------- Botões ----------
+el('btn-jogar').addEventListener('click', iniciarPartida);
+el('btn-som').addEventListener('click', function () {
+  somLigado = !somLigado;
+  this.textContent = somLigado ? '🔊' : '🔇';
+  if (somLigado) iniciarAudio();
+});
+el('btn-denovo').addEventListener('click', iniciarPartida);
+el('btn-salvar').addEventListener('click', salvarRanking);
+el('btn-inicio').addEventListener('click', function () { location.href = '../../'; });
+el('campo-nome').addEventListener('keydown', function (e) { if (e.key === 'Enter') salvarRanking(); });
+
+// ---------- Loop principal ----------
+var relogio = new THREE.Clock();
+var alvoCamera = new THREE.Vector3();
+function animar() {
+  requestAnimationFrame(animar);
+  var dt = Math.min(relogio.getDelta(), 0.05);
+
+  if (jogando) {
+    tempoRestante -= dt;
+    if (tempoRestante <= 0) {
+      tempoRestante = 0;
+      atualizarTempo();
+      encerrarPartida();
+    } else {
+      atualizarTempo();
+    }
+  }
+
+  atualizarBola(dt);
+
+  // Câmera acompanha a posição de arremesso (e balança de leve nas telas)
+  var destinoX = posicaoAtual[0] * 0.52;
+  if (!jogando) destinoX += Math.sin(performance.now() / 2600) * 0.45;
+  camera.position.x += (destinoX - camera.position.x) * Math.min(dt * 3.2, 1);
+  alvoCamera.set(posicaoAtual[0] * 0.14, 2.02, ARO.z);
+  camera.lookAt(alvoCamera);
+
+  renderer.render(cena, camera);
+}
+
+addEventListener('resize', function () {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ---------- Começo ----------
+novaPosicao(true);
+carregarRanking(el('ranking-inicio'));
+animar();
+</script>
+
+
+
+<style>#btn-voltar-inicio{position:fixed;left:12px;top:96px;z-index:60;background:rgba(15,23,42,.8);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:10px 18px;font-family:Inter,sans-serif;font-weight:700;font-size:15px;cursor:pointer;backdrop-filter:blur(10px);touch-action:manipulation}
+#btn-voltar-inicio:hover{background:rgba(255,255,255,.25)}
+@media (max-width:640px){#btn-voltar-inicio{left:10px;top:84px;padding:9px 15px;font-size:14px}}</style>
+<button id="btn-voltar-inicio" title="Sair do jogo e voltar ao site">⬅ Sair</button>
+<script>(function(){var b=document.getElementById('btn-voltar-inicio');
+['pointerdown','touchstart','mousedown'].forEach(function(ev){b.addEventListener(ev,function(e){e.stopPropagation();},{passive:true});});
+b.addEventListener('click',function(e){e.stopPropagation();location.href='../../';});})();</script>
+</body>
+</html>
