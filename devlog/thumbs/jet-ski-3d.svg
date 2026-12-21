@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f7fd0"/>
+      <stop offset="0.55" stop-color="#6fc4ec"/>
+      <stop offset="1" stop-color="#dff6fd"/>
+    </linearGradient>
+    <linearGradient id="mar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1ea2d6"/>
+      <stop offset="1" stop-color="#0d6d9e"/>
+    </linearGradient>
+    <linearGradient id="casco" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#12c07e"/>
+      <stop offset="1" stop-color="#0a7a52"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#ceu)"/>
+
+  <!-- Sol e nuvens -->
+  <circle cx="74" cy="96" r="24" fill="#fff2b0"/>
+  <circle cx="74" cy="96" r="36" fill="#fff2b0" opacity="0.3"/>
+  <g fill="#ffffff" opacity="0.92">
+    <ellipse cx="540" cy="66" rx="48" ry="15"/>
+    <ellipse cx="568" cy="55" rx="32" ry="13"/>
+    <ellipse cx="150" cy="120" rx="38" ry="12"/>
+  </g>
+
+  <!-- Ilhas distantes -->
+  <path d="M0 168 Q60 128 128 168 Z" fill="#3d9e63"/>
+  <path d="M492 168 Q566 122 640 168 Z" fill="#3d9e63"/>
+  <path d="M0 168 L128 168 L118 178 L8 178 Z" fill="#ecd9a0"/>
+  <path d="M492 168 L640 168 L632 178 L502 178 Z" fill="#ecd9a0"/>
+
+  <!-- Mar -->
+  <rect y="168" width="640" height="192" fill="url(#mar)"/>
+  <g stroke="#bdeefc" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.7">
+    <path d="M40 210 q14 -6 28 0"/><path d="M96 252 q16 -7 32 0"/>
+    <path d="M520 216 q14 -6 28 0"/><path d="M548 268 q16 -7 32 0"/>
+    <path d="M60 310 q18 -8 36 0"/><path d="M520 322 q18 -8 36 0"/>
+    <path d="M210 196 q12 -5 24 0"/><path d="M420 196 q12 -5 24 0"/>
+  </g>
+
+  <!-- Palmeira esquerda -->
+  <path d="M52 196 Q46 158 58 132" stroke="#8a6844" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <g stroke="#2e9e4f" stroke-width="6" stroke-linecap="round" fill="none">
+    <path d="M58 132 Q34 116 16 126"/><path d="M58 132 Q52 108 36 100"/>
+    <path d="M58 132 Q72 108 90 104"/><path d="M58 132 Q84 120 100 132"/>
+  </g>
+
+  <!-- Boias do canal -->
+  <g>
+    <circle cx="196" cy="196" r="9" fill="#f76707"/><rect x="187" y="193" width="18" height="5" fill="#ffffff"/>
+    <circle cx="444" cy="196" r="9" fill="#f76707"/><rect x="435" y="193" width="18" height="5" fill="#ffffff"/>
+    <circle cx="148" cy="248" r="13" fill="#f76707"/><rect x="135" y="244" width="26" height="7" fill="#ffffff"/>
+    <circle cx="492" cy="248" r="13" fill="#f76707"/><rect x="479" y="244" width="26" height="7" fill="#ffffff"/>
+    <circle cx="92" cy="322" r="17" fill="#f76707"/><rect x="75" y="317" width="34" height="9" fill="#ffffff"/>
+    <circle cx="548" cy="322" r="17" fill="#f76707"/><rect x="531" y="317" width="34" height="9" fill="#ffffff"/>
+  </g>
+
+  <!-- Rampa ao fundo -->
+  <g>
+    <path d="M398 242 L466 242 L466 202 Z" fill="#1971c2"/>
+    <path d="M414 242 L466 214 L466 226 L436 242 Z" fill="#ffd94d"/>
+    <path d="M398 242 L466 202" stroke="#ffffff" stroke-width="4"/><path d="M466 202 L466 242 L480 234 L480 196 Z" fill="#155a94"/>
+  </g>
+
+  <!-- Moedas em arco -->
+  <g fill="#ffc93c" stroke="#c98a00" stroke-width="2.5">
+    <circle cx="238" cy="196" r="10"/><circle cx="272" cy="178" r="10"/>
+    <circle cx="308" cy="170" r="10"/><circle cx="344" cy="178" r="10"/>
+  </g>
+
+  <!-- Esteira em V -->
+  <path d="M300 318 L196 360 L444 360 L340 318 Z" fill="#ffffff" opacity="0.35"/>
+  <g stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.8">
+    <path d="M292 322 L238 352"/><path d="M348 322 L402 352"/>
+    <path d="M304 330 L282 356"/><path d="M336 330 L358 356"/>
+  </g>
+
+  <!-- Jet ski (visto de trás) -->
+  <g>
+    <!-- casco -->
+    <path d="M262 322 Q256 282 282 262 L358 262 Q384 282 378 322 Q320 338 262 322 Z" fill="url(#casco)"/>
+    <path d="M262 322 Q320 338 378 322 L374 306 Q320 320 266 306 Z" fill="#1c2733"/>
+    <path d="M266 306 Q320 320 374 306 L372 296 Q320 309 268 296 Z" fill="#ffd94d"/>
+    <!-- banco -->
+    <path d="M292 268 L348 268 L342 300 Q320 307 298 300 Z" fill="#22303c"/>
+    <path d="M296 268 L344 268 L341 282 Q320 288 299 282 Z" fill="#ffd94d"/>
+    <!-- piloto: pernas -->
+    <path d="M292 262 L278 296 L296 300 L302 272 Z" fill="#14532d"/>
+    <path d="M348 262 L362 296 L344 300 L338 272 Z" fill="#14532d"/>
+    <!-- piloto: colete -->
+    <path d="M296 262 Q294 224 306 210 L334 210 Q346 224 344 262 Q320 270 296 262 Z" fill="#f76707"/>
+    <rect x="297" y="238" width="46" height="9" rx="4" fill="#ffd94d"/>
+    <!-- piloto: braços até o guidão -->
+    <path d="M302 218 L272 246 L282 256 L308 234 Z" fill="#b07a52"/>
+    <path d="M338 218 L368 246 L358 256 L332 234 Z" fill="#b07a52"/>
+    <!-- guidão -->
+    <rect x="264" y="242" width="112" height="8" rx="4" fill="#1c2733"/>
+    <rect x="264" y="240" width="22" height="12" rx="6" fill="#e63946"/>
+    <rect x="354" y="240" width="22" height="12" rx="6" fill="#e63946"/>
+    <!-- capacete -->
+    <circle cx="320" cy="192" r="21" fill="#b07a52"/>
+    <path d="M298 192 A22 22 0 0 1 342 192 L342 198 L298 198 Z" fill="#ffd94d"/>
+    <rect x="298" y="196" width="44" height="6" rx="3" fill="#1c2733"/>
+    <!-- respingos laterais -->
+    <g fill="#eaf7ff">
+      <circle cx="248" cy="308" r="5"/><circle cx="392" cy="308" r="5"/>
+      <circle cx="238" cy="296" r="3.6"/><circle cx="402" cy="296" r="3.6"/>
+      <circle cx="258" cy="326" r="4"/><circle cx="382" cy="326" r="4"/>
+      <circle cx="228" cy="318" r="3"/><circle cx="412" cy="318" r="3"/>
+    </g>
+  </g>
+
+  <!-- Título -->
+  <text x="320" y="62" text-anchor="middle"
+        font-family="Inter, Arial, Helvetica, sans-serif"
+        font-size="54" font-weight="900" letter-spacing="2"
+        fill="#ffffff" stroke="#0b3d55" stroke-width="9" paint-order="stroke">JET SKI 3D</text>
+</svg>

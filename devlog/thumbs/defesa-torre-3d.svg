@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f6fb8"/>
+      <stop offset="1" stop-color="#bfe0f7"/>
+    </linearGradient>
+    <linearGradient id="grama" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#69b857"/>
+      <stop offset="1" stop-color="#3d8a3e"/>
+    </linearGradient>
+  </defs>
+
+  <!-- céu, sol, nuvens, colinas -->
+  <rect width="640" height="200" fill="url(#ceu)"/>
+  <circle cx="566" cy="52" r="30" fill="#ffe9a3"/>
+  <g fill="#ffffff" opacity="0.92">
+    <ellipse cx="110" cy="52" rx="52" ry="18"/>
+    <ellipse cx="150" cy="42" rx="38" ry="16"/>
+    <ellipse cx="420" cy="38" rx="46" ry="15"/>
+  </g>
+  <path d="M0 200 L120 128 L260 200 Z" fill="#4c9455"/>
+  <path d="M360 200 L500 118 L640 200 Z" fill="#43854c"/>
+
+  <!-- campo -->
+  <rect y="188" width="640" height="172" fill="url(#grama)"/>
+  <g fill="#5da84c" opacity="0.55">
+    <rect x="0" y="232" width="80" height="44"/><rect x="160" y="232" width="80" height="44"/>
+    <rect x="320" y="232" width="80" height="44"/><rect x="480" y="232" width="80" height="44"/>
+    <rect x="80" y="276" width="80" height="44"/><rect x="240" y="276" width="80" height="44"/>
+    <rect x="400" y="276" width="80" height="44"/><rect x="560" y="276" width="80" height="44"/>
+  </g>
+
+  <!-- caminho de terra em S -->
+  <path d="M-10 228 H430 V272 H150 V316 H650" fill="none" stroke="#d9b380" stroke-width="34" stroke-linejoin="round"/>
+  <path d="M-10 228 H430 V272 H150 V316 H650" fill="none" stroke="#c9a670" stroke-width="34" stroke-dasharray="4 26" stroke-linejoin="round" opacity="0.6"/>
+
+  <!-- portal de entrada -->
+  <g>
+    <rect x="6" y="168" width="16" height="66" rx="3" fill="#6b7280"/>
+    <rect x="52" y="168" width="16" height="66" rx="3" fill="#6b7280"/>
+    <rect x="0" y="154" width="74" height="16" rx="3" fill="#565d6b"/>
+    <rect x="24" y="172" width="26" height="58" fill="#b197fc" opacity="0.55"/>
+  </g>
+
+  <!-- castelo -->
+  <g>
+    <rect x="540" y="238" width="74" height="80" rx="4" fill="#b8c0cc"/>
+    <rect x="524" y="214" width="30" height="104" rx="6" fill="#a7b1c0"/>
+    <rect x="600" y="214" width="30" height="104" rx="6" fill="#a7b1c0"/>
+    <path d="M518 216 L539 182 L560 216 Z" fill="#e03131"/>
+    <path d="M594 216 L615 182 L636 216 Z" fill="#e03131"/>
+    <rect x="562" y="272" width="30" height="46" rx="12" fill="#5b3a24"/>
+    <rect x="574" y="196" width="4" height="44" fill="#8a5a33"/>
+    <path d="M578 196 L606 204 L578 214 Z" fill="#ffd94d"/>
+  </g>
+
+  <!-- torre arqueira -->
+  <g>
+    <path d="M196 300 L206 238 H234 L244 300 Z" fill="#a9743f"/>
+    <rect x="192" y="228" width="56" height="12" rx="3" fill="#8a5a33"/>
+    <path d="M188 228 L220 190 L252 228 Z" fill="#b5522d"/>
+    <circle cx="220" cy="216" r="9" fill="#f2c894"/>
+    <path d="M240 200 Q258 216 240 234" fill="none" stroke="#6b4423" stroke-width="5" stroke-linecap="round"/>
+    <line x1="240" y1="200" x2="240" y2="234" stroke="#ffffff" stroke-width="2"/>
+    <line x1="228" y1="217" x2="268" y2="217" stroke="#ffd94d" stroke-width="4" stroke-linecap="round"/>
+    <path d="M268 217 L256 210 L258 217 L256 224 Z" fill="#ffd94d"/>
+  </g>
+
+  <!-- torre canhão -->
+  <g>
+    <path d="M330 262 L340 208 H368 L378 262 Z" fill="#8d99ae"/>
+    <rect x="326" y="198" width="56" height="12" rx="3" fill="#6b7280"/>
+    <circle cx="354" cy="192" r="17" fill="#343a40"/>
+    <rect x="362" y="172" width="46" height="17" rx="8" fill="#212529" transform="rotate(-16 362 180)"/>
+    <circle cx="414" cy="160" r="9" fill="#212529"/>
+    <path d="M398 146 l6 -12 M412 142 l2 -13 M426 148 l10 -8" stroke="#ff7b1c" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
+  <!-- torre de gelo -->
+  <g>
+    <path d="M96 342 L106 292 H130 L140 342 Z" fill="#74c0fc"/>
+    <path d="M118 232 L140 272 L118 300 L96 272 Z" fill="#a5d8ff"/>
+    <path d="M118 232 L118 300 M96 272 H140" stroke="#74c0fc" stroke-width="3"/>
+    <g stroke="#e7f5ff" stroke-width="3" stroke-linecap="round">
+      <path d="M74 248 v18 M65 257 h18 M68 251 l12 12 M80 251 l-12 12"/>
+      <path d="M160 300 v16 M152 308 h16"/>
+    </g>
+  </g>
+
+  <!-- monstros no caminho -->
+  <g>
+    <circle cx="300" cy="226" r="19" fill="#51b06a"/>
+    <path d="M286 212 l-8 -14 l16 6 Z M314 212 l8 -14 l-16 6 Z" fill="#51b06a"/>
+    <circle cx="307" cy="222" r="5" fill="#fff"/><circle cx="309" cy="222" r="2.4" fill="#212529"/>
+    <path d="M306 236 q7 5 14 0" stroke="#1e5c2e" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </g>
+  <g>
+    <circle cx="392" cy="270" r="15" fill="#f08c00"/>
+    <path d="M382 258 l-6 -11 l13 5 Z M402 258 l6 -11 l-13 5 Z" fill="#f08c00"/>
+    <circle cx="398" cy="267" r="4.4" fill="#fff"/><circle cx="400" cy="267" r="2" fill="#212529"/>
+  </g>
+  <g>
+    <circle cx="452" cy="312" r="24" fill="#e03131"/>
+    <path d="M436 294 l-9 -16 l18 7 Z M468 294 l9 -16 l-18 7 Z" fill="#e03131"/>
+    <path d="M436 282 h32 l-4 -14 l-12 8 l-12 -8 Z" fill="#ffd94d"/>
+    <circle cx="460" cy="308" r="6" fill="#fff"/><circle cx="462" cy="308" r="3" fill="#212529"/>
+    <path d="M456 326 q8 6 16 0" stroke="#7a1616" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+  </g>
+
+  <!-- árvores -->
+  <g>
+    <rect x="472" y="222" width="9" height="26" fill="#8a5a33"/>
+    <path d="M476 176 L502 226 H450 Z" fill="#2f7d3b"/>
+    <path d="M476 158 L496 198 H456 Z" fill="#37954a"/>
+    <rect x="36" y="306" width="8" height="22" fill="#8a5a33"/>
+    <path d="M40 266 L62 310 H18 Z" fill="#2f7d3b"/>
+  </g>
+</svg>
