@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d8a52"/>
+      <stop offset="0.55" stop-color="#14663c"/>
+      <stop offset="1" stop-color="#0b3d24"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.4" r="0.62">
+      <stop offset="0" stop-color="#ffd94d" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#ffd94d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="peca" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffdf4"/>
+      <stop offset="1" stop-color="#eadfc4"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#fundo)"/>
+  <rect width="640" height="360" fill="url(#brilho)"/>
+  <rect x="14" y="14" width="612" height="332" rx="18" fill="none" stroke="#8a5a24" stroke-width="10"/>
+  <rect x="26" y="26" width="588" height="308" rx="12" fill="none" stroke="#ffd94d" stroke-width="2" stroke-opacity="0.55"/>
+
+  <!-- Fichas decorativas nos cantos -->
+  <g stroke="#0b3d24" stroke-width="2">
+    <circle cx="66" cy="64" r="17" fill="#e11d48"/>
+    <circle cx="574" cy="64" r="17" fill="#2563eb"/>
+    <circle cx="66" cy="296" r="17" fill="#f97316"/>
+    <circle cx="574" cy="296" r="17" fill="#ffd94d"/>
+  </g>
+  <g fill="none" stroke="#ffffff" stroke-width="2" stroke-opacity="0.8">
+    <circle cx="66" cy="64" r="10"/><circle cx="574" cy="64" r="10"/>
+    <circle cx="66" cy="296" r="10"/><circle cx="574" cy="296" r="10"/>
+  </g>
+  <g fill="#ffd94d">
+    <path d="M130 52 l4 11 11 4 -11 4 -4 11 -4 -11 -11 -4 11 -4 Z"/>
+    <path d="M508 44 l3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3 Z"/>
+    <circle cx="112" cy="250" r="4"/><circle cx="532" cy="238" r="4"/>
+  </g>
+
+  <!-- Cadeia de dominós: [4|2] [2|6] [6|6] [6|3] [3|5] -->
+  <g stroke="#b8a678" stroke-width="3">
+    <rect x="96" y="128" width="58" height="116" rx="10" fill="url(#peca)"/>
+    <rect x="160" y="157" width="116" height="58" rx="10" fill="url(#peca)"/>
+    <rect x="282" y="98" width="58" height="116" rx="10" fill="url(#peca)"/>
+    <rect x="346" y="127" width="116" height="58" rx="10" fill="url(#peca)"/>
+    <rect x="468" y="98" width="58" height="116" rx="10" fill="url(#peca)"/>
+  </g>
+  <g stroke="#8a7648" stroke-width="3">
+    <line x1="104" y1="186" x2="146" y2="186"/>
+    <line x1="218" y1="165" x2="218" y2="207"/>
+    <line x1="290" y1="156" x2="332" y2="156"/>
+    <line x1="404" y1="135" x2="404" y2="177"/>
+    <line x1="476" y1="156" x2="518" y2="156"/>
+  </g>
+  <g fill="#d4a017" stroke="#8a6a10" stroke-width="1.6">
+    <circle cx="125" cy="186" r="5"/><circle cx="218" cy="186" r="5"/>
+    <circle cx="311" cy="156" r="5"/><circle cx="404" cy="156" r="5"/>
+    <circle cx="497" cy="156" r="5"/>
+  </g>
+
+  <!-- Pontos: peça [4|2] (roxo / azul) -->
+  <g fill="#9333ea">
+    <circle cx="112" cy="144" r="7"/><circle cx="138" cy="144" r="7"/>
+    <circle cx="112" cy="170" r="7"/><circle cx="138" cy="170" r="7"/>
+  </g>
+  <g fill="#2563eb">
+    <circle cx="112" cy="202" r="7"/><circle cx="138" cy="228" r="7"/>
+  </g>
+  <!-- Pontos: peça [2|6] (azul / verde-azulado) -->
+  <g fill="#2563eb">
+    <circle cx="176" cy="173" r="7"/><circle cx="202" cy="199" r="7"/>
+  </g>
+  <g fill="#0f766e">
+    <circle cx="234" cy="170" r="7"/><circle cx="260" cy="170" r="7"/>
+    <circle cx="234" cy="186" r="7"/><circle cx="260" cy="186" r="7"/>
+    <circle cx="234" cy="202" r="7"/><circle cx="260" cy="202" r="7"/>
+  </g>
+  <!-- Pontos: carroça [6|6] -->
+  <g fill="#0f766e">
+    <circle cx="298" cy="114" r="7"/><circle cx="324" cy="114" r="7"/>
+    <circle cx="298" cy="127" r="7"/><circle cx="324" cy="127" r="7"/>
+    <circle cx="298" cy="140" r="7"/><circle cx="324" cy="140" r="7"/>
+    <circle cx="298" cy="172" r="7"/><circle cx="324" cy="172" r="7"/>
+    <circle cx="298" cy="185" r="7"/><circle cx="324" cy="185" r="7"/>
+    <circle cx="298" cy="198" r="7"/><circle cx="324" cy="198" r="7"/>
+  </g>
+  <!-- Pontos: peça [6|3] (verde-azulado / verde) -->
+  <g fill="#0f766e">
+    <circle cx="362" cy="140" r="7"/><circle cx="388" cy="140" r="7"/>
+    <circle cx="362" cy="156" r="7"/><circle cx="388" cy="156" r="7"/>
+    <circle cx="362" cy="172" r="7"/><circle cx="388" cy="172" r="7"/>
+  </g>
+  <g fill="#16a34a">
+    <circle cx="420" cy="140" r="7"/><circle cx="433" cy="156" r="7"/>
+    <circle cx="446" cy="172" r="7"/>
+  </g>
+  <!-- Pontos: peça [3|5] (verde / laranja) -->
+  <g fill="#16a34a">
+    <circle cx="484" cy="114" r="7"/><circle cx="497" cy="127" r="7"/>
+    <circle cx="510" cy="140" r="7"/>
+  </g>
+  <g fill="#ea580c">
+    <circle cx="484" cy="172" r="7"/><circle cx="510" cy="172" r="7"/>
+    <circle cx="497" cy="185" r="7"/>
+    <circle cx="484" cy="198" r="7"/><circle cx="510" cy="198" r="7"/>
+  </g>
+
+  <!-- Título -->
+  <text x="320" y="306" text-anchor="middle" font-family="Inter, Arial, sans-serif"
+        font-size="58" font-weight="900" fill="#ffd94d" stroke="#0b3d24" stroke-width="7"
+        paint-order="stroke" letter-spacing="1">DOMINÓ 3D</text>
+</svg>

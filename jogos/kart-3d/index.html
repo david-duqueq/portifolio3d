@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Kart 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; }
+  body { font-family:'Inter', system-ui, sans-serif; background:#8fd3f2; color:#fff; }
+  #cena { position:fixed; inset:0; }
+  #cena canvas { display:block; touch-action:none; }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:none; align-items:flex-start; justify-content:center; gap:8px; flex-wrap:wrap;
+    padding:10px 12px; pointer-events:none;
+  }
+  body.jogando #hud { display:flex; }
+  .hud-caixa {
+    background:rgba(16,20,32,.68); border:1px solid rgba(255,255,255,.22);
+    border-radius:14px; padding:7px 14px; text-align:center; min-width:82px;
+    backdrop-filter:blur(4px);
+  }
+  .hud-caixa .rotulo { font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#9fe870; }
+  .hud-caixa .valor { font-size:24px; font-weight:900; line-height:1.15; font-variant-numeric:tabular-nums; }
+  #hud-posicao { color:#ffd94d; font-size:30px; }
+  #minimapa-caixa { padding:5px; position:fixed; right:10px; top:96px; z-index:10; }
+  #minimapa { display:block; width:104px; height:78px; }
+  #boost-caixa { min-width:120px; }
+  #boost-barra-fundo { height:10px; border-radius:99px; background:rgba(255,255,255,.16); margin-top:5px; overflow:hidden; }
+  #boost-barra { height:100%; width:0%; border-radius:99px; background:linear-gradient(90deg,#37d67a,#ffd94d,#ff8a3d); transition:width .08s linear; }
+
+  /* ---------- Controles de toque ---------- */
+  .btn-toque {
+    position:fixed; z-index:20; width:74px; height:74px; border-radius:50%;
+    border:2px solid rgba(255,255,255,.4); background:rgba(16,20,32,.5); color:#fff;
+    font-size:34px; font-weight:900; display:none; align-items:center; justify-content:center;
+    backdrop-filter:blur(4px); touch-action:none; user-select:none; -webkit-user-select:none; cursor:pointer;
+  }
+  body.jogando .btn-toque { display:flex; }
+  .btn-toque.pressionado { background:rgba(55,214,122,.55); }
+  #btn-esquerda { left:14px; bottom:78px; }
+  #btn-direita { right:14px; bottom:78px; }
+  #btn-derrapagem {
+    right:100px; bottom:78px; width:64px; height:64px; font-size:13px; letter-spacing:.04em;
+    background:rgba(232,93,4,.5);
+  }
+  #btn-derrapagem.pressionado { background:rgba(255,138,61,.85); }
+
+  /* ---------- Aviso / contagem ---------- */
+  #aviso {
+    position:fixed; left:50%; top:30%; transform:translate(-50%,-50%) scale(.9);
+    z-index:14; pointer-events:none; text-align:center; opacity:0;
+    font-size:clamp(26px,6vw,44px); font-weight:900; white-space:nowrap; max-width:96vw;
+    text-shadow:0 3px 14px rgba(0,0,0,.65); transition:opacity .25s, transform .25s;
+  }
+  #aviso.mostrar { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #contagem {
+    position:fixed; left:50%; top:38%; transform:translate(-50%,-50%);
+    z-index:16; pointer-events:none; text-align:center; display:none;
+    font-size:clamp(80px,20vw,160px); font-weight:900; color:#ffd94d;
+    text-shadow:0 6px 30px rgba(0,0,0,.7);
+  }
+  .flutuante {
+    position:fixed; left:50%; top:58%; z-index:15; pointer-events:none; font-weight:900;
+    font-size:clamp(20px,4.5vw,30px); color:#ffd94d;
+    transform:translate(-50%,-50%); text-shadow:0 2px 8px rgba(0,0,0,.85);
+    animation:sobe 1.1s ease-out forwards; white-space:nowrap;
+  }
+  @keyframes sobe {
+    0% { opacity:0; transform:translate(-50%,-30%) scale(.6); }
+    16% { opacity:1; transform:translate(-50%,-60%) scale(1.18); }
+    100% { opacity:0; transform:translate(-50%,-220%) scale(1); }
+  }
+
+  /* ---------- Telas (início / fim / pausa) ---------- */
+  .tela {
+    position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+    padding:14px; background:radial-gradient(ellipse at center, rgba(16,20,32,.14), rgba(16,20,32,.55));
+    overflow-y:auto;
+  }
+  .tela.oculta { display:none; }
+  .painel {
+    width:min(460px, 100%); max-height:calc(100vh - 28px); overflow-y:auto;
+    background:rgba(16,20,32,.92); border:1px solid rgba(255,255,255,.18);
+    border-radius:22px; padding:26px 26px 22px; text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,.55); backdrop-filter:blur(8px);
+  }
+  .painel h1 { font-size:clamp(28px, 7vw, 40px); font-weight:900; letter-spacing:-.01em; }
+  .painel h2 { font-size:clamp(24px, 6vw, 32px); font-weight:900; }
+  .como-jogar { color:#dff5d2; font-size:15px; line-height:1.55; margin:10px 0 14px; }
+  .itens { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:0 0 18px; }
+  .itens span { background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.18);
+    border-radius:999px; padding:4px 11px; font-size:13px; font-weight:700; }
+  .itens b { color:#ffd94d; }
+  .botao {
+    display:block; width:100%; border:none; cursor:pointer; font-family:inherit;
+    font-size:19px; font-weight:900; padding:15px 20px; border-radius:15px;
+    background:linear-gradient(180deg,#3ecf5e,#1d9e4b); color:#fff;
+    box-shadow:0 8px 22px rgba(29,158,75,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .08s, filter .15s;
+  }
+  .botao:hover { filter:brightness(1.1); }
+  .botao:active { transform:scale(.97); }
+  .botao.secundario {
+    background:rgba(255,255,255,.1); box-shadow:none; border:1px solid rgba(255,255,255,.25);
+    font-size:16px; padding:12px 20px; margin-top:10px;
+  }
+  .botao:disabled { opacity:.45; cursor:default; filter:none; transform:none; }
+
+  .ranking { margin-top:20px; text-align:left; }
+  .ranking h3 { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#ffd94d; text-align:center; margin-bottom:8px; }
+  .ranking ol { list-style:none; }
+  .ranking li { display:flex; align-items:center; gap:10px; padding:6px 12px; border-radius:10px; font-size:15px; font-weight:600; }
+  .ranking li:nth-child(odd) { background:rgba(255,255,255,.06); }
+  .ranking .pos { width:26px; text-align:center; font-weight:900; color:#9fe870; }
+  .ranking li:nth-child(1) .pos { color:#ffd94d; }
+  .ranking li:nth-child(2) .pos { color:#e8edf5; }
+  .ranking li:nth-child(3) .pos { color:#f0a35e; }
+  .ranking .nome { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.04em; }
+  .ranking .pontos { font-weight:900; color:#ffd94d; font-variant-numeric:tabular-nums; }
+  .ranking .vazio { text-align:center; color:#9fe870; font-size:14px; padding:8px 0; }
+
+  .estatisticas { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin:18px 0 6px; }
+  .estatisticas .caixa { background:rgba(255,255,255,.07); border-radius:14px; padding:12px 8px; }
+  .estatisticas .rotulo { font-size:10px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; color:#9fe870; }
+  .estatisticas .valor { font-size:22px; font-weight:900; margin-top:2px; }
+  #score-final { font-size:56px; font-weight:900; color:#ffd94d; line-height:1.05; text-shadow:0 4px 24px rgba(255,180,0,.35); }
+  .rotulo-score { font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:#9fe870; margin-top:14px; }
+  #detalhe-score { color:#dff5d2; font-size:14px; font-weight:600; margin-top:4px; }
+  #campo-nome {
+    width:100%; margin:16px 0 10px; padding:14px; border-radius:14px; text-align:center;
+    border:2px solid rgba(255,255,255,.25); background:rgba(0,0,0,.35); color:#fff;
+    font-family:inherit; font-size:19px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; outline:none;
+  }
+  #campo-nome:focus { border-color:#ffd94d; }
+  #msg-salvar { min-height:20px; font-size:14px; color:#37d67a; font-weight:700; margin-top:8px; }
+
+  #btn-som {
+    position:fixed; right:12px; bottom:12px; z-index:40; width:48px; height:48px;
+    border-radius:50%; border:1px solid rgba(255,255,255,.35); cursor:pointer;
+    background:rgba(16,20,32,.72); font-size:22px; line-height:1; backdrop-filter:blur(6px);
+  }
+  #tela-pausa { background:rgba(12,16,26,.6); cursor:pointer; z-index:35; }
+  #tela-pausa .grande { font-size:clamp(28px,6vw,44px); font-weight:900; text-align:center; }
+  #tela-pausa p { margin-top:8px; color:#dff5d2; font-weight:600; text-align:center; }
+
+  @media (max-width:560px) {
+    .hud-caixa { min-width:0; padding:6px 9px; border-radius:11px; }
+    .hud-caixa .valor { font-size:18px; }
+    #hud-posicao { font-size:24px; }
+    .hud-caixa .rotulo { font-size:8.5px; }
+    #hud { gap:6px; padding:8px; }
+    #minimapa { width:76px; height:57px; }
+    #minimapa-caixa { top:78px; }
+    #boost-caixa { min-width:56px; }
+    .hud-caixa { padding:5px 6px; }
+    .hud-caixa .valor { font-size:17px; }
+    .painel { padding:20px 18px 16px; }
+    .btn-toque { width:66px; height:66px; }
+    #btn-derrapagem { right:92px; width:58px; height:58px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cena"></div>
+<div id="aviso"></div>
+<div id="contagem"></div>
+
+<!-- HUD da corrida -->
+<div id="hud">
+  <div class="hud-caixa"><div class="rotulo">Posição</div><div class="valor" id="hud-posicao">6º</div></div>
+  <div class="hud-caixa"><div class="rotulo">Volta</div><div class="valor" id="hud-volta">1/3</div></div>
+  <div class="hud-caixa"><div class="rotulo">Tempo</div><div class="valor" id="hud-tempo">0:00.0</div></div>
+  <div class="hud-caixa"><div class="rotulo">Velocidade</div><div class="valor" id="hud-velocidade">0 km/h</div></div>
+  <div class="hud-caixa" id="boost-caixa"><div class="rotulo">🚀 Boost</div><div id="boost-barra-fundo"><div id="boost-barra"></div></div></div>
+  <div class="hud-caixa" id="minimapa-caixa"><canvas id="minimapa" width="208" height="156"></canvas></div>
+</div>
+
+<!-- Controles de toque -->
+<button class="btn-toque" id="btn-esquerda" aria-label="Virar à esquerda">◀</button>
+<button class="btn-toque" id="btn-direita" aria-label="Virar à direita">▶</button>
+<button class="btn-toque" id="btn-derrapagem" aria-label="Derrapar">DRIFT</button>
+
+<button id="btn-som" title="Ligar/desligar som" aria-label="Ligar ou desligar som">🔊</button>
+
+<!-- Tela inicial -->
+<div class="tela" id="tela-inicio">
+  <div class="painel">
+    <h1>🏎️ Kart 3D</h1>
+    <p class="como-jogar">Corrida de kart em circuito fechado contra <b>5 rivais</b> — são <b>3 voltas</b>!
+      Vire com <b>← →</b>, <b>A/D</b>, <b>arrastando o dedo</b> ou nos <b>botões</b> (a aceleração é automática).
+      Segure <b>ESPAÇO / DRIFT</b> na curva para derrapar e solte para ganhar <b>boost</b> 🚀.
+      Na grama o kart perde velocidade!</p>
+    <div class="itens">
+      <span>🥇 1º lugar <b>+1200</b></span><span>⏱️ Tempo rápido <b>bônus</b></span><span>🏁 Volta rápida <b>bônus</b></span>
+    </div>
+    <button class="botao" id="btn-jogar">▶ Largar!</button>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-inicio"><li class="vazio">Carregando…</li></ol>
+    </div>
+  </div>
+</div>
+
+<!-- Fim da corrida -->
+<div class="tela oculta" id="tela-fim">
+  <div class="painel">
+    <h2 id="titulo-fim">🏁 Fim da corrida!</h2>
+    <div class="rotulo-score">Sua pontuação</div>
+    <div id="score-final">0</div>
+    <div id="detalhe-score"></div>
+    <div class="estatisticas">
+      <div class="caixa"><div class="rotulo">Posição</div><div class="valor" id="fim-posicao">6º</div></div>
+      <div class="caixa"><div class="rotulo">Tempo total</div><div class="valor" id="fim-tempo">0:00.0</div></div>
+      <div class="caixa"><div class="rotulo">Melhor volta</div><div class="valor" id="fim-volta">—</div></div>
+    </div>
+    <input id="campo-nome" type="text" maxlength="12" placeholder="SEU NOME" autocomplete="off">
+    <button class="botao" id="btn-salvar">💾 Salvar no ranking</button>
+    <div id="msg-salvar"></div>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-fim"><li class="vazio">Carregando…</li></ol>
+    </div>
+    <button class="botao" id="btn-denovo" style="margin-top:18px">🔁 Correr de novo</button>
+    <button class="botao secundario" id="btn-sair-fim">⬅ Sair</button>
+  </div>
+</div>
+
+<!-- Pausa automática -->
+<div class="tela oculta" id="tela-pausa">
+  <div>
+    <div class="grande">⏸️ Pausado</div>
+    <p>Toque ou aperte qualquer tecla para continuar</p>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   Kart 3D — jogo de navegador em arquivo único
+   Circuito fechado (curva Catmull-Rom amostrada), 6 karts
+   (jogador + 5 de IA), 3 voltas, posição ao vivo, minimapa,
+   contagem regressiva, derrapagem com boost e pads de boost.
+   Pontuação = posição (1200/950/750/550/400/280)
+             + bônus de tempo total (até 500)
+             + bônus de melhor volta (até 200).
+   Máximo teórico 1900; piloto automático faz ~1580 (1º em ~54 s,
+   voltas de ~17 s numa pista de 507 m). Cap do board: 2500.
+   ============================================================ */
+
+// ---------- Configuração ----------
+var TOTAL_VOLTAS = 3;
+var MEIA_LARGURA = 6.5;                 // pista de 13 m de largura
+var VEL_MAXIMA = 30;                    // m/s = 108 km/h
+var VEL_BOOST = 40;                     // m/s = 144 km/h
+var VEL_GRAMA = 13;                     // teto na grama
+var ACELERACAO = 13;                    // m/s² até a velocidade máxima
+var PONTOS_POSICAO = [1200, 950, 750, 550, 400, 280];
+var URL_RANKING = 'https://david-duque-default-rtdb.firebaseio.com/board-kart.json';
+var CHAVE_LOCAL = 'kart3d_board_local';
+var CHAVE_NOME = 'kart3d_nome';
+var CORES_IA = [0xe63946, 0x3a86ff, 0xffbe0b, 0x9b5de5, 0xf15bb5];
+var NOMES_IA = ['VERMELHO', 'AZUL', 'AMARELO', 'ROXO', 'ROSA'];
+
+function el(id) { return document.getElementById(id); }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function aleatorio(a, b) { return a + Math.random() * (b - a); }
+function formatarTempo(seg) {
+  if (!isFinite(seg) || seg < 0) return '—';
+  var min = Math.floor(seg / 60);
+  var resto = seg - min * 60;
+  return min + ':' + (resto < 10 ? '0' : '') + resto.toFixed(1);
+}
+
+// ---------- Estado ----------
+var estado = 'inicio'; // inicio | contagem | jogando | pausado | fim
+var estadoAntesPausa = 'jogando';
+var tempoTotal = 0;
+var avisoAte = 0;
+var tempoContagem = 0;
+var numeroContagem = 4;
+var tempoCorrida = 0;
+var velocidade = 0;            // m/s do jogador
+var velocidadeMaxima = 0;
+var direcao = 0;               // rumo do jogador (rad); frente = (sin, cos) em XZ
+var progressoJogador = 0;      // metros desde a linha de largada (pode ser negativo no grid)
+var indiceAmostra = 0;         // amostra da pista mais perto do jogador
+var lateralJogador = 0;        // distância lateral ao centro da pista
+var voltaAtual = 1;
+var posicaoAtual = 6;
+var temposVolta = [];
+var inicioVolta = 0;
+var proximaMarcaVolta = 0;     // progresso em que a volta vira
+var boostRestante = 0;
+var cargaDerrapagem = 0;
+var derrapando = false;
+var tremor = 0;
+var salvo = false;
+var scoreFinal = 0;
+var detalheScore = { posicao: 0, tempo: 0, volta: 0 };
+var posicaoFinal = 6;
+var entrada = { direcao: 0, derrapar: false, frear: false }; // -1..1 (esquerda..direita)
+
+// ---------- Cena / câmera / renderizador ----------
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+el('cena').appendChild(renderer.domElement);
+var canvas = renderer.domElement;
+
+var cena = new THREE.Scene();
+cena.fog = new THREE.Fog(0xcfe9f7, 90, 320);
+
+var camera = new THREE.PerspectiveCamera(62, 1, 0.1, 700);
+camera.position.set(0, 40, 90);
+
+cena.add(new THREE.HemisphereLight(0xd8f2ff, 0x3a5f3a, 0.95));
+var sol = new THREE.DirectionalLight(0xfff2d8, 1.15);
+sol.position.set(60, 90, -40);
+sol.castShadow = true;
+sol.shadow.mapSize.set(1024, 1024);
+sol.shadow.camera.left = -45; sol.shadow.camera.right = 45;
+sol.shadow.camera.top = 45; sol.shadow.camera.bottom = -45;
+sol.shadow.camera.near = 1; sol.shadow.camera.far = 260;
+cena.add(sol);
+cena.add(sol.target);
+
+function material(cor) { return new THREE.MeshLambertMaterial({ color: cor }); }
+function texturaCanvas(desenhar, tamanho) {
+  var c = document.createElement('canvas');
+  c.width = c.height = tamanho || 256;
+  desenhar(c.getContext('2d'), c.width);
+  var tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+// ---------- Céu, sol, nuvens, montanhas ----------
+(function criarCeu() {
+  var mat = new THREE.ShaderMaterial({
+    fog: false, depthWrite: false, side: THREE.BackSide,
+    uniforms: {
+      topo:  { value: new THREE.Color(0x2e7fd0) },
+      meio:  { value: new THREE.Color(0x7ec3e8) },
+      baixo: { value: new THREE.Color(0xe6f6fd) }
+    },
+    vertexShader: 'varying vec3 vPos; void main(){ vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: [
+      'uniform vec3 topo; uniform vec3 meio; uniform vec3 baixo; varying vec3 vPos;',
+      'void main(){',
+      '  float h = clamp(normalize(vPos).y, 0.0, 1.0);',
+      '  vec3 cor = h < 0.25 ? mix(baixo, meio, h / 0.25) : mix(meio, topo, (h - 0.25) / 0.75);',
+      '  gl_FragColor = vec4(cor, 1.0);',
+      '}'
+    ].join('\n')
+  });
+  cena.add(new THREE.Mesh(new THREE.SphereGeometry(420, 24, 16), mat));
+
+  var disco = new THREE.Mesh(new THREE.CircleGeometry(26, 40),
+    new THREE.MeshBasicMaterial({ color: 0xfff2b0, fog: false }));
+  disco.position.set(-210, 190, -330);
+  disco.lookAt(0, 0, 0);
+  cena.add(disco);
+  var halo = new THREE.Mesh(new THREE.CircleGeometry(42, 40),
+    new THREE.MeshBasicMaterial({ color: 0xfff2b0, fog: false, transparent: true, opacity: 0.3 }));
+  halo.position.set(-212, 192, -334);
+  halo.lookAt(0, 0, 0);
+  cena.add(halo);
+
+  var matMontanha = new THREE.MeshLambertMaterial({ color: 0x5d8cb5 });
+  for (var i = 0; i < 10; i++) {
+    var ang = (i / 10) * Math.PI * 2 + 0.35;
+    var altura = aleatorio(45, 80);
+    var monte = new THREE.Mesh(new THREE.ConeGeometry(aleatorio(70, 110), altura, 5), matMontanha);
+    monte.position.set(Math.cos(ang) * 300, altura / 2 - 6, Math.sin(ang) * 300);
+    cena.add(monte);
+  }
+})();
+
+var nuvens = [];
+(function criarNuvens() {
+  var mat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 });
+  for (var i = 0; i < 9; i++) {
+    var nuvem = new THREE.Group();
+    var bolas = 3 + Math.floor(Math.random() * 3);
+    for (var j = 0; j < bolas; j++) {
+      var bola = new THREE.Mesh(new THREE.SphereGeometry(aleatorio(4, 8), 12, 10), mat);
+      bola.position.set(j * aleatorio(4.5, 6) - bolas * 2.6, aleatorio(-0.8, 1.2), aleatorio(-2, 2));
+      bola.scale.y = 0.55;
+      nuvem.add(bola);
+    }
+    nuvem.position.set(aleatorio(-190, 190), aleatorio(55, 85), aleatorio(-190, 190));
+    cena.add(nuvem);
+    nuvens.push(nuvem);
+  }
+})();
+
+// ---------- Circuito (curva fechada amostrada) ----------
+// Pontos de controle do traçado (X, Z): reta de largada embaixo,
+// curva rápida, "S", hairpin e volta — sentido horário visto de cima.
+var PONTOS_PISTA = [
+  [-55, 48], [-15, 58], [30, 58], [68, 38], [76, -2], [48, -22],
+  [58, -58], [24, -80], [-22, -76], [-46, -46], [-30, -14], [-66, -4]
+];
+var curvaPista = new THREE.CatmullRomCurve3(
+  PONTOS_PISTA.map(function (p) { return new THREE.Vector3(p[0], 0, p[1]); }),
+  true, 'catmullrom', 0.55
+);
+var NUM_AMOSTRAS = 720;
+var amostras = []; // {x, z, tx, tz (tangente), nx, nz (normal p/ esquerda), curvatura}
+var COMPRIMENTO_PISTA = curvaPista.getLength();
+var SEGMENTO = COMPRIMENTO_PISTA / NUM_AMOSTRAS;
+(function amostrarPista() {
+  for (var i = 0; i < NUM_AMOSTRAS; i++) {
+    var u = i / NUM_AMOSTRAS;
+    var p = curvaPista.getPointAt(u);
+    var t = curvaPista.getTangentAt(u);
+    amostras.push({
+      x: p.x, z: p.z, tx: t.x, tz: t.z,
+      nx: -t.z, nz: t.x, // normal apontando para a esquerda do sentido de corrida
+      curvatura: 0
+    });
+  }
+  for (var j = 0; j < NUM_AMOSTRAS; j++) {
+    var a = amostras[j];
+    var b = amostras[(j + 14) % NUM_AMOSTRAS];
+    a.curvatura = Math.abs(Math.atan2(b.tx, b.tz) - Math.atan2(a.tx, a.tz));
+    if (a.curvatura > Math.PI) a.curvatura = Math.PI * 2 - a.curvatura;
+  }
+})();
+
+function amostraEm(progresso) {
+  var idx = Math.floor(progresso / SEGMENTO);
+  idx = ((idx % NUM_AMOSTRAS) + NUM_AMOSTRAS) % NUM_AMOSTRAS;
+  return amostras[idx];
+}
+// Posição no mundo para um progresso (m) e deslocamento lateral (m, + = esquerda)
+function posicaoNaPista(progresso, lateral, destino) {
+  var s = progresso / SEGMENTO;
+  var i0 = Math.floor(s);
+  var fracao = s - i0;
+  var a = amostras[((i0 % NUM_AMOSTRAS) + NUM_AMOSTRAS) % NUM_AMOSTRAS];
+  var b = amostras[(((i0 + 1) % NUM_AMOSTRAS) + NUM_AMOSTRAS) % NUM_AMOSTRAS];
+  destino.x = a.x + (b.x - a.x) * fracao + a.nx * lateral;
+  destino.z = a.z + (b.z - a.z) * fracao + a.nz * lateral;
+  destino.tx = a.tx; destino.tz = a.tz;
+  destino.nx = a.nx; destino.nz = a.nz;
+  return destino;
+}
+
+// Fita (ribbon) ao longo da pista entre laterais ini..fim
+function criarFita(lateralIni, lateralFim, y, tex, repeteV) {
+  var posicoes = [], uvs = [], indices = [];
+  for (var i = 0; i <= NUM_AMOSTRAS; i++) {
+    var a = amostras[i % NUM_AMOSTRAS];
+    posicoes.push(a.x + a.nx * lateralIni, y, a.z + a.nz * lateralIni);
+    posicoes.push(a.x + a.nx * lateralFim, y, a.z + a.nz * lateralFim);
+    var v = (i * SEGMENTO) / repeteV;
+    uvs.push(0, v, 1, v);
+    if (i < NUM_AMOSTRAS) {
+      var base = i * 2;
+      indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+    }
+  }
+  var geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(posicoes, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  var malha = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide }));
+  malha.receiveShadow = true;
+  return malha;
+}
+
+var texAsfalto = texturaCanvas(function (g) {
+  g.fillStyle = '#33383f';
+  g.fillRect(0, 0, 256, 256);
+  var tons = ['#2e333a', '#383e46', '#31363e', '#3d434c'];
+  for (var i = 0; i < 1400; i++) {
+    g.fillStyle = tons[i % tons.length];
+    g.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
+  }
+  g.fillStyle = '#f5f7fa';            // linhas de borda
+  g.fillRect(4, 0, 7, 256);
+  g.fillRect(245, 0, 7, 256);
+  g.fillStyle = 'rgba(255,217,77,.85)'; // tracejado central
+  g.fillRect(124, 16, 8, 104);
+});
+var texZebra = texturaCanvas(function (g) {
+  g.fillStyle = '#e63946';
+  g.fillRect(0, 0, 256, 128);
+  g.fillStyle = '#f8f9fa';
+  g.fillRect(0, 128, 256, 128);
+});
+var texGrama = texturaCanvas(function (g) {
+  g.fillStyle = '#3f9e4d';
+  g.fillRect(0, 0, 256, 256);
+  var tons = ['#358a41', '#4cb35c', '#2f7d3a', '#57bd68'];
+  for (var i = 0; i < 700; i++) {
+    g.fillStyle = tons[i % tons.length];
+    g.fillRect(Math.random() * 256, Math.random() * 256, aleatorio(3, 9), aleatorio(3, 9));
+  }
+});
+texGrama.repeat.set(46, 46);
+
+(function construirPista() {
+  var grama = new THREE.Mesh(new THREE.PlaneGeometry(560, 560),
+    new THREE.MeshLambertMaterial({ map: texGrama, color: 0xb7d3a8 }));
+  grama.rotation.x = -Math.PI / 2;
+  grama.position.y = -0.05;
+  grama.receiveShadow = true;
+  cena.add(grama);
+
+  cena.add(criarFita(MEIA_LARGURA + 1.15, MEIA_LARGURA, 0.02, texZebra, 4.4));   // zebra esquerda
+  cena.add(criarFita(-MEIA_LARGURA, -MEIA_LARGURA - 1.15, 0.02, texZebra, 4.4)); // zebra direita
+  cena.add(criarFita(MEIA_LARGURA, -MEIA_LARGURA, 0.045, texAsfalto, 12));       // asfalto
+
+  // Linha de largada quadriculada
+  var texXadrez = texturaCanvas(function (g) {
+    for (var i = 0; i < 8; i++) for (var j = 0; j < 2; j++) {
+      g.fillStyle = (i + j) % 2 ? '#14161a' : '#f8f9fa';
+      g.fillRect(i * 32, j * 128, 32, 128);
+    }
+  });
+  texXadrez.wrapS = texXadrez.wrapT = THREE.ClampToEdgeWrapping;
+  var a0 = amostras[0];
+  var linha = new THREE.Mesh(new THREE.PlaneGeometry(MEIA_LARGURA * 2, 2.6),
+    new THREE.MeshLambertMaterial({ map: texXadrez }));
+  linha.rotation.x = -Math.PI / 2;
+  linha.rotation.z = Math.atan2(a0.tx, a0.tz);
+  linha.position.set(a0.x, 0.07, a0.z);
+  linha.receiveShadow = true;
+  cena.add(linha);
+
+  // Pórtico de largada com faixa "KART 3D"
+  var portico = new THREE.Group();
+  var matPoste = new THREE.MeshStandardMaterial({ color: 0x39424e, metalness: 0.6, roughness: 0.4 });
+  [-1, 1].forEach(function (lado) {
+    var poste = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 7.6, 12), matPoste);
+    poste.position.set(a0.nx * lado * (MEIA_LARGURA + 1.6), 3.8, a0.nz * lado * (MEIA_LARGURA + 1.6));
+    poste.castShadow = true;
+    portico.add(poste);
+  });
+  var texFaixa = texturaCanvas(function (g, tam) {
+    g.fillStyle = '#123524';
+    g.fillRect(0, 0, tam, tam);
+    g.fillStyle = '#ffd94d';
+    g.font = '900 92px Inter, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('🏎️ KART 3D 🏁', tam / 2, tam / 2 + 4);
+  }, 512);
+  texFaixa.wrapS = texFaixa.wrapT = THREE.ClampToEdgeWrapping;
+  var faixa = new THREE.Mesh(new THREE.BoxGeometry(MEIA_LARGURA * 2 + 3.4, 1.7, 0.35),
+    new THREE.MeshLambertMaterial({ map: texFaixa }));
+  faixa.position.set(0, 7.1, 0);
+  faixa.castShadow = true;
+  portico.add(faixa);
+  portico.position.set(a0.x, 0, a0.z);
+  portico.rotation.y = Math.atan2(a0.tx, a0.tz);
+  // postes já estão em coordenadas do mundo relativas ao centro: corrige p/ o grupo
+  portico.children[0].position.set(-(MEIA_LARGURA + 1.6), 3.8, 0);
+  portico.children[1].position.set(MEIA_LARGURA + 1.6, 3.8, 0);
+  cena.add(portico);
+})();
+
+// ---------- Pads de boost ----------
+var padsBoost = []; // { progresso, lateral }
+(function criarPads() {
+  var texPad = texturaCanvas(function (g) {
+    g.fillStyle = 'rgba(18,53,36,.92)';
+    g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = '#37d67a';
+    g.lineWidth = 16;
+    g.strokeRect(10, 10, 236, 236);
+    g.fillStyle = '#ffd94d';
+    [52, 128].forEach(function (y) {
+      g.beginPath();
+      g.moveTo(48, y + 52); g.lineTo(128, y); g.lineTo(208, y + 52);
+      g.lineTo(208, y + 92); g.lineTo(128, y + 40); g.lineTo(48, y + 92);
+      g.closePath(); g.fill();
+    });
+  });
+  texPad.wrapS = texPad.wrapT = THREE.ClampToEdgeWrapping;
+  [0.16, 0.42, 0.66, 0.88].forEach(function (fracao, i) {
+    var progresso = fracao * COMPRIMENTO_PISTA;
+    var lateral = (i % 2 ? -2.6 : 2.6);
+    var p = posicaoNaPista(progresso, lateral, {});
+    var pad = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 5),
+      new THREE.MeshBasicMaterial({ map: texPad, transparent: true, opacity: 0.95 }));
+    pad.rotation.x = -Math.PI / 2;
+    pad.rotation.z = Math.atan2(p.tx, p.tz);
+    pad.position.set(p.x, 0.09, p.z);
+    cena.add(pad);
+    padsBoost.push({ progresso: progresso, lateral: lateral, malha: pad });
+  });
+})();
+
+// ---------- Cenário: pneus, árvores, prédios, arquibancada, cones ----------
+function distanciaDaPista(x, z) {
+  var menor = Infinity;
+  for (var i = 0; i < NUM_AMOSTRAS; i += 4) {
+    var dx = amostras[i].x - x, dz = amostras[i].z - z;
+    var d = dx * dx + dz * dz;
+    if (d < menor) menor = d;
+  }
+  return Math.sqrt(menor);
+}
+
+var texPilhaPneus = {};
+function criarPilhaPneus(cor) {
+  if (!texPilhaPneus[cor]) {
+    var hex = '#' + cor.toString(16).padStart(6, '0');
+    texPilhaPneus[cor] = texturaCanvas(function (g) {
+      g.fillStyle = hex; g.fillRect(0, 0, 256, 86);
+      g.fillStyle = '#f8f9fa'; g.fillRect(0, 86, 256, 84);
+      g.fillStyle = hex; g.fillRect(0, 170, 256, 86);
+      g.fillStyle = 'rgba(0,0,0,.28)';
+      g.fillRect(0, 80, 256, 10); g.fillRect(0, 164, 256, 10);
+    });
+  }
+  var pilha = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.82, 1.55, 16),
+    new THREE.MeshLambertMaterial({ map: texPilhaPneus[cor] }));
+  pilha.position.y = 0.78;
+  pilha.castShadow = true;
+  var grupo = new THREE.Group();
+  grupo.add(pilha);
+  return grupo;
+}
+
+(function criarPneusDeProtecao() {
+  // Pilhas de pneus na parte externa das curvas (onde a curvatura é alta)
+  var cores = [0xe63946, 0x3a86ff, 0xffbe0b];
+  for (var i = 0; i < NUM_AMOSTRAS; i += 7) {
+    var a = amostras[i];
+    if (a.curvatura < 0.16) continue;
+    var b = amostras[(i + 14) % NUM_AMOSTRAS];
+    var giro = Math.atan2(b.tx, b.tz) - Math.atan2(a.tx, a.tz);
+    if (giro > Math.PI) giro -= Math.PI * 2;
+    if (giro < -Math.PI) giro += Math.PI * 2;
+    var ladoExterno = giro > 0 ? -1 : 1; // curva p/ esquerda => fora é a direita
+    var pilha = criarPilhaPneus(cores[Math.floor(i / 7) % 3]);
+    pilha.position.set(
+      a.x + a.nx * ladoExterno * (MEIA_LARGURA + 3.1), 0,
+      a.z + a.nz * ladoExterno * (MEIA_LARGURA + 3.1)
+    );
+    cena.add(pilha);
+  }
+})();
+
+function criarArvore() {
+  var grupo = new THREE.Group();
+  var tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.45, 2.6, 8), material(0x6b4a2b));
+  tronco.position.y = 1.3;
+  tronco.castShadow = true;
+  grupo.add(tronco);
+  var tons = [0x2e8b47, 0x37a355, 0x26803d];
+  for (var i = 0; i < 2; i++) {
+    var copa = new THREE.Mesh(new THREE.SphereGeometry(aleatorio(1.9, 2.7), 12, 10), material(tons[i % 3]));
+    copa.position.set(aleatorio(-1, 1), 3.8 + i * 1.2, aleatorio(-1, 1));
+    copa.castShadow = true;
+    grupo.add(copa);
+  }
+  return grupo;
+}
+function criarPinheiro() {
+  var grupo = new THREE.Group();
+  var tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.38, 1.9, 8), material(0x5d4028));
+  tronco.position.y = 0.95;
+  grupo.add(tronco);
+  for (var i = 0; i < 3; i++) {
+    var cone = new THREE.Mesh(new THREE.ConeGeometry(2.1 - i * 0.52, 2.9, 10),
+      material(i % 2 ? 0x1f7a3d : 0x278a47));
+    cone.position.y = 2.6 + i * 1.7;
+    cone.castShadow = true;
+    grupo.add(cone);
+  }
+  return grupo;
+}
+function texturaPredio(corBase) {
+  return texturaCanvas(function (g) {
+    g.fillStyle = corBase;
+    g.fillRect(0, 0, 256, 256);
+    for (var linha = 0; linha < 6; linha++) {
+      for (var coluna = 0; coluna < 5; coluna++) {
+        g.fillStyle = Math.random() < 0.22 ? '#ffe9a3' : '#bfe3f5';
+        g.fillRect(20 + coluna * 46, 18 + linha * 40, 30, 24);
+        g.fillStyle = 'rgba(0,0,0,.18)';
+        g.fillRect(20 + coluna * 46, 38 + linha * 40, 30, 4);
+      }
+    }
+  });
+}
+var TEXTURAS_PREDIOS = ['#c9d4e0', '#e0cdb4', '#b9c9dc', '#dcc7c7', '#c4d8c2'].map(texturaPredio);
+function criarPredio() {
+  var altura = aleatorio(12, 26);
+  var largura = aleatorio(8, 12);
+  var tex = TEXTURAS_PREDIOS[Math.floor(Math.random() * TEXTURAS_PREDIOS.length)];
+  var grupo = new THREE.Group();
+  var predio = new THREE.Mesh(new THREE.BoxGeometry(largura, altura, largura),
+    new THREE.MeshLambertMaterial({ map: tex }));
+  predio.position.y = altura / 2;
+  predio.castShadow = true;
+  grupo.add(predio);
+  var telhado = new THREE.Mesh(new THREE.BoxGeometry(largura + 0.6, 0.6, largura + 0.6), material(0x5a6572));
+  telhado.position.y = altura + 0.3;
+  grupo.add(telhado);
+  return grupo;
+}
+
+(function criarCenario() {
+  var colocados = 0, tentativas = 0;
+  while (colocados < 72 && tentativas < 900) {
+    tentativas++;
+    var x = aleatorio(-150, 150), z = aleatorio(-150, 150);
+    var d = distanciaDaPista(x, z);
+    if (d < MEIA_LARGURA + 7) continue;
+    var sorteio = Math.random();
+    var obj;
+    if (sorteio < 0.5) obj = criarArvore();
+    else if (sorteio < 0.78) obj = criarPinheiro();
+    else {
+      if (d < MEIA_LARGURA + 16) continue;
+      obj = criarPredio();
+    }
+    obj.position.set(x, 0, z);
+    obj.rotation.y = Math.random() * Math.PI * 2;
+    var escala = aleatorio(1.0, 1.6);
+    if (sorteio < 0.78) obj.scale.set(escala, escala, escala);
+    cena.add(obj);
+    colocados++;
+  }
+
+  // Arquibancada perto da largada
+  var a0 = amostras[0];
+  var arquibancada = new THREE.Group();
+  var coresTorcida = [0xe63946, 0xffbe0b, 0x3a86ff, 0x37d67a, 0xf15bb5, 0xf8f9fa];
+  for (var degrau = 0; degrau < 4; degrau++) {
+    var banco = new THREE.Mesh(new THREE.BoxGeometry(26, 1.1, 2.2), material(0x9aa3ad));
+    banco.position.set(0, 0.8 + degrau * 1.15, -degrau * 2.1);
+    banco.castShadow = true;
+    arquibancada.add(banco);
+    for (var f = 0; f < 22; f++) {
+      if (Math.random() < 0.62) continue;
+      var torcedor = new THREE.Group();
+      var corpo = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.85, 8),
+        material(coresTorcida[Math.floor(Math.random() * coresTorcida.length)]));
+      corpo.position.y = 0.45;
+      torcedor.add(corpo);
+      var cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.27, 10, 8), material(0xf2c49b));
+      cabeca.position.y = 1.12;
+      torcedor.add(cabeca);
+      torcedor.position.set(-12 + f * 1.12 + aleatorio(-0.2, 0.2),
+        1.35 + degrau * 1.15, -degrau * 2.1);
+      arquibancada.add(torcedor);
+    }
+  }
+  var cobertura = new THREE.Mesh(new THREE.BoxGeometry(27, 0.4, 11), material(0x1d9e4b));
+  cobertura.position.set(0, 7.4, -3.4);
+  cobertura.rotation.x = 0.16;
+  cobertura.castShadow = true;
+  arquibancada.add(cobertura);
+  [-12.5, 12.5].forEach(function (px) {
+    var poste = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 7.4, 8), material(0x39424e));
+    poste.position.set(px, 3.7, -7.6);
+    arquibancada.add(poste);
+  });
+  arquibancada.position.set(a0.x - a0.nx * (MEIA_LARGURA + 17), 0, a0.z - a0.nz * (MEIA_LARGURA + 17));
+  arquibancada.rotation.y = Math.atan2(a0.tx, a0.tz) + Math.PI / 2;
+  cena.add(arquibancada);
+
+  // Cones nos ápices das curvas
+  for (var i = 0; i < NUM_AMOSTRAS; i += 11) {
+    var a = amostras[i];
+    if (a.curvatura < 0.3) continue;
+    var b = amostras[(i + 14) % NUM_AMOSTRAS];
+    var giro = Math.atan2(b.tx, b.tz) - Math.atan2(a.tx, a.tz);
+    if (giro > Math.PI) giro -= Math.PI * 2;
+    if (giro < -Math.PI) giro += Math.PI * 2;
+    var ladoInterno = giro > 0 ? 1 : -1;
+    var cone = new THREE.Group();
+    var base = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.62), material(0xd94f04));
+    base.position.y = 0.04;
+    cone.add(base);
+    var corpoCone = new THREE.Mesh(new THREE.ConeGeometry(0.31, 0.82, 16), material(0xf26419));
+    corpoCone.position.y = 0.48;
+    corpoCone.castShadow = true;
+    cone.add(corpoCone);
+    cone.position.set(a.x + a.nx * ladoInterno * (MEIA_LARGURA + 0.7), 0,
+      a.z + a.nz * ladoInterno * (MEIA_LARGURA + 0.7));
+    cena.add(cone);
+  }
+})();
+
+// ---------- Construção do kart (frente = +Z local) ----------
+function cilindroEntre(a, b, raio, mat) {
+  var dir = new THREE.Vector3().subVectors(b, a);
+  var comprimento = dir.length();
+  var peca = new THREE.Mesh(new THREE.CylinderGeometry(raio, raio, comprimento, 10), mat);
+  peca.position.copy(a).addScaledVector(dir, 0.5);
+  peca.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  peca.castShadow = true;
+  return peca;
+}
+
+function criarRodaKart(raio, largura) {
+  var roda = new THREE.Group();
+  var pneu = new THREE.Mesh(new THREE.CylinderGeometry(raio, raio, largura, 20),
+    new THREE.MeshStandardMaterial({ color: 0x17191c, roughness: 0.9 }));
+  pneu.rotation.z = Math.PI / 2;
+  pneu.castShadow = true;
+  roda.add(pneu);
+  var calota = new THREE.Mesh(new THREE.CylinderGeometry(raio * 0.52, raio * 0.52, largura + 0.04, 14),
+    new THREE.MeshStandardMaterial({ color: 0xd7dee5, metalness: 0.7, roughness: 0.3 }));
+  calota.rotation.z = Math.PI / 2;
+  roda.add(calota);
+  return roda;
+}
+
+function criarKart(cor) {
+  var kart = new THREE.Group();
+  var matCor = new THREE.MeshStandardMaterial({ color: cor, metalness: 0.3, roughness: 0.32 });
+  var matEscuro = new THREE.MeshStandardMaterial({ color: 0x22262c, metalness: 0.4, roughness: 0.55 });
+  var matPreto = new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.8 });
+  var matCromo = new THREE.MeshStandardMaterial({ color: 0xd7dee5, metalness: 0.85, roughness: 0.25 });
+
+  // Assoalho + bico dianteiro
+  var assoalho = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.12, 2.5), matEscuro);
+  assoalho.position.y = 0.24;
+  assoalho.castShadow = true;
+  kart.add(assoalho);
+  var bico = new THREE.Mesh(new THREE.SphereGeometry(0.55, 18, 12), matCor);
+  bico.scale.set(1.25, 0.5, 1.15);
+  bico.position.set(0, 0.42, 1.25);
+  bico.castShadow = true;
+  kart.add(bico);
+  var faixaBico = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, 1.0),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }));
+  faixaBico.position.set(0, 0.66, 1.22);
+  faixaBico.rotation.x = 0.18;
+  kart.add(faixaBico);
+  // Pontões laterais
+  [-1, 1].forEach(function (lado) {
+    var pontao = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 1.35), matCor);
+    pontao.position.set(lado * 0.72, 0.44, -0.05);
+    pontao.castShadow = true;
+    kart.add(pontao);
+    var faixaPontao = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.14, 1.37),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }));
+    faixaPontao.position.set(lado * 0.72, 0.56, -0.05);
+    kart.add(faixaPontao);
+  });
+  // Banco alto + encosto
+  var banco = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.16, 0.85), matPreto);
+  banco.position.set(0, 0.42, -0.55);
+  kart.add(banco);
+  var encosto = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.95, 0.16), matPreto);
+  encosto.position.set(0, 0.88, -0.95);
+  encosto.rotation.x = -0.16;
+  encosto.castShadow = true;
+  kart.add(encosto);
+  // Motor atrás do banco + escapamento
+  var motor = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.55, 0.5), matEscuro);
+  motor.position.set(0, 0.55, -1.28);
+  motor.castShadow = true;
+  kart.add(motor);
+  var escapamento = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.55, 12), matCromo);
+  escapamento.rotation.x = Math.PI / 2 - 0.25;
+  escapamento.position.set(0.42, 0.72, -1.55);
+  kart.add(escapamento);
+  // Para-choque traseiro
+  var parachoque = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.07, 8, 20, Math.PI), matCor);
+  parachoque.rotation.x = Math.PI / 2;
+  parachoque.rotation.z = Math.PI;
+  parachoque.position.set(0, 0.42, -1.45);
+  kart.add(parachoque);
+
+  // Rodas (traseiras maiores)
+  var rodas = [];
+  [[-0.78, 0.34, 0.95, 0.34, 0.3], [0.78, 0.34, 0.95, 0.34, 0.3],
+   [-0.85, 0.42, -1.05, 0.42, 0.42], [0.85, 0.42, -1.05, 0.42, 0.42]].forEach(function (r) {
+    var roda = criarRodaKart(r[3], r[4]);
+    roda.position.set(r[0], r[1], r[2]);
+    kart.add(roda);
+    rodas.push(roda);
+  });
+  kart.userData.rodas = rodas;
+  // Eixos
+  kart.add(cilindroEntre(new THREE.Vector3(-0.8, 0.42, -1.05), new THREE.Vector3(0.8, 0.42, -1.05), 0.06, matCromo));
+
+  // Coluna de direção + volante
+  kart.add(cilindroEntre(new THREE.Vector3(0, 0.4, 0.55), new THREE.Vector3(0, 0.95, 0.22), 0.05, matCromo));
+  var volante = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.055, 10, 24), matPreto);
+  volante.position.set(0, 0.98, 0.2);
+  volante.rotation.x = -0.65;
+  kart.add(volante);
+  kart.userData.volante = volante;
+
+  // ---------- Piloto de capacete ----------
+  var piloto = new THREE.Group();
+  var matMacacao = new THREE.MeshStandardMaterial({ color: cor, roughness: 0.65 });
+  var matCalca = new THREE.MeshStandardMaterial({ color: 0x22262c, roughness: 0.75 });
+  var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.37, 0.72, 14), matMacacao);
+  torso.position.set(0, 0.95, -0.62);
+  torso.rotation.x = -0.18;
+  torso.castShadow = true;
+  piloto.add(torso);
+  var faixaTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.355, 0.375, 0.18, 14),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }));
+  faixaTorso.position.set(0, 0.82, -0.58);
+  faixaTorso.rotation.x = -0.18;
+  piloto.add(faixaTorso);
+  var capacete = new THREE.Mesh(new THREE.SphereGeometry(0.33, 20, 16), matCor);
+  capacete.position.set(0, 1.58, -0.55);
+  capacete.castShadow = true;
+  piloto.add(capacete);
+  var viseira = new THREE.Mesh(new THREE.SphereGeometry(0.335, 20, 12, -0.85, 1.7, 1.15, 0.75),
+    new THREE.MeshStandardMaterial({ color: 0x10151d, metalness: 0.5, roughness: 0.15 }));
+  viseira.position.copy(capacete.position);
+  piloto.add(viseira);
+  var faixaCapacete = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.05, 8, 24),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }));
+  faixaCapacete.position.copy(capacete.position);
+  faixaCapacete.rotation.y = Math.PI / 2;
+  piloto.add(faixaCapacete);
+  [-1, 1].forEach(function (lado) {
+    piloto.add(cilindroEntre(new THREE.Vector3(lado * 0.32, 1.22, -0.58),
+      new THREE.Vector3(lado * 0.27, 1.0, 0.16), 0.1, matMacacao));       // braço até o volante
+    var luva = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), matPreto);
+    luva.position.set(lado * 0.27, 1.0, 0.18);
+    piloto.add(luva);
+    piloto.add(cilindroEntre(new THREE.Vector3(lado * 0.22, 0.55, -0.45),
+      new THREE.Vector3(lado * 0.3, 0.42, 0.35), 0.14, matCalca));        // perna esticada
+    var bota = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.14, 0.36), matPreto);
+    bota.position.set(lado * 0.3, 0.4, 0.55);
+    piloto.add(bota);
+  });
+  kart.add(piloto);
+  kart.userData.piloto = piloto;
+  return kart;
+}
+
+// Jogador verde; 5 rivais de IA
+var jogador = criarKart(0x22b455);
+cena.add(jogador);
+var kartsIA = [];
+for (var ia = 0; ia < 5; ia++) {
+  var grupoIA = criarKart(CORES_IA[ia]);
+  cena.add(grupoIA);
+  kartsIA.push({
+    grupo: grupoIA, nome: NOMES_IA[ia], cor: CORES_IA[ia],
+    progresso: 0, lateral: 0, lateralAlvo: 0, velocidade: 0,
+    habilidade: 0.955 + ia * 0.011,     // 0.955 .. 0.999 da velocidade do jogador
+    fase: Math.random() * Math.PI * 2,
+    boostRestante: 0, terminou: false
+  });
+}
+
+// Grid de largada: 2 colunas atrás da linha; jogador em 6º (último)
+var GRID = [
+  { progresso: -10, lateral: 2.7 }, { progresso: -10, lateral: -2.7 },
+  { progresso: -17, lateral: 2.7 }, { progresso: -17, lateral: -2.7 },
+  { progresso: -24, lateral: 2.7 }, { progresso: -24, lateral: -2.7 }
+];
+var _p = {};
+function posicionarNoGrid() {
+  kartsIA.forEach(function (kart, i) {
+    kart.progresso = GRID[i].progresso;
+    kart.lateral = GRID[i].lateral;
+    kart.lateralAlvo = GRID[i].lateral;
+    kart.velocidade = 0;
+    kart.boostRestante = 0;
+    kart.terminou = false;
+    var p = posicaoNaPista(kart.progresso, kart.lateral, _p);
+    kart.grupo.position.set(p.x, 0, p.z);
+    kart.grupo.rotation.set(0, Math.atan2(p.tx, p.tz), 0);
+  });
+  var g = GRID[5];
+  progressoJogador = g.progresso;
+  var pj = posicaoNaPista(g.progresso, g.lateral, _p);
+  jogador.position.set(pj.x, 0, pj.z);
+  direcao = Math.atan2(pj.tx, pj.tz);
+  jogador.rotation.set(0, direcao, 0);
+  indiceAmostra = ((Math.round(g.progresso / SEGMENTO) % NUM_AMOSTRAS) + NUM_AMOSTRAS) % NUM_AMOSTRAS;
+  lateralJogador = g.lateral;
+}
+
+// ---------- Partículas (fumaça da derrapagem e poeira da grama) ----------
+var MAX_PARTICULAS = 320;
+var posParticulas = new Float32Array(MAX_PARTICULAS * 3);
+var velParticulas = new Float32Array(MAX_PARTICULAS * 3);
+var vidaParticulas = new Float32Array(MAX_PARTICULAS);
+for (var pi = 0; pi < MAX_PARTICULAS; pi++) posParticulas[pi * 3 + 1] = -50;
+var geoParticulas = new THREE.BufferGeometry();
+geoParticulas.setAttribute('position', new THREE.BufferAttribute(posParticulas, 3));
+var texGota = texturaCanvas(function (g) {
+  var grad = g.createRadialGradient(128, 128, 8, 128, 128, 120);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.55, 'rgba(255,255,255,0.8)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 256, 256);
+});
+texGota.wrapS = texGota.wrapT = THREE.ClampToEdgeWrapping;
+var particulas = new THREE.Points(geoParticulas, new THREE.PointsMaterial({
+  color: 0xe8edf2, size: 0.55, map: texGota, transparent: true, opacity: 0.5,
+  depthWrite: false, alphaTest: 0.02
+}));
+particulas.frustumCulled = false;
+cena.add(particulas);
+var proximaParticula = 0;
+
+function soltarParticula(x, y, z, vx, vy, vz, vida) {
+  var i = proximaParticula;
+  proximaParticula = (proximaParticula + 1) % MAX_PARTICULAS;
+  posParticulas[i * 3] = x; posParticulas[i * 3 + 1] = y; posParticulas[i * 3 + 2] = z;
+  velParticulas[i * 3] = vx; velParticulas[i * 3 + 1] = vy; velParticulas[i * 3 + 2] = vz;
+  vidaParticulas[i] = vida;
+}
+function fumaca(x, z, quantidade, forca) {
+  for (var i = 0; i < quantidade; i++) {
+    soltarParticula(
+      x + aleatorio(-0.7, 0.7), aleatorio(0.15, 0.5), z + aleatorio(-0.7, 0.7),
+      aleatorio(-1.2, 1.2) * forca, aleatorio(1.2, 2.8) * forca, aleatorio(-1.2, 1.2) * forca,
+      aleatorio(0.45, 0.9)
+    );
+  }
+}
+function atualizarParticulas(dt) {
+  for (var i = 0; i < MAX_PARTICULAS; i++) {
+    if (vidaParticulas[i] <= 0) continue;
+    vidaParticulas[i] -= dt;
+    if (vidaParticulas[i] <= 0) { posParticulas[i * 3 + 1] = -50; continue; }
+    velParticulas[i * 3 + 1] += 2.2 * dt; // fumaça sobe
+    posParticulas[i * 3] += velParticulas[i * 3] * dt;
+    posParticulas[i * 3 + 1] += velParticulas[i * 3 + 1] * dt;
+    posParticulas[i * 3 + 2] += velParticulas[i * 3 + 2] * dt;
+  }
+  geoParticulas.attributes.position.needsUpdate = true;
+}
+
+// ---------- Áudio (WebAudio, sem arquivos) ----------
+var audioCtx = null;
+var somLigado = true;
+var motorOsc = null, motorGanho = null, ventoGanho = null;
+
+function iniciarAudio() {
+  if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC();
+  motorOsc = audioCtx.createOscillator();
+  motorOsc.type = 'sawtooth';
+  motorOsc.frequency.value = 70;
+  var filtroMotor = audioCtx.createBiquadFilter();
+  filtroMotor.type = 'lowpass';
+  filtroMotor.frequency.value = 650;
+  motorGanho = audioCtx.createGain();
+  motorGanho.gain.value = 0;
+  motorOsc.connect(filtroMotor).connect(motorGanho).connect(audioCtx.destination);
+  motorOsc.start();
+
+  var tamanho = audioCtx.sampleRate * 2;
+  var buffer = audioCtx.createBuffer(1, tamanho, audioCtx.sampleRate);
+  var dados = buffer.getChannelData(0);
+  for (var i = 0; i < tamanho; i++) dados[i] = Math.random() * 2 - 1;
+  var vento = audioCtx.createBufferSource();
+  vento.buffer = buffer;
+  vento.loop = true;
+  var filtroVento = audioCtx.createBiquadFilter();
+  filtroVento.type = 'bandpass';
+  filtroVento.frequency.value = 1200;
+  ventoGanho = audioCtx.createGain();
+  ventoGanho.gain.value = 0;
+  vento.connect(filtroVento).connect(ventoGanho).connect(audioCtx.destination);
+  vento.start();
+}
+
+function atualizarAudioMotor() {
+  if (!audioCtx || !motorOsc) return;
+  var tocando = somLigado && (estado === 'jogando' || estado === 'contagem');
+  var t = audioCtx.currentTime;
+  var proporcao = velocidade / VEL_BOOST;
+  motorOsc.frequency.setTargetAtTime(66 + proporcao * 130 + (estado === 'contagem' ? Math.sin(tempoTotal * 9) * 14 + 14 : 0), t, 0.08);
+  motorGanho.gain.setTargetAtTime(tocando ? 0.028 + proporcao * 0.024 : 0, t, 0.15);
+  ventoGanho.gain.setTargetAtTime(tocando ? 0.006 + proporcao * 0.026 : 0, t, 0.2);
+}
+
+function tocarNotas(notas, tipo, volume, duracao, intervalo) {
+  if (!audioCtx || !somLigado) return;
+  var t = audioCtx.currentTime;
+  var passo = intervalo || 0.09;
+  notas.forEach(function (freq, i) {
+    var osc = audioCtx.createOscillator();
+    var ganho = audioCtx.createGain();
+    osc.type = tipo;
+    osc.frequency.value = freq;
+    ganho.gain.setValueAtTime(volume, t + i * passo);
+    ganho.gain.exponentialRampToValueAtTime(0.001, t + i * passo + duracao);
+    osc.connect(ganho).connect(audioCtx.destination);
+    osc.start(t + i * passo);
+    osc.stop(t + i * passo + duracao + 0.05);
+  });
+}
+function ruido(duracao, freqIni, freqFim, volume, tipoFiltro) {
+  if (!audioCtx || !somLigado) return;
+  var t = audioCtx.currentTime;
+  var tamanho = Math.floor(audioCtx.sampleRate * duracao);
+  var buffer = audioCtx.createBuffer(1, tamanho, audioCtx.sampleRate);
+  var dados = buffer.getChannelData(0);
+  for (var i = 0; i < tamanho; i++) dados[i] = (Math.random() * 2 - 1) * (1 - i / tamanho);
+  var fonte = audioCtx.createBufferSource();
+  fonte.buffer = buffer;
+  var filtro = audioCtx.createBiquadFilter();
+  filtro.type = tipoFiltro || 'lowpass';
+  filtro.frequency.setValueAtTime(freqIni, t);
+  filtro.frequency.exponentialRampToValueAtTime(Math.max(freqFim, 40), t + duracao * 0.9);
+  var ganho = audioCtx.createGain();
+  ganho.gain.setValueAtTime(volume, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + duracao);
+  fonte.connect(filtro).connect(ganho).connect(audioCtx.destination);
+  fonte.start(t);
+}
+function somContagem(final) { tocarNotas([final ? 880 : 440], 'square', 0.16, final ? 0.55 : 0.22); }
+function somBoost() { ruido(0.55, 600, 3200, 0.22, 'bandpass'); tocarNotas([660, 990], 'sine', 0.1, 0.3, 0.06); }
+function somBatida() { ruido(0.35, 1400, 160, 0.4); tocarNotas([98], 'sine', 0.32, 0.35); }
+function somVolta() { tocarNotas([784, 1047], 'triangle', 0.16, 0.3, 0.1); }
+function somChegada() { tocarNotas([523, 659, 784, 1047, 1319], 'triangle', 0.2, 0.55, 0.13); }
+
+// ---------- HUD, avisos e minimapa ----------
+var minimapaCtx = el('minimapa').getContext('2d');
+var miniEscala = 1, miniCentroX = 0, miniCentroZ = 0;
+(function prepararMinimapa() {
+  var minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+  amostras.forEach(function (a) {
+    minX = Math.min(minX, a.x); maxX = Math.max(maxX, a.x);
+    minZ = Math.min(minZ, a.z); maxZ = Math.max(maxZ, a.z);
+  });
+  miniCentroX = (minX + maxX) / 2;
+  miniCentroZ = (minZ + maxZ) / 2;
+  miniEscala = Math.min(190 / (maxX - minX), 138 / (maxZ - minZ));
+})();
+function desenharMinimapa() {
+  var g = minimapaCtx;
+  g.clearRect(0, 0, 208, 156);
+  function px(x) { return 104 + (x - miniCentroX) * miniEscala; }
+  function pz(z) { return 78 + (z - miniCentroZ) * miniEscala; }
+  g.beginPath();
+  for (var i = 0; i <= NUM_AMOSTRAS; i += 6) {
+    var a = amostras[i % NUM_AMOSTRAS];
+    if (i === 0) g.moveTo(px(a.x), pz(a.z)); else g.lineTo(px(a.x), pz(a.z));
+  }
+  g.closePath();
+  g.strokeStyle = 'rgba(255,255,255,.9)';
+  g.lineWidth = 7;
+  g.lineJoin = 'round';
+  g.stroke();
+  g.strokeStyle = '#39424e';
+  g.lineWidth = 4.5;
+  g.stroke();
+  // linha de largada
+  g.fillStyle = '#ffd94d';
+  g.beginPath();
+  g.arc(px(amostras[0].x), pz(amostras[0].z), 4, 0, Math.PI * 2);
+  g.fill();
+  kartsIA.forEach(function (kart) {
+    g.fillStyle = '#' + kart.cor.toString(16).padStart(6, '0');
+    g.beginPath();
+    g.arc(px(kart.grupo.position.x), pz(kart.grupo.position.z), 5, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#fff';
+    g.lineWidth = 1.6;
+    g.stroke();
+  });
+  g.fillStyle = '#22b455';
+  g.beginPath();
+  g.arc(px(jogador.position.x), pz(jogador.position.z), 6.5, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = '#fff';
+  g.lineWidth = 2.2;
+  g.stroke();
+}
+
+function atualizarHUD() {
+  el('hud-posicao').textContent = posicaoAtual + 'º';
+  el('hud-volta').textContent = clamp(voltaAtual, 1, TOTAL_VOLTAS) + '/' + TOTAL_VOLTAS;
+  el('hud-tempo').textContent = formatarTempo(tempoCorrida);
+  el('hud-velocidade').textContent = Math.round(velocidade * 3.6) + ' km/h';
+  var carga = boostRestante > 0 ? 100 : clamp(cargaDerrapagem / 1.4, 0, 1) * 100;
+  el('boost-barra').style.width = carga + '%';
+  desenharMinimapa();
+}
+
+function mostrarAviso(texto) {
+  var aviso = el('aviso');
+  aviso.textContent = texto;
+  aviso.classList.add('mostrar');
+  avisoAte = tempoTotal + 1.4;
+}
+function pontosFlutuantes(texto) {
+  var d = document.createElement('div');
+  d.className = 'flutuante';
+  d.textContent = texto;
+  document.body.appendChild(d);
+  setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1150);
+}
+
+// ---------- Controles ----------
+var teclas = {};
+document.addEventListener('keydown', function (ev) {
+  if (estado === 'pausado') { retomar(); return; }
+  teclas[ev.key.toLowerCase()] = true;
+  if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].indexOf(ev.key.toLowerCase()) >= 0) ev.preventDefault();
+  if ((ev.key === ' ' || ev.key === 'Enter') && estado === 'inicio') iniciarCorrida();
+});
+document.addEventListener('keyup', function (ev) { teclas[ev.key.toLowerCase()] = false; });
+
+// Botões de toque (segurar) + arrastar na tela para virar
+var botoesSegurados = { esquerda: false, direita: false, derrapar: false };
+function ligarBotao(id, chave) {
+  var botao = el(id);
+  function apertar(ev) { ev.preventDefault(); ev.stopPropagation(); botoesSegurados[chave] = true; botao.classList.add('pressionado'); }
+  function soltar(ev) { if (ev) ev.preventDefault(); botoesSegurados[chave] = false; botao.classList.remove('pressionado'); }
+  botao.addEventListener('pointerdown', apertar);
+  botao.addEventListener('pointerup', soltar);
+  botao.addEventListener('pointerleave', soltar);
+  botao.addEventListener('pointercancel', soltar);
+  botao.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+}
+ligarBotao('btn-esquerda', 'esquerda');
+ligarBotao('btn-direita', 'direita');
+ligarBotao('btn-derrapagem', 'derrapar');
+
+var arrastoX = null, arrastoDirecao = 0;
+canvas.addEventListener('touchstart', function (ev) {
+  arrastoX = ev.changedTouches[0].clientX;
+  arrastoDirecao = 0;
+  ev.preventDefault();
+}, { passive: false });
+canvas.addEventListener('touchmove', function (ev) {
+  if (arrastoX === null) return;
+  var dx = ev.changedTouches[0].clientX - arrastoX;
+  arrastoDirecao = clamp(dx / 70, -1, 1); // arrastar 70px = virar tudo
+  ev.preventDefault();
+}, { passive: false });
+function fimArrasto(ev) { arrastoX = null; arrastoDirecao = 0; if (ev) ev.preventDefault(); }
+canvas.addEventListener('touchend', fimArrasto, { passive: false });
+canvas.addEventListener('touchcancel', fimArrasto, { passive: false });
+// Mouse: segurar e arrastar também vira
+var mouseArrastando = false, mouseX = 0;
+canvas.addEventListener('mousedown', function (ev) { mouseArrastando = true; mouseX = ev.clientX; });
+window.addEventListener('mousemove', function (ev) {
+  if (!mouseArrastando) return;
+  arrastoDirecao = clamp((ev.clientX - mouseX) / 90, -1, 1);
+});
+window.addEventListener('mouseup', function () { mouseArrastando = false; arrastoDirecao = 0; });
+
+function lerEntrada() {
+  var dir = 0;
+  if (teclas['arrowleft'] || teclas['a'] || botoesSegurados.esquerda) dir -= 1;
+  if (teclas['arrowright'] || teclas['d'] || botoesSegurados.direita) dir += 1;
+  if (dir === 0 && arrastoDirecao !== 0) dir = arrastoDirecao;
+  entrada.direcao = clamp(dir, -1, 1);
+  entrada.derrapar = !!(teclas[' '] || teclas['shift'] || botoesSegurados.derrapar);
+  entrada.frear = !!(teclas['arrowdown'] || teclas['s']);
+}
+
+// ---------- Física do jogador ----------
+function atualizarJogador(dt) {
+  lerEntrada();
+  var naGrama = Math.abs(lateralJogador) > MEIA_LARGURA + 0.4;
+  var velAlvo = boostRestante > 0 ? VEL_BOOST : VEL_MAXIMA;
+  if (naGrama && boostRestante <= 0) velAlvo = VEL_GRAMA;
+  if (entrada.frear) velAlvo = Math.min(velAlvo, 9);
+
+  // Derrapagem: segurar DRIFT virando em velocidade carrega o boost
+  var querDerrapar = entrada.derrapar && Math.abs(entrada.direcao) > 0.25 && velocidade > 13 && !naGrama;
+  if (querDerrapar) {
+    derrapando = true;
+    cargaDerrapagem = Math.min(1.6, cargaDerrapagem + dt);
+    velAlvo = Math.min(velAlvo, VEL_MAXIMA * 0.92);
+    fumaca(jogador.position.x - Math.sin(direcao) * 1.2, jogador.position.z - Math.cos(direcao) * 1.2, 2, 1);
+    if (cargaDerrapagem > 0.7 && Math.random() < 0.25) {
+      pontosFlutuantes('🚀 Solte p/ boost!');
+    }
+  } else {
+    if (derrapando && cargaDerrapagem > 0.7) {
+      boostRestante = Math.max(boostRestante, 0.7 + cargaDerrapagem * 0.55);
+      somBoost();
+      mostrarAviso('🚀 BOOST!');
+    }
+    derrapando = false;
+    cargaDerrapagem = 0;
+  }
+  if (boostRestante > 0) boostRestante -= dt;
+
+  // Aceleração automática (freio/grama derrubam rápido)
+  var taxa = velocidade < velAlvo ? ACELERACAO : (entrada.frear ? 26 : 15);
+  velocidade += clamp(velAlvo - velocidade, -taxa * dt, taxa * dt);
+  velocidade = Math.max(0, velocidade);
+  velocidadeMaxima = Math.max(velocidadeMaxima, velocidade);
+
+  // Virar: mais ágil em velocidade média, derrapando vira mais
+  var fatorVel = clamp(velocidade / 9, 0, 1) * (1 - clamp((velocidade - 24) / 60, 0, 0.3));
+  var taxaGiro = 1.85 * fatorVel * (derrapando ? 1.45 : 1);
+  direcao += entrada.direcao * taxaGiro * dt;
+
+  jogador.position.x += Math.sin(direcao) * velocidade * dt;
+  jogador.position.z += Math.cos(direcao) * velocidade * dt;
+
+  // Amostra mais perto (busca numa janela ao redor da última)
+  var melhorIdx = indiceAmostra, melhorDist = Infinity;
+  for (var d = -46; d <= 46; d++) {
+    var idx = ((indiceAmostra + d) % NUM_AMOSTRAS + NUM_AMOSTRAS) % NUM_AMOSTRAS;
+    var a = amostras[idx];
+    var dx = jogador.position.x - a.x, dz = jogador.position.z - a.z;
+    var dist = dx * dx + dz * dz;
+    if (dist < melhorDist) { melhorDist = dist; melhorIdx = idx; }
+  }
+  var deltaIdx = melhorIdx - indiceAmostra;
+  if (deltaIdx > NUM_AMOSTRAS / 2) deltaIdx -= NUM_AMOSTRAS;
+  if (deltaIdx < -NUM_AMOSTRAS / 2) deltaIdx += NUM_AMOSTRAS;
+  progressoJogador += deltaIdx * SEGMENTO;
+  indiceAmostra = melhorIdx;
+  var amostra = amostras[indiceAmostra];
+  lateralJogador = (jogador.position.x - amostra.x) * amostra.nx +
+                   (jogador.position.z - amostra.z) * amostra.nz;
+
+  // Barreira de pneus: não deixa sair muito da pista
+  var limite = MEIA_LARGURA + 3.4;
+  if (Math.abs(lateralJogador) > limite) {
+    var excesso = Math.abs(lateralJogador) - limite;
+    var sinal = lateralJogador > 0 ? 1 : -1;
+    jogador.position.x -= amostra.nx * sinal * excesso;
+    jogador.position.z -= amostra.nz * sinal * excesso;
+    lateralJogador = sinal * limite;
+    if (velocidade > 12) { somBatida(); tremor = Math.max(tremor, 0.55); fumaca(jogador.position.x, jogador.position.z, 10, 1.2); }
+    velocidade *= 0.55;
+  }
+  if (naGrama && velocidade > 8 && Math.random() < 0.5) {
+    fumaca(jogador.position.x, jogador.position.z, 1, 0.8);
+  }
+
+  // Pads de boost
+  padsBoost.forEach(function (pad) {
+    var voltaPad = Math.floor(progressoJogador / COMPRIMENTO_PISTA) * COMPRIMENTO_PISTA + pad.progresso;
+    [voltaPad, voltaPad + COMPRIMENTO_PISTA].forEach(function (alvo) {
+      if (Math.abs(progressoJogador - alvo) < 3.2 && Math.abs(lateralJogador - pad.lateral) < 2.3) {
+        if (boostRestante < 0.9) { somBoost(); mostrarAviso('🚀 BOOST!'); }
+        boostRestante = Math.max(boostRestante, 1.15);
+      }
+    });
+  });
+
+  // Visual: rumo + inclinação da derrapagem + volante
+  var inclinacao = derrapando ? entrada.direcao * 0.5 : entrada.direcao * 0.14;
+  jogador.rotation.y = direcao + inclinacao;
+  jogador.rotation.z = -entrada.direcao * clamp(velocidade / VEL_MAXIMA, 0, 1) * 0.07;
+  jogador.position.y = Math.abs(Math.sin(tempoTotal * 19)) * 0.014 * clamp(velocidade / VEL_MAXIMA, 0, 1);
+  if (jogador.userData.volante) jogador.userData.volante.rotation.z = -entrada.direcao * 1.5;
+  girarRodas(jogador, velocidade * dt);
+}
+
+function girarRodas(kart, distancia) {
+  if (!kart.userData.rodas) return;
+  kart.userData.rodas.forEach(function (roda, i) {
+    roda.rotation.x += distancia / (i < 2 ? 0.34 : 0.42);
+  });
+}
+
+// ---------- IA dos rivais ----------
+function atualizarIA(dt) {
+  kartsIA.forEach(function (kart) {
+    // Velocidade-alvo: habilidade + freia nas curvas + elástico suave
+    var aFrente = amostraEm(kart.progresso + 16 + kart.velocidade * 0.55);
+    var velCurva = VEL_MAXIMA * clamp(1.18 - aFrente.curvatura * 0.85, 0.55, 1);
+    var velAlvo = Math.min(VEL_MAXIMA * kart.habilidade, velCurva);
+    var diferenca = progressoJogador - kart.progresso; // >0: IA atrás do jogador
+    velAlvo *= 1 + clamp(diferenca / 180, -0.04, 0.06); // rubber band leve
+    if (kart.boostRestante > 0) { kart.boostRestante -= dt; velAlvo = VEL_BOOST * 0.94; }
+    var taxa = kart.velocidade < velAlvo ? 11.5 : 17;
+    kart.velocidade += clamp(velAlvo - kart.velocidade, -taxa * dt, taxa * dt);
+    kart.progresso += kart.velocidade * dt;
+    if (kart.progresso >= TOTAL_VOLTAS * COMPRIMENTO_PISTA) kart.terminou = true;
+
+    // Linha de corrida: mira no ápice e desvia de quem está na frente
+    var giro = 0;
+    var a1 = amostraEm(kart.progresso + 10), a2 = amostraEm(kart.progresso + 34);
+    giro = Math.atan2(a2.tx, a2.tz) - Math.atan2(a1.tx, a1.tz);
+    if (giro > Math.PI) giro -= Math.PI * 2;
+    if (giro < -Math.PI) giro += Math.PI * 2;
+    var alvo = clamp(giro * 9, -3.6, 3.6) + Math.sin(tempoCorrida * 0.35 + kart.fase) * 0.8;
+    kartsIA.forEach(function (outro) {
+      if (outro === kart) return;
+      var dp = outro.progresso - kart.progresso;
+      if (dp > 0 && dp < 9 && Math.abs(outro.lateral - kart.lateral) < 2.1) {
+        alvo = kart.lateral + (kart.lateral >= outro.lateral ? 2.6 : -2.6);
+      }
+    });
+    var dpJog = progressoJogador - kart.progresso;
+    if (dpJog > 0 && dpJog < 9 && Math.abs(lateralJogador - kart.lateral) < 2.1) {
+      alvo = kart.lateral + (kart.lateral >= lateralJogador ? 2.6 : -2.6);
+    }
+    kart.lateralAlvo = clamp(alvo, -MEIA_LARGURA + 1.5, MEIA_LARGURA - 1.5);
+    kart.lateral += clamp(kart.lateralAlvo - kart.lateral, -3.4 * dt, 3.4 * dt);
+
+    // Pads de boost também valem p/ IA
+    padsBoost.forEach(function (pad) {
+      var voltaPad = Math.floor(kart.progresso / COMPRIMENTO_PISTA) * COMPRIMENTO_PISTA + pad.progresso;
+      if (Math.abs(kart.progresso - voltaPad) < 3 && Math.abs(kart.lateral - pad.lateral) < 2.3) {
+        kart.boostRestante = Math.max(kart.boostRestante, 1.0);
+      }
+    });
+
+    var p = posicaoNaPista(kart.progresso, kart.lateral, _p);
+    kart.grupo.position.set(p.x, Math.abs(Math.sin(tempoTotal * 17 + kart.fase)) * 0.012, p.z);
+    var rumo = Math.atan2(p.tx, p.tz);
+    var desvio = clamp((kart.lateralAlvo - kart.lateral) * 0.09, -0.3, 0.3);
+    kart.grupo.rotation.y = rumo - desvio;
+    kart.grupo.rotation.z = clamp(giro * 0.1, -0.09, 0.09);
+    girarRodas(kart.grupo, kart.velocidade * dt);
+  });
+
+  // Colisão jogador x IA: empurra e perde um pouco de velocidade
+  kartsIA.forEach(function (kart) {
+    var dx = jogador.position.x - kart.grupo.position.x;
+    var dz = jogador.position.z - kart.grupo.position.z;
+    var dist2 = dx * dx + dz * dz;
+    if (dist2 < 3.2 && dist2 > 0.0001) {
+      var dist = Math.sqrt(dist2);
+      var empurrao = (1.79 - dist);
+      jogador.position.x += (dx / dist) * empurrao;
+      jogador.position.z += (dz / dist) * empurrao;
+      if (velocidade > kart.velocidade + 4) {
+        velocidade = kart.velocidade + 4;
+        somBatida();
+        tremor = Math.max(tremor, 0.4);
+        fumaca(jogador.position.x, jogador.position.z, 8, 1);
+        mostrarAviso('💥 Encostou!');
+      }
+    }
+  });
+}
+
+// ---------- Posição, voltas e chegada ----------
+function calcularPosicao() {
+  var pos = 1;
+  kartsIA.forEach(function (kart) { if (kart.progresso > progressoJogador) pos++; });
+  return pos;
+}
+
+function verificarVoltas() {
+  while (progressoJogador >= proximaMarcaVolta) {
+    if (proximaMarcaVolta === 0) {
+      // cruzou a largada: começa a volta 1 de verdade
+      inicioVolta = tempoCorrida;
+      proximaMarcaVolta = COMPRIMENTO_PISTA;
+      continue;
+    }
+    var tempoVolta = tempoCorrida - inicioVolta;
+    temposVolta.push(tempoVolta);
+    inicioVolta = tempoCorrida;
+    voltaAtual++;
+    proximaMarcaVolta += COMPRIMENTO_PISTA;
+    if (voltaAtual > TOTAL_VOLTAS) { terminarCorrida(); return; }
+    if (voltaAtual === TOTAL_VOLTAS) { mostrarAviso('🏁 Última volta!'); somVolta(); }
+    else { mostrarAviso('🏁 Volta ' + voltaAtual + ' — ' + formatarTempo(tempoVolta)); somVolta(); }
+  }
+}
+
+function calcularScore() {
+  var melhorVolta = temposVolta.length ? Math.min.apply(null, temposVolta) : 999;
+  detalheScore.posicao = PONTOS_POSICAO[posicaoFinal - 1];
+  detalheScore.tempo = clamp(Math.round((78 - tempoCorrida) * 10), 0, 500);
+  detalheScore.volta = clamp(Math.round((26 - melhorVolta) * 15), 0, 200);
+  scoreFinal = detalheScore.posicao + detalheScore.tempo + detalheScore.volta;
+  return scoreFinal;
+}
+
+// ---------- Fluxo da corrida ----------
+function iniciarCorrida() {
+  iniciarAudio();
+  posicionarNoGrid();
+  velocidade = 0;
+  velocidadeMaxima = 0;
+  tempoCorrida = 0;
+  voltaAtual = 1;
+  posicaoAtual = 6;
+  temposVolta = [];
+  inicioVolta = 0;
+  proximaMarcaVolta = 0;
+  boostRestante = 0;
+  cargaDerrapagem = 0;
+  derrapando = false;
+  tremor = 0;
+  salvo = false;
+  el('tela-inicio').classList.add('oculta');
+  el('tela-fim').classList.add('oculta');
+  document.body.classList.add('jogando');
+  estado = 'contagem';
+  tempoContagem = 0;
+  numeroContagem = 4;
+  el('contagem').style.display = 'block';
+  el('contagem').textContent = '3';
+  atualizarHUD();
+  atualizarAudioMotor();
+}
+
+function terminarCorrida() {
+  posicaoFinal = calcularPosicao();
+  estado = 'fim';
+  document.body.classList.remove('jogando');
+  calcularScore();
+  somChegada();
+  var medalhas = ['🥇 Você venceu!', '🥈 2º lugar!', '🥉 3º lugar!', '🏁 4º lugar', '🏁 5º lugar', '🏁 6º lugar'];
+  el('titulo-fim').textContent = medalhas[posicaoFinal - 1];
+  el('score-final').textContent = scoreFinal;
+  el('detalhe-score').textContent =
+    'Posição +' + detalheScore.posicao + ' · Tempo +' + detalheScore.tempo + ' · Volta rápida +' + detalheScore.volta;
+  el('fim-posicao').textContent = posicaoFinal + 'º de 6';
+  el('fim-tempo').textContent = formatarTempo(tempoCorrida);
+  el('fim-volta').textContent = temposVolta.length ? formatarTempo(Math.min.apply(null, temposVolta)) : '—';
+  el('campo-nome').value = localStorage.getItem(CHAVE_NOME) || '';
+  el('btn-salvar').disabled = false;
+  el('msg-salvar').textContent = '';
+  el('tela-fim').classList.remove('oculta');
+  carregarRanking(el('ranking-fim'));
+  atualizarAudioMotor();
+}
+
+el('btn-jogar').addEventListener('click', iniciarCorrida);
+el('btn-denovo').addEventListener('click', iniciarCorrida);
+el('btn-sair-fim').addEventListener('click', function () { location.href = '../../'; });
+el('btn-som').addEventListener('click', function (ev) {
+  ev.stopPropagation();
+  somLigado = !somLigado;
+  this.textContent = somLigado ? '🔊' : '🔇';
+  if (somLigado) iniciarAudio();
+  atualizarAudioMotor();
+});
+
+// Pausa automática quando a aba perde o foco
+function pausar() {
+  if (estado !== 'jogando' && estado !== 'contagem') return;
+  estadoAntesPausa = estado;
+  estado = 'pausado';
+  el('tela-pausa').classList.remove('oculta');
+  atualizarAudioMotor();
+}
+function retomar() {
+  if (estado !== 'pausado') return;
+  estado = estadoAntesPausa;
+  el('tela-pausa').classList.add('oculta');
+  relogio.getDelta();
+  atualizarAudioMotor();
+}
+document.addEventListener('visibilitychange', function () { if (document.hidden) pausar(); });
+window.addEventListener('blur', pausar);
+el('tela-pausa').addEventListener('click', retomar);
+
+// ---------- Ranking (Firebase com fallback local) ----------
+function lerLocal() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_LOCAL)) || []; }
+  catch (e) { return []; }
+}
+function gravarLocal(lista) {
+  try { localStorage.setItem(CHAVE_LOCAL, JSON.stringify(lista.slice(0, 50))); } catch (e) { /* sem espaço */ }
+}
+function ordenar(lista) {
+  return lista
+    .filter(function (e) { return e && typeof e.s === 'number' && e.n; })
+    .sort(function (a, b) { return b.s - a.s; })
+    .slice(0, 10);
+}
+function mostrarRanking(ol, lista) {
+  ol.innerHTML = '';
+  if (!lista.length) {
+    var vazio = document.createElement('li');
+    vazio.className = 'vazio';
+    vazio.textContent = 'Nenhuma pontuação ainda. Seja o primeiro!';
+    ol.appendChild(vazio);
+    return;
+  }
+  lista.forEach(function (entrada, i) {
+    var li = document.createElement('li');
+    var pos = document.createElement('span'); pos.className = 'pos'; pos.textContent = (i + 1) + 'º';
+    var nome = document.createElement('span'); nome.className = 'nome';
+    nome.textContent = String(entrada.n).slice(0, 12);
+    var pontos = document.createElement('span'); pontos.className = 'pontos';
+    pontos.textContent = entrada.s;
+    li.appendChild(pos); li.appendChild(nome); li.appendChild(pontos);
+    ol.appendChild(li);
+  });
+}
+function carregarRanking(ol) {
+  fetch(URL_RANKING + '?orderBy="s"&limitToLast=10')
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (dados) {
+      var lista = dados ? Object.keys(dados).map(function (k) { return dados[k]; }) : [];
+      mostrarRanking(ol, ordenar(lista));
+    })
+    .catch(function () { mostrarRanking(ol, ordenar(lerLocal())); });
+}
+function salvarRanking() {
+  if (salvo) return;
+  var nome = (el('campo-nome').value || '').trim().toUpperCase().slice(0, 12) || 'JOGADOR';
+  el('campo-nome').value = nome;
+  try { localStorage.setItem(CHAVE_NOME, nome); } catch (e) { /* ignora */ }
+  salvo = true;
+  el('btn-salvar').disabled = true;
+  el('msg-salvar').textContent = 'Salvando…';
+
+  var entradaRank = { n: nome, s: scoreFinal, d: Date.now() };
+  fetch(URL_RANKING, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entradaRank)
+  })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function () {
+      el('msg-salvar').textContent = '✅ Pontuação salva no ranking!';
+      carregarRanking(el('ranking-fim'));
+      carregarRanking(el('ranking-inicio'));
+    })
+    .catch(function () {
+      var lista = lerLocal();
+      lista.push(entradaRank);
+      lista.sort(function (a, b) { return b.s - a.s; });
+      gravarLocal(lista);
+      el('msg-salvar').textContent = '✅ Pontuação salva neste aparelho!';
+      mostrarRanking(el('ranking-fim'), ordenar(lerLocal()));
+      mostrarRanking(el('ranking-inicio'), ordenar(lerLocal()));
+    });
+}
+el('btn-salvar').addEventListener('click', salvarRanking);
+
+// ---------- Redimensionamento ----------
+function redimensionar() {
+  var largura = window.innerWidth;
+  var altura = window.innerHeight;
+  renderer.setSize(largura, altura);
+  camera.aspect = largura / altura;
+  camera.fov = camera.aspect < 0.8 ? 74 : 62;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', redimensionar);
+redimensionar();
+
+// ---------- Câmera ----------
+var cameraRumo = 0;
+function atualizarCamera(dt) {
+  if (estado === 'inicio') {
+    // órbita lenta mostrando o circuito e o grid
+    var ang = tempoTotal * 0.07;
+    var centro = posicaoNaPista(-14, 0, _p);
+    camera.position.set(centro.x + Math.cos(ang) * 34, 17, centro.z + Math.sin(ang) * 34);
+    camera.lookAt(centro.x, 1, centro.z);
+    cameraRumo = direcao;
+    return;
+  }
+  if (estado === 'fim') {
+    var angFim = tempoTotal * 0.35;
+    camera.position.set(
+      jogador.position.x + Math.cos(angFim) * 11, 4.6,
+      jogador.position.z + Math.sin(angFim) * 11
+    );
+    camera.lookAt(jogador.position.x, 1, jogador.position.z);
+    return;
+  }
+  // perseguição atrás do kart (rumo suavizado)
+  var diferenca = direcao - cameraRumo;
+  while (diferenca > Math.PI) diferenca -= Math.PI * 2;
+  while (diferenca < -Math.PI) diferenca += Math.PI * 2;
+  cameraRumo += diferenca * Math.min(1, dt * 3.4);
+  var distanciaCam = camera.aspect < 0.8 ? 12.5 : 10.5;
+  var alturaCam = camera.aspect < 0.8 ? 5.6 : 4.9;
+  var alvoX = jogador.position.x - Math.sin(cameraRumo) * distanciaCam;
+  var alvoZ = jogador.position.z - Math.cos(cameraRumo) * distanciaCam;
+  var suavidade = Math.min(1, dt * 7);
+  camera.position.x += (alvoX - camera.position.x) * suavidade;
+  camera.position.z += (alvoZ - camera.position.z) * suavidade;
+  camera.position.y += (alturaCam - camera.position.y) * suavidade;
+  if (tremor > 0) {
+    camera.position.x += (Math.random() - 0.5) * 0.5 * tremor;
+    camera.position.y += (Math.random() - 0.5) * 0.4 * tremor;
+    tremor = Math.max(0, tremor - dt * 1.6);
+  }
+  camera.lookAt(
+    jogador.position.x + Math.sin(cameraRumo) * 9,
+    1.1,
+    jogador.position.z + Math.cos(cameraRumo) * 9
+  );
+  // FOV abre no boost
+  var fovAlvo = (camera.aspect < 0.8 ? 74 : 62) + (boostRestante > 0 ? 8 : 0);
+  if (Math.abs(camera.fov - fovAlvo) > 0.1) {
+    camera.fov += (fovAlvo - camera.fov) * Math.min(1, dt * 5);
+    camera.updateProjectionMatrix();
+  }
+  // sombra acompanha o jogador
+  sol.position.set(jogador.position.x + 60, 90, jogador.position.z - 40);
+  sol.target.position.set(jogador.position.x, 0, jogador.position.z);
+}
+
+// ---------- Loop principal ----------
+var relogio = new THREE.Clock();
+
+function animar() {
+  requestAnimationFrame(animar);
+  var dt = Math.min(relogio.getDelta(), 0.05);
+  tempoTotal += dt;
+
+  if (avisoAte && tempoTotal > avisoAte) {
+    el('aviso').classList.remove('mostrar');
+    avisoAte = 0;
+  }
+  for (var n = 0; n < nuvens.length; n++) {
+    nuvens[n].position.x += dt * 1.1;
+    if (nuvens[n].position.x > 220) nuvens[n].position.x = -220;
+  }
+  padsBoost.forEach(function (pad, i) {
+    pad.malha.material.opacity = 0.8 + Math.sin(tempoTotal * 5 + i) * 0.2;
+  });
+
+  if (estado === 'contagem') {
+    tempoContagem += dt;
+    var numero = 3 - Math.floor(tempoContagem);
+    if (numero !== numeroContagem && numero >= 0) {
+      numeroContagem = numero;
+      if (numero > 0) {
+        el('contagem').textContent = numero;
+        el('contagem').style.color = '#ffd94d';
+        somContagem(false);
+      } else {
+        el('contagem').textContent = 'VAI!';
+        el('contagem').style.color = '#37d67a';
+        somContagem(true);
+        estado = 'jogando';
+        setTimeout(function () { el('contagem').style.display = 'none'; }, 750);
+      }
+    }
+    atualizarAudioMotor();
+  } else if (estado === 'jogando') {
+    tempoCorrida += dt;
+    atualizarJogador(dt);
+    atualizarIA(dt);
+    posicaoAtual = calcularPosicao();
+    verificarVoltas();
+    if (estado === 'jogando') atualizarHUD();
+    atualizarAudioMotor();
+  } else if (estado === 'fim') {
+    // jogador desacelera e os rivais terminam a volta
+    velocidade = Math.max(0, velocidade - 7 * dt);
+    jogador.position.x += Math.sin(direcao) * velocidade * dt;
+    jogador.position.z += Math.cos(direcao) * velocidade * dt;
+    jogador.rotation.y = direcao;
+    girarRodas(jogador, velocidade * dt);
+    atualizarIA(dt);
+  }
+
+  atualizarParticulas(dt);
+  if (estado !== 'pausado') atualizarCamera(dt);
+  renderer.render(cena, camera);
+}
+
+// ---------- Início ----------
+posicionarNoGrid();
+carregarRanking(el('ranking-inicio'));
+animar();
+</script>
+
+<style>#btn-voltar-inicio{position:fixed;left:16px;bottom:16px;z-index:60;background:rgba(15,23,42,.8);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:10px 18px;font-family:Inter,sans-serif;font-weight:700;font-size:15px;cursor:pointer;backdrop-filter:blur(10px);touch-action:manipulation}
+#btn-voltar-inicio:hover{background:rgba(255,255,255,.25)}
+@media (max-width:640px){#btn-voltar-inicio{left:10px;bottom:10px;padding:9px 15px;font-size:14px}}</style>
+<button id="btn-voltar-inicio" title="Sair do jogo e voltar ao site">⬅ Sair</button>
+<script>(function(){var b=document.getElementById('btn-voltar-inicio');
+['pointerdown','touchstart','mousedown'].forEach(function(ev){b.addEventListener(ev,function(e){e.stopPropagation();},{passive:true});});
+b.addEventListener('click',function(e){e.stopPropagation();location.href='../../';});})();</script>
+</body>
+</html>

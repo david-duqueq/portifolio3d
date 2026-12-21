@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a0a5e"/>
+      <stop offset="0.55" stop-color="#1b0f4d"/>
+      <stop offset="1" stop-color="#0d0630"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.45" r="0.65">
+      <stop offset="0" stop-color="#7c3aed" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#7c3aed" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bola" cx="0.35" cy="0.3" r="0.85">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#c9d4f2"/>
+      <stop offset="1" stop-color="#6f7fb8"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#fundo)"/>
+  <rect width="640" height="360" fill="url(#brilho)"/>
+
+  <!-- estrelas -->
+  <g fill="#ffffff">
+    <circle cx="52" cy="46" r="2.4" opacity="0.8"/><circle cx="120" cy="96" r="1.8" opacity="0.6"/>
+    <circle cx="86" cy="210" r="2" opacity="0.7"/><circle cx="150" cy="300" r="1.6" opacity="0.5"/>
+    <circle cx="588" cy="52" r="2.4" opacity="0.8"/><circle cx="540" cy="120" r="1.8" opacity="0.6"/>
+    <circle cx="596" cy="230" r="2" opacity="0.7"/><circle cx="512" cy="308" r="1.6" opacity="0.5"/>
+    <circle cx="210" cy="34" r="1.7" opacity="0.6"/><circle cx="432" cy="30" r="1.7" opacity="0.6"/>
+  </g>
+  <g fill="#ffd94d">
+    <path d="M96 150 l3.5 9 9 3.5 -9 3.5 -3.5 9 -3.5 -9 -9 -3.5 9 -3.5 Z"/>
+    <path d="M552 168 l3.5 9 9 3.5 -9 3.5 -3.5 9 -3.5 -9 -9 -3.5 9 -3.5 Z"/>
+  </g>
+
+  <!-- mesa de pinball em perspectiva -->
+  <g>
+    <polygon points="218,58 422,58 492,330 148,330" fill="#241065" stroke="#00e5ff" stroke-width="5" stroke-linejoin="round"/>
+    <polygon points="218,58 422,58 492,330 148,330" fill="none" stroke="#ff4fd8" stroke-width="2" stroke-linejoin="round" transform="translate(0 7)" opacity="0.55"/>
+    <!-- canaleta do lançador -->
+    <line x1="398" y1="66" x2="456" y2="322" stroke="#ffd94d" stroke-width="4" stroke-linecap="round"/>
+    <!-- letras D-K-B -->
+    <g font-family="Inter, Arial, sans-serif" font-weight="900" font-size="21" fill="#ffffff" text-anchor="middle">
+      <text x="262" y="96">D</text>
+      <text x="320" y="88">K</text>
+      <text x="372" y="96">B</text>
+    </g>
+    <g fill="none" stroke="#ffd94d" stroke-width="2.5">
+      <circle cx="262" cy="110" r="9"/><circle cx="320" cy="102" r="9"/><circle cx="372" cy="110" r="9"/>
+    </g>
+    <!-- bumpers -->
+    <g>
+      <circle cx="272" cy="152" r="27" fill="none" stroke="#ff4fd8" stroke-width="3" opacity="0.6"/>
+      <circle cx="272" cy="152" r="19" fill="#ff4fd8"/>
+      <circle cx="272" cy="152" r="10" fill="#ffffff"/>
+      <circle cx="366" cy="152" r="27" fill="none" stroke="#00e5ff" stroke-width="3" opacity="0.6"/>
+      <circle cx="366" cy="152" r="19" fill="#00e5ff"/>
+      <circle cx="366" cy="152" r="10" fill="#ffffff"/>
+      <circle cx="319" cy="196" r="27" fill="none" stroke="#ffd94d" stroke-width="3" opacity="0.65"/>
+      <circle cx="319" cy="196" r="19" fill="#ffd94d"/>
+      <circle cx="319" cy="196" r="10" fill="#ffffff"/>
+    </g>
+    <!-- alvos vermelhos -->
+    <g>
+      <circle cx="252" cy="238" r="11" fill="#e63b2f"/><circle cx="252" cy="238" r="4.5" fill="#ffffff"/>
+      <circle cx="319" cy="252" r="11" fill="#e63b2f"/><circle cx="319" cy="252" r="4.5" fill="#ffffff"/>
+      <circle cx="386" cy="238" r="11" fill="#2fbf5a"/><circle cx="386" cy="238" r="4.5" fill="#ffffff"/>
+    </g>
+    <!-- slingshots -->
+    <polygon points="196,262 240,296 196,296" fill="#3b1d8f" stroke="#00e5ff" stroke-width="3" stroke-linejoin="round"/>
+    <polygon points="430,262 386,296 430,296" fill="#3b1d8f" stroke="#ff4fd8" stroke-width="3" stroke-linejoin="round"/>
+    <!-- flippers -->
+    <g stroke-linecap="round">
+      <line x1="252" y1="306" x2="306" y2="322" stroke="#00e5ff" stroke-width="13"/>
+      <line x1="388" y1="306" x2="334" y2="322" stroke="#ff4fd8" stroke-width="13"/>
+    </g>
+    <circle cx="252" cy="306" r="8" fill="#ffd94d"/>
+    <circle cx="388" cy="306" r="8" fill="#ffd94d"/>
+    <!-- bola com rastro -->
+    <g fill="#8be9ff" opacity="0.55">
+      <circle cx="352" cy="226" r="4"/><circle cx="362" cy="216" r="5"/><circle cx="372" cy="205" r="6"/>
+    </g>
+    <circle cx="384" cy="193" r="13" fill="url(#bola)"/>
+    <circle cx="379" cy="187" r="4" fill="#ffffff" opacity="0.95"/>
+  </g>
+
+  <!-- título -->
+  <g font-family="Inter, Arial, sans-serif" text-anchor="middle">
+    <text x="320" y="44" font-size="40" font-weight="900" fill="#ffd94d" stroke="#12083a" stroke-width="7" paint-order="stroke">PINBALL 3D</text>
+  </g>
+</svg>
