@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f83d6"/>
+      <stop offset="0.55" stop-color="#8fd0f2"/>
+      <stop offset="1" stop-color="#fdf3df"/>
+    </linearGradient>
+    <linearGradient id="terra" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b57e4b"/>
+      <stop offset="0.25" stop-color="#a06a3c"/>
+      <stop offset="1" stop-color="#6e4525"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.35" r="0.6">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#ceu)"/>
+  <rect width="640" height="360" fill="url(#brilho)"/>
+
+  <!-- Sol e nuvens -->
+  <circle cx="566" cy="50" r="25" fill="#fff0a8"/>
+  <circle cx="566" cy="50" r="38" fill="#fff0a8" opacity="0.3"/>
+  <g fill="#ffffff" opacity="0.92">
+    <ellipse cx="118" cy="52" rx="48" ry="15"/>
+    <ellipse cx="146" cy="41" rx="32" ry="13"/>
+    <ellipse cx="430" cy="68" rx="42" ry="13"/>
+    <ellipse cx="454" cy="59" rx="27" ry="11"/>
+  </g>
+
+  <!-- Montanhas e morros verdes ao fundo -->
+  <path d="M0 210 L110 116 L220 210 Z" fill="#7fa8c9"/>
+  <path d="M150 210 L300 96 L450 210 Z" fill="#93b8a4"/>
+  <path d="M390 210 L520 122 L640 196 L640 210 Z" fill="#6d9cc4"/>
+  <path d="M0 252 Q120 196 260 232 Q400 268 640 214 L640 360 L0 360 Z" fill="#7fae56"/>
+  <path d="M0 278 Q160 230 330 262 Q480 290 640 248 L640 360 L0 360 Z" fill="#6d9c48"/>
+
+  <!-- Pinheiros ao fundo -->
+  <g>
+    <g transform="translate(70,214)"><rect x="-3" y="34" width="6" height="16" fill="#5d4028"/><path d="M0 0 L20 34 L-20 34 Z" fill="#1c6b3c"/><path d="M0 -14 L15 12 L-15 12 Z" fill="#227a44"/></g>
+    <g transform="translate(140,232) scale(1.3)"><rect x="-3" y="34" width="6" height="16" fill="#5d4028"/><path d="M0 0 L20 34 L-20 34 Z" fill="#185e34"/><path d="M0 -14 L15 12 L-15 12 Z" fill="#1c6b3c"/></g>
+    <g transform="translate(520,222)"><rect x="-3" y="34" width="6" height="16" fill="#5d4028"/><path d="M0 0 L20 34 L-20 34 Z" fill="#1c6b3c"/><path d="M0 -14 L15 12 L-15 12 Z" fill="#227a44"/></g>
+    <g transform="translate(588,240) scale(1.35)"><rect x="-3" y="34" width="6" height="16" fill="#5d4028"/><path d="M0 0 L20 34 L-20 34 Z" fill="#185e34"/><path d="M0 -14 L15 12 L-15 12 Z" fill="#1c6b3c"/></g>
+  </g>
+
+  <!-- Pista de terra com morros -->
+  <path d="M0 360 L0 316 Q110 268 210 292 Q300 314 380 282 Q480 244 640 292 L640 360 Z" fill="url(#terra)"/>
+  <path d="M0 316 Q110 268 210 292 Q300 314 380 282 Q480 244 640 292" fill="none" stroke="#c98f57" stroke-width="9" stroke-linecap="round"/>
+  <path d="M0 330 Q110 284 210 306 Q300 328 380 298 Q480 262 640 306" fill="none" stroke="#8d5a30" stroke-width="5" opacity="0.7"/>
+
+  <!-- Bandeira e pilha de pneus -->
+  <g>
+    <rect x="96" y="196" width="5" height="66" fill="#e8edf5"/>
+    <path d="M101 198 L138 208 L101 222 Z" fill="#f26419"/>
+    <g transform="translate(560,282)">
+      <ellipse cx="0" cy="26" rx="24" ry="10" fill="#1c1e22"/>
+      <ellipse cx="0" cy="14" rx="24" ry="10" fill="#f2f2f2"/>
+      <ellipse cx="0" cy="2" rx="24" ry="10" fill="#d63a2f"/>
+      <ellipse cx="0" cy="2" rx="11" ry="4.5" fill="#6e4525"/>
+    </g>
+  </g>
+
+  <!-- Arco de moedas e estrela -->
+  <g>
+    <circle cx="238" cy="196" r="11" fill="#ffc93c" stroke="#e0a800" stroke-width="3"/>
+    <circle cx="288" cy="168" r="12" fill="#ffc93c" stroke="#e0a800" stroke-width="3"/>
+    <circle cx="392" cy="168" r="12" fill="#ffc93c" stroke="#e0a800" stroke-width="3"/>
+    <circle cx="442" cy="196" r="11" fill="#ffc93c" stroke="#e0a800" stroke-width="3"/>
+    <path d="M340 128 l7 15.5 17 1.8 -12.6 11.4 3.6 16.7 -15 -8.7 -15 8.7 3.6 -16.7 -12.6 -11.4 17 -1.8 Z" fill="#ffd94d" stroke="#e0a800" stroke-width="2.5"/>
+  </g>
+
+  <!-- Poeira atrás da roda -->
+  <g fill="#c99a63" opacity="0.85">
+    <circle cx="238" cy="268" r="9"/><circle cx="216" cy="280" r="7"/>
+    <circle cx="196" cy="292" r="5.5"/><circle cx="252" cy="284" r="6"/>
+    <circle cx="228" cy="252" r="5"/>
+  </g>
+
+  <!-- Moto de trilha voando (backflip) com piloto -->
+  <g transform="translate(340,214) rotate(-24)">
+    <!-- rodas -->
+    <g>
+      <circle cx="-58" cy="34" r="27" fill="none" stroke="#1a1c1f" stroke-width="13"/>
+      <circle cx="-58" cy="34" r="15" fill="none" stroke="#c8ccd4" stroke-width="3.5"/>
+      <path d="M-73 34 L-43 34 M-58 19 L-58 49 M-69 23 L-47 45 M-69 45 L-47 23" stroke="#9aa0aa" stroke-width="2.4"/>
+      <circle cx="62" cy="30" r="29" fill="none" stroke="#1a1c1f" stroke-width="13"/>
+      <circle cx="62" cy="30" r="16" fill="none" stroke="#c8ccd4" stroke-width="3.5"/>
+      <path d="M46 30 L78 30 M62 14 L62 46 M51 19 L73 41 M51 41 L73 19" stroke="#9aa0aa" stroke-width="2.4"/>
+    </g>
+    <!-- quadro, motor e escapamento -->
+    <path d="M-58 34 L-14 8 L34 -16" stroke="#f26419" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <rect x="-22" y="2" width="42" height="34" rx="7" fill="#8b929e"/>
+    <circle cx="-4" cy="20" r="12" fill="#1c1e22"/>
+    <path d="M14 14 Q-30 2 -56 -12" stroke="#c8ccd4" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <!-- tanque, banco, rabeta e carenagem -->
+    <path d="M-6 -26 L38 -34 L44 -16 L2 -8 Z" fill="#f26419"/>
+    <path d="M-58 -22 L2 -26 L0 -14 L-52 -10 Z" fill="#1c1e22"/>
+    <path d="M-84 -34 L-52 -22 L-56 -12 L-88 -22 Z" fill="#f26419"/>
+    <path d="M-48 -8 L6 -12 L2 14 L-40 16 Z" fill="#f5f6f8"/>
+    <!-- garfo, guidão, placa e para-lama -->
+    <path d="M62 30 L38 -40" stroke="#8b929e" stroke-width="8" stroke-linecap="round"/>
+    <path d="M52 -2 L40 -34" stroke="#f26419" stroke-width="9" stroke-linecap="round"/>
+    <path d="M28 -44 L46 -38" stroke="#1c1e22" stroke-width="7" stroke-linecap="round"/>
+    <path d="M40 -36 L58 -30 L52 -4 L36 -10 Z" fill="#f5f6f8"/>
+    <path d="M30 2 Q62 -16 94 4" stroke="#f26419" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <!-- piloto -->
+    <path d="M-24 -30 L12 -16 L2 16" stroke="#14335c" stroke-width="17" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="-12" y="12" width="30" height="12" rx="4" fill="#14161a" transform="rotate(-8 3 18)"/>
+    <path d="M-28 -34 Q-16 -74 16 -84 L30 -52 Q6 -38 -12 -26 Z" fill="#1d6fd1"/>
+    <path d="M-22 -52 Q-6 -66 20 -72 L28 -52 Q2 -42 -14 -38 Z" fill="#f26419"/>
+    <path d="M12 -76 L30 -56 L40 -40" stroke="#1d6fd1" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="41" cy="-39" r="8" fill="#14161a"/>
+    <!-- capacete -->
+    <circle cx="34" cy="-96" r="21" fill="#ffd94d"/>
+    <path d="M14 -100 A21 21 0 0 1 54 -100 L54 -94 L14 -94 Z" fill="#f26419"/>
+    <rect x="38" y="-102" width="20" height="11" rx="4" fill="#10151d"/>
+    <path d="M44 -112 L72 -104 L70 -96 L44 -100 Z" fill="#f26419"/>
+    <path d="M40 -84 L58 -78 L54 -66 L36 -72 Z" fill="#ffd94d"/>
+  </g>
+</svg>
