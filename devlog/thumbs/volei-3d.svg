@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5fb8ec"/>
+      <stop offset="0.65" stop-color="#8fd3f2"/>
+      <stop offset="1" stop-color="#d3f1fd"/>
+    </linearGradient>
+    <linearGradient id="mar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b7fb8"/>
+      <stop offset="0.6" stop-color="#27a3d4"/>
+      <stop offset="1" stop-color="#5cc8e8"/>
+    </linearGradient>
+    <linearGradient id="areia" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6dea4"/>
+      <stop offset="1" stop-color="#eec987"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.28" r="0.65">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="malha" width="10" height="9" patternUnits="userSpaceOnUse">
+      <path d="M0 0 H10 M0 0 V9" fill="none" stroke="#182834" stroke-width="1.6" opacity="0.85"/>
+    </pattern>
+    <clipPath id="bolaClip"><circle cx="392" cy="86" r="27"/></clipPath>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#ceu)"/>
+  <rect width="640" height="360" fill="url(#brilho)"/>
+  <circle cx="578" cy="42" r="23" fill="#fff2b0"/>
+  <circle cx="578" cy="42" r="35" fill="#fff2b0" opacity="0.3"/>
+  <g fill="#ffffff" opacity="0.92">
+    <ellipse cx="98" cy="44" rx="44" ry="13"/>
+    <ellipse cx="126" cy="35" rx="28" ry="11"/>
+    <ellipse cx="448" cy="56" rx="38" ry="11"/>
+  </g>
+
+  <!-- Mar ao fundo -->
+  <rect x="0" y="118" width="640" height="52" fill="url(#mar)"/>
+  <g stroke="#ffffff" stroke-width="2.4" opacity="0.55" stroke-linecap="round">
+    <path d="M30 132 h34 M120 144 h44 M250 130 h30 M420 140 h48 M540 130 h36"/>
+    <path d="M70 156 h40 M300 152 h52 M480 158 h34"/>
+  </g>
+  <!-- Veleiro -->
+  <g>
+    <path d="M118 140 l34 0 l-7 9 h-21 z" fill="#ffffff"/>
+    <rect x="116" y="137" width="38" height="4" fill="#d63a2f"/>
+    <rect x="133" y="104" width="3" height="34" fill="#6b4a2f"/>
+    <path d="M137 106 l20 30 h-20 z" fill="#ffffff"/>
+    <path d="M131 110 l-15 26 h15 z" fill="#f2f7fb"/>
+  </g>
+  <!-- Espuma da beira -->
+  <path d="M0 168 Q80 162 160 168 T320 168 T480 168 T640 168 L640 178 L0 178 Z" fill="#ffffff" opacity="0.85"/>
+
+  <!-- Areia -->
+  <rect x="0" y="172" width="640" height="188" fill="url(#areia)"/>
+  <g fill="#dcba76" opacity="0.6">
+    <circle cx="60" cy="320" r="3"/><circle cx="150" cy="342" r="2.5"/><circle cx="520" cy="330" r="3"/>
+    <circle cx="590" cy="300" r="2.5"/><circle cx="90" cy="270" r="2"/><circle cx="560" cy="252" r="2"/>
+  </g>
+
+  <!-- Quadra em perspectiva -->
+  <polygon points="196,196 444,196 548,360 92,360" fill="#f9e5b2"/>
+  <polygon points="196,196 444,196 548,360 92,360" fill="none" stroke="#ffffff" stroke-width="6"/>
+  <path d="M172 238 L468 238" stroke="#1d6fd1" stroke-width="4" opacity="0.85"/>
+  <path d="M128 302 L512 302" stroke="#1d6fd1" stroke-width="4" opacity="0.85"/>
+
+  <!-- Palmeiras -->
+  <g>
+    <path d="M52 268 Q44 200 62 148" fill="none" stroke="#8a6238" stroke-width="11" stroke-linecap="round"/>
+    <g fill="#2f9e4f">
+      <path d="M62 148 Q20 118 -6 132 Q28 150 60 156 Z"/>
+      <path d="M62 148 Q44 104 14 96 Q40 132 58 154 Z"/>
+      <path d="M62 148 Q78 102 108 94 Q84 132 66 154 Z"/>
+      <path d="M62 148 Q104 122 132 134 Q96 152 64 156 Z"/>
+      <path d="M62 146 Q62 104 84 84 Q72 126 66 150 Z" fill="#37b35a"/>
+    </g>
+    <circle cx="54" cy="156" r="7" fill="#6b4a2f"/><circle cx="70" cy="158" r="6" fill="#7a5533"/>
+  </g>
+  <g>
+    <path d="M596 280 Q606 214 588 166" fill="none" stroke="#8a6238" stroke-width="10" stroke-linecap="round"/>
+    <g fill="#2f9e4f">
+      <path d="M588 166 Q548 138 520 150 Q554 168 586 174 Z"/>
+      <path d="M588 166 Q572 124 544 116 Q568 150 584 172 Z"/>
+      <path d="M588 166 Q604 122 634 114 Q610 150 592 172 Z"/>
+      <path d="M588 164 Q588 124 610 106 Q598 146 592 168 Z" fill="#37b35a"/>
+    </g>
+    <circle cx="580" cy="174" r="6.5" fill="#6b4a2f"/><circle cx="596" cy="176" r="5.5" fill="#7a5533"/>
+  </g>
+
+  <!-- Guarda-sol -->
+  <g>
+    <rect x="540" y="252" width="4" height="58" fill="#e8edf5" transform="rotate(8 542 280)"/>
+    <path d="M492 256 A52 52 0 0 1 596 256 L570 256 A26 26 0 0 0 518 256 Z" fill="#d63a2f"/>
+    <path d="M518 256 A26 26 0 0 1 570 256 L544 256 Z" fill="#ffffff"/>
+  </g>
+
+  <!-- Rede -->
+  <rect x="148" y="196" width="344" height="58" fill="url(#malha)"/>
+  <rect x="144" y="190" width="352" height="9" rx="3" fill="#ffffff"/>
+  <rect x="144" y="250" width="352" height="5" fill="#1d6fd1"/>
+  <rect x="140" y="182" width="11" height="92" rx="5" fill="#1d6fd1"/>
+  <rect x="489" y="182" width="11" height="92" rx="5" fill="#1d6fd1"/>
+  <circle cx="145" cy="180" r="7" fill="#ffd94d"/>
+  <circle cx="494" cy="180" r="7" fill="#ffd94d"/>
+  <!-- Antenas -->
+  <g>
+    <rect x="194" y="150" width="4" height="42" fill="#d63a2f"/>
+    <rect x="194" y="160" width="4" height="10" fill="#ffffff"/>
+    <rect x="194" y="180" width="4" height="10" fill="#ffffff"/>
+    <rect x="442" y="150" width="4" height="42" fill="#d63a2f"/>
+    <rect x="442" y="160" width="4" height="10" fill="#ffffff"/>
+    <rect x="442" y="180" width="4" height="10" fill="#ffffff"/>
+  </g>
+
+  <!-- IA do outro lado (camisa vermelha, braços p/ cima) -->
+  <g>
+    <ellipse cx="252" cy="222" rx="26" ry="5" fill="#dcba76"/>
+    <path d="M242 196 l-6 24 M262 196 l7 24" stroke="#c98d64" stroke-width="10" stroke-linecap="round"/>
+    <rect x="236" y="176" width="32" height="24" rx="5" fill="#27354a"/>
+    <path d="M234 140 h36 l4 40 h-44 z" fill="#d63a2f"/>
+    <rect x="232" y="162" width="40" height="7" fill="#ffffff"/>
+    <path d="M238 146 L214 112 M266 146 L288 110" stroke="#c98d64" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="252" cy="126" r="15" fill="#c98d64"/>
+    <path d="M236 122 a16 16 0 0 1 32 0 z" fill="#ffffff"/>
+    <rect x="232" y="120" width="40" height="5" rx="2" fill="#ffffff"/>
+    <rect x="240" y="128" width="24" height="6" rx="3" fill="#1a1a2a"/>
+  </g>
+
+  <!-- Jogador cortando (camisa azul, no ar, de costas 3/4) -->
+  <g>
+    <ellipse cx="392" cy="336" rx="42" ry="7" fill="#dcba76"/>
+    <path d="M378 282 l-16 44 M406 282 l20 40" stroke="#a9744f" stroke-width="15" stroke-linecap="round"/>
+    <rect x="366" y="252" width="52" height="36" rx="7" fill="#f2f4f6"/>
+    <path d="M362 196 h60 l6 60 h-72 z" fill="#1d6fd1"/>
+    <rect x="358" y="232" width="68" height="10" fill="#ffffff"/>
+    <rect x="380" y="204" width="24" height="24" rx="4" fill="#ffd94d"/>
+    <path d="M368 204 L330 158" stroke="#a9744f" stroke-width="14" stroke-linecap="round"/>
+    <path d="M418 202 L404 122" stroke="#a9744f" stroke-width="14" stroke-linecap="round"/>
+    <circle cx="404" cy="118" r="10" fill="#a9744f"/>
+    <circle cx="392" cy="176" r="21" fill="#a9744f"/>
+    <path d="M370 170 a22 22 0 0 1 44 0 z" fill="#ffd94d"/>
+    <rect x="366" y="168" width="52" height="6" rx="3" fill="#ffd94d"/>
+  </g>
+
+  <!-- Bola de vôlei -->
+  <g clip-path="url(#bolaClip)">
+    <circle cx="392" cy="86" r="27" fill="#ffffff"/>
+    <ellipse cx="372" cy="86" rx="17" ry="32" fill="#1d6fd1" transform="rotate(24 372 86)"/>
+    <ellipse cx="400" cy="86" rx="15" ry="32" fill="#ffd94d" transform="rotate(24 400 86)"/>
+    <ellipse cx="424" cy="86" rx="14" ry="32" fill="#1d6fd1" transform="rotate(24 424 86)"/>
+  </g>
+  <circle cx="392" cy="86" r="27" fill="none" stroke="rgba(30,50,80,.35)" stroke-width="2.5"/>
+  <!-- Rastro da cortada -->
+  <g stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.75">
+    <path d="M430 62 l26 -14"/>
+    <path d="M438 84 l30 -8"/>
+    <path d="M424 44 l20 -18"/>
+  </g>
+</svg>

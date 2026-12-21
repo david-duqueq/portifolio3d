@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#16382a"/>
+      <stop offset="1" stop-color="#07120d"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.38" r="0.55">
+      <stop offset="0" stop-color="#2fae5f" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#2fae5f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="feltro" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1e8a4c"/>
+      <stop offset="1" stop-color="#126636"/>
+    </linearGradient>
+    <radialGradient id="bola" cx="0.35" cy="0.3" r="0.85">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#fundo)"/>
+  <rect width="640" height="360" fill="url(#brilho)"/>
+
+  <!-- Mesa em perspectiva -->
+  <polygon points="52,318 588,318 520,96 120,96" fill="#5a3418"/>
+  <polygon points="72,300 568,300 508,112 132,112" fill="url(#feltro)"/>
+  <polygon points="72,300 568,300 508,112 132,112" fill="none" stroke="#0d4d27" stroke-width="10"/>
+  <line x1="112" y1="252" x2="528" y2="252" stroke="#ffffff" stroke-width="3" opacity="0.5"/>
+  <path d="M248 252 A72 26 0 0 0 392 252" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.5"/>
+
+  <!-- Caçapas -->
+  <g fill="#030504" stroke="#c9a227" stroke-width="4">
+    <circle cx="86" cy="292" r="17"/>
+    <circle cx="554" cy="292" r="17"/>
+    <circle cx="102" cy="206" r="14"/>
+    <circle cx="538" cy="206" r="14"/>
+    <circle cx="140" cy="120" r="14"/>
+    <circle cx="500" cy="120" r="14"/>
+  </g>
+
+  <!-- Linha de mira -->
+  <path d="M320 272 L322 196" fill="none" stroke="#ffffff" stroke-width="4"
+        stroke-linecap="round" stroke-dasharray="1 13" opacity="0.9"/>
+  <circle cx="322" cy="188" r="15" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.85"/>
+  <path d="M322 172 L286 132" fill="none" stroke="#ffd94d" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Triângulo de bolas coloridas -->
+  <g stroke="rgba(0,0,0,0.35)" stroke-width="2">
+    <circle cx="322" cy="158" r="15" fill="#d7263d"/>
+    <circle cx="306" cy="140" r="15" fill="#17181c"/>
+    <circle cx="338" cy="140" r="15" fill="#f5c518"/>
+    <circle cx="290" cy="122" r="15" fill="#f4600c"/>
+    <circle cx="322" cy="122" r="15" fill="#1d6fd1"/>
+    <circle cx="354" cy="122" r="15" fill="#7b2d8b"/>
+  </g>
+  <g fill="url(#bola)">
+    <circle cx="322" cy="158" r="15"/><circle cx="306" cy="140" r="15"/>
+    <circle cx="338" cy="140" r="15"/><circle cx="290" cy="122" r="15"/>
+    <circle cx="322" cy="122" r="15"/><circle cx="354" cy="122" r="15"/>
+  </g>
+
+  <!-- Bola branca e taco -->
+  <circle cx="320" cy="272" r="16" fill="#f7f5ee" stroke="rgba(0,0,0,0.35)" stroke-width="2"/>
+  <circle cx="320" cy="272" r="16" fill="url(#bola)"/>
+  <path d="M332 300 L470 352" stroke="#c99a5b" stroke-width="9" stroke-linecap="round"/>
+  <path d="M332 300 L352 308" stroke="#2b5ea7" stroke-width="9" stroke-linecap="round"/>
+
+  <!-- Título -->
+  <text x="320" y="66" text-anchor="middle"
+        font-family="Inter, Arial, Helvetica, sans-serif"
+        font-size="46" font-weight="900" letter-spacing="2"
+        fill="#ffffff" stroke="#07120d" stroke-width="7" paint-order="stroke">SINUCA 3D</text>
+</svg>

@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="arena" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b0f22"/>
+      <stop offset="0.55" stop-color="#182048"/>
+      <stop offset="1" stop-color="#232a4a"/>
+    </linearGradient>
+    <linearGradient id="lona" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef1f7"/>
+      <stop offset="1" stop-color="#c9d2e4"/>
+    </linearGradient>
+    <radialGradient id="foco" cx="0.5" cy="0.42" r="0.55">
+      <stop offset="0" stop-color="#fff2cc" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#fff2cc" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#arena)"/>
+  <!-- Torcida -->
+  <g opacity="0.8">
+    <circle cx="40" cy="52" r="4" fill="#e8a06a"/><circle cx="86" cy="38" r="4" fill="#5b8def"/>
+    <circle cx="132" cy="58" r="4" fill="#e63b2f"/><circle cx="178" cy="34" r="4" fill="#ffd94d"/>
+    <circle cx="462" cy="40" r="4" fill="#5df08d"/><circle cx="508" cy="60" r="4" fill="#e8a06a"/>
+    <circle cx="554" cy="36" r="4" fill="#5b8def"/><circle cx="600" cy="56" r="4" fill="#ffd94d"/>
+    <circle cx="62" cy="86" r="4" fill="#f2f4f6"/><circle cx="112" cy="96" r="4" fill="#5df08d"/>
+    <circle cx="528" cy="94" r="4" fill="#e63b2f"/><circle cx="582" cy="88" r="4" fill="#f2f4f6"/>
+    <circle cx="220" cy="30" r="3.5" fill="#5b8def"/><circle cx="420" cy="28" r="3.5" fill="#e8a06a"/>
+  </g>
+  <!-- Telão -->
+  <rect x="238" y="18" width="164" height="46" rx="7" fill="#16265c" stroke="#ffd94d" stroke-width="3"/>
+  <text x="320" y="50" text-anchor="middle" font-family="Inter, sans-serif" font-size="25" font-weight="900" fill="#ffffff">BOXE 3D</text>
+  <!-- Cones de luz -->
+  <polygon points="150,0 205,0 300,250 60,250" fill="#fff2cc" opacity="0.09"/>
+  <polygon points="435,0 490,0 580,250 340,250" fill="#fff2cc" opacity="0.09"/>
+  <rect width="640" height="360" fill="url(#foco)"/>
+
+  <!-- Ringue em perspectiva -->
+  <polygon points="120,208 520,208 612,360 28,360" fill="url(#lona)"/>
+  <polygon points="120,208 520,208 612,360 28,360" fill="none" stroke="#8fa3c8" stroke-width="4"/>
+  <ellipse cx="320" cy="300" rx="118" ry="34" fill="none" stroke="#1d6fd1" stroke-width="7"/>
+  <circle cx="320" cy="300" r="13" fill="#e63b2f"/>
+  <polygon points="28,360 612,360 612,344 28,344" fill="#1d6fd1" opacity="0.55"/>
+
+  <!-- Cordas do fundo -->
+  <g stroke-linecap="round">
+    <path d="M92 150 H548" stroke="#e63b2f" stroke-width="5"/>
+    <path d="M92 178 H548" stroke="#f2f4f6" stroke-width="5"/>
+    <path d="M92 206 H548" stroke="#1d6fd1" stroke-width="5"/>
+    <path d="M92 150 L40 262" stroke="#e63b2f" stroke-width="5"/>
+    <path d="M92 178 L40 292" stroke="#f2f4f6" stroke-width="5"/>
+    <path d="M548 150 L600 262" stroke="#e63b2f" stroke-width="5"/>
+    <path d="M548 178 L600 292" stroke="#f2f4f6" stroke-width="5"/>
+  </g>
+  <!-- Postes e almofadas -->
+  <rect x="82" y="132" width="20" height="92" rx="8" fill="#e63b2f"/>
+  <rect x="538" y="132" width="20" height="92" rx="8" fill="#1d6fd1"/>
+  <rect x="26" y="238" width="26" height="86" rx="9" fill="#e8edf5"/>
+  <rect x="588" y="238" width="26" height="86" rx="9" fill="#e8edf5"/>
+
+  <!-- Oponente (vermelho, tomando o direto) -->
+  <g>
+    <ellipse cx="428" cy="322" rx="52" ry="9" fill="#aebbd2"/>
+    <path d="M414 258 l-20 56 M444 258 l24 54" stroke="#c98d64" stroke-width="17" stroke-linecap="round"/>
+    <path d="M388 318 h30 M460 316 h30" stroke="#e63b2f" stroke-width="11" stroke-linecap="round"/>
+    <rect x="398" y="228" width="62" height="40" rx="8" fill="#e63b2f"/>
+    <rect x="398" y="228" width="62" height="11" fill="#f2f4f6"/>
+    <path d="M404 168 h54 l8 64 h-70 z" fill="#c98d64"/>
+    <path d="M410 182 L372 214" stroke="#c98d64" stroke-width="16" stroke-linecap="round"/>
+    <path d="M452 180 L486 146" stroke="#c98d64" stroke-width="16" stroke-linecap="round"/>
+    <circle cx="366" cy="220" r="19" fill="#e63b2f"/>
+    <circle cx="492" cy="140" r="19" fill="#e63b2f"/>
+    <circle cx="440" cy="140" r="26" fill="#c98d64" transform="rotate(14 440 140)"/>
+    <path d="M414 132 a27 27 0 0 1 50 -8 l3 12 a30 30 0 0 0 -52 4 z" fill="#1a1a22"/>
+    <path d="M428 142 l10 6 M452 140 l-9 7" stroke="#1a1a22" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="444" cy="158" rx="7" ry="5" fill="#8a4a3a"/>
+  </g>
+  <!-- Estrelas do impacto -->
+  <g fill="#ffd94d">
+    <path d="M398 104 l5 13 13 1 -10 9 3 13 -11 -7 -11 7 3 -13 -10 -9 13 -1 z"/>
+    <path d="M478 96 l4 10 10 1 -8 7 2 10 -8 -6 -8 6 2 -10 -8 -7 10 -1 z"/>
+    <circle cx="388" cy="140" r="5"/><circle cx="492" cy="176" r="5"/>
+  </g>
+
+  <!-- Jogador (azul, de costas 3/4, soltando o direto) -->
+  <g>
+    <ellipse cx="218" cy="338" rx="58" ry="10" fill="#aebbd2"/>
+    <path d="M202 272 l-24 60 M236 272 l26 58" stroke="#a9744f" stroke-width="19" stroke-linecap="round"/>
+    <path d="M170 336 h34 M254 334 h34" stroke="#1d6fd1" stroke-width="12" stroke-linecap="round"/>
+    <rect x="184" y="238" width="70" height="44" rx="9" fill="#1d6fd1"/>
+    <rect x="184" y="238" width="70" height="12" fill="#f2f4f6"/>
+    <path d="M190 172 h60 l9 70 h-78 z" fill="#a9744f"/>
+    <path d="M196 188 L158 224" stroke="#a9744f" stroke-width="18" stroke-linecap="round"/>
+    <circle cx="150" cy="232" r="21" fill="#1d6fd1"/>
+    <path d="M246 184 L352 150" stroke="#a9744f" stroke-width="18" stroke-linecap="round"/>
+    <circle cx="368" cy="146" r="23" fill="#1d6fd1"/>
+    <circle cx="220" cy="142" r="28" fill="#a9744f"/>
+    <path d="M192 138 a28 28 0 0 1 56 0 l0 10 a28 20 0 0 0 -56 0 z" fill="#1a1a22"/>
+  </g>
+  <!-- Rastro do direto -->
+  <g stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.8">
+    <path d="M286 138 l44 -12"/>
+    <path d="M292 162 l46 -8"/>
+    <path d="M278 116 l38 -16"/>
+  </g>
+
+  <!-- Cordas da frente -->
+  <g stroke-linecap="round" opacity="0.95">
+    <path d="M40 262 H600" stroke="#e63b2f" stroke-width="6"/>
+    <path d="M40 306 H600" stroke="#1d6fd1" stroke-width="6"/>
+  </g>
+</svg>

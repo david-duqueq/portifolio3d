@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a3d22"/>
+      <stop offset="0.55" stop-color="#3a2817"/>
+      <stop offset="1" stop-color="#241a12"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.42" r="0.6">
+      <stop offset="0" stop-color="#ffd94d" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#ffd94d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ouro" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7d54d"/>
+      <stop offset="1" stop-color="#edc22e"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#fundo)"/>
+  <rect width="640" height="360" fill="url(#brilho)"/>
+
+  <!-- Cubinhos flutuantes -->
+  <g>
+    <rect x="44" y="52" width="26" height="26" rx="5" fill="#f2b179" transform="rotate(-14 57 65)"/>
+    <rect x="572" y="66" width="30" height="30" rx="6" fill="#f65e3b" transform="rotate(16 587 81)"/>
+    <rect x="58" y="282" width="22" height="22" rx="5" fill="#edcf72" transform="rotate(12 69 293)"/>
+    <rect x="566" y="272" width="24" height="24" rx="5" fill="#eee4da" transform="rotate(-18 578 284)"/>
+    <path d="M118 44 l4 11 11 4 -11 4 -4 11 -4 -11 -11 -4 11 -4 Z" fill="#ffd94d"/>
+    <path d="M524 150 l3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3 Z" fill="#ffd94d"/>
+    <path d="M96 190 l3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3 Z" fill="#ffb066"/>
+  </g>
+
+  <!-- Tabuleiro -->
+  <rect x="172" y="30" width="308" height="308" rx="20" fill="#8f7a66"/>
+  <rect x="180" y="38" width="292" height="292" rx="16" fill="#bbada0"/>
+
+  <!-- Grade 4x4: serpente de valores até o 2048 -->
+  <g font-family="Inter, Arial, sans-serif" font-weight="900" text-anchor="middle">
+    <!-- linha 1 -->
+    <rect x="192" y="50" width="62" height="62" rx="9" fill="url(#ouro)"/>
+    <text x="223" y="90" font-size="24" fill="#ffffff">2048</text>
+    <rect x="262" y="50" width="62" height="62" rx="9" fill="#edc53f"/>
+    <text x="293" y="90" font-size="24" fill="#ffffff">1024</text>
+    <rect x="332" y="50" width="62" height="62" rx="9" fill="#edc850"/>
+    <text x="363" y="90" font-size="26" fill="#ffffff">512</text>
+    <rect x="402" y="50" width="62" height="62" rx="9" fill="#edcc61"/>
+    <text x="433" y="90" font-size="26" fill="#ffffff">256</text>
+    <!-- linha 2 -->
+    <rect x="192" y="120" width="62" height="62" rx="9" fill="#f59563"/>
+    <text x="223" y="160" font-size="26" fill="#ffffff">16</text>
+    <rect x="262" y="120" width="62" height="62" rx="9" fill="#f67c5f"/>
+    <text x="293" y="160" font-size="26" fill="#ffffff">32</text>
+    <rect x="332" y="120" width="62" height="62" rx="9" fill="#f65e3b"/>
+    <text x="363" y="160" font-size="26" fill="#ffffff">64</text>
+    <rect x="402" y="120" width="62" height="62" rx="9" fill="#edcf72"/>
+    <text x="433" y="160" font-size="26" fill="#ffffff">128</text>
+    <!-- linha 3 -->
+    <rect x="192" y="190" width="62" height="62" rx="9" fill="#f2b179"/>
+    <text x="223" y="230" font-size="28" fill="#ffffff">8</text>
+    <rect x="262" y="190" width="62" height="62" rx="9" fill="#ede0c8"/>
+    <text x="293" y="230" font-size="28" fill="#776e65">4</text>
+    <rect x="332" y="190" width="62" height="62" rx="9" fill="#eee4da"/>
+    <text x="363" y="230" font-size="28" fill="#776e65">2</text>
+    <rect x="402" y="190" width="62" height="62" rx="9" fill="#cdc1b4"/>
+    <!-- linha 4 -->
+    <rect x="192" y="260" width="62" height="62" rx="9" fill="#cdc1b4"/>
+    <rect x="262" y="260" width="62" height="62" rx="9" fill="#eee4da"/>
+    <text x="293" y="300" font-size="28" fill="#776e65">2</text>
+    <rect x="332" y="260" width="62" height="62" rx="9" fill="#cdc1b4"/>
+    <rect x="402" y="260" width="62" height="62" rx="9" fill="#ede0c8"/>
+    <text x="433" y="300" font-size="28" fill="#776e65">4</text>
+  </g>
+
+  <!-- Brilhos sobre o 2048 -->
+  <g fill="#ffd94d">
+    <path d="M186 40 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3 Z"/>
+    <path d="M252 104 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3 Z"/>
+    <circle cx="262" cy="44" r="4"/>
+  </g>
+</svg>

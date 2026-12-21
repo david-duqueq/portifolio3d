@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Boxe 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; }
+  body { font-family:'Inter', system-ui, sans-serif; background:#10131f; color:#fff; }
+  #cena { position:fixed; inset:0; }
+  #cena canvas { display:block; touch-action:none; }
+  #flash-dano { position:fixed; inset:0; z-index:8; pointer-events:none; opacity:0;
+    background:radial-gradient(ellipse at center, transparent 42%, rgba(230,30,30,.55) 100%); }
+
+  /* ---------- HUD ---------- */
+  #hud { position:fixed; top:0; left:0; right:0; z-index:10; display:none;
+    align-items:flex-start; justify-content:center; gap:8px; padding:10px 12px; pointer-events:none; }
+  body.jogando #hud { display:flex; }
+  .lutador-hud { flex:1; min-width:0; max-width:340px; background:rgba(8,10,24,.78);
+    border:1px solid rgba(255,255,255,.22); border-radius:14px; padding:7px 12px 9px; }
+  .lutador-hud .nome { font-size:11px; font-weight:900; letter-spacing:.12em; text-transform:uppercase;
+    display:flex; justify-content:space-between; }
+  .lutador-hud .nome .golpes { color:#ffd94d; letter-spacing:0; white-space:nowrap; }
+  .lutador-hud .nome span:first-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #hud-nome-jogador { color:#7db9ff; } #hud-nome-ia { color:#ff9a8a; }
+  .barra-fundo { height:14px; background:rgba(255,255,255,.16); border-radius:99px; margin-top:4px; overflow:hidden;
+    border:1px solid rgba(0,0,0,.4); }
+  .barra-fundo.fina { height:7px; margin-top:3px; }
+  .barra { height:100%; width:100%; border-radius:99px; transition:width .18s; }
+  #barra-vida-jogador { background:linear-gradient(90deg,#2fbf5a,#5df08d); }
+  #barra-vida-ia { background:linear-gradient(90deg,#e63b2f,#ff7a5c); }
+  .barra.stamina { background:linear-gradient(90deg,#f5a623,#ffd94d); }
+  #hud-centro { background:rgba(8,10,24,.82); border:1px solid rgba(255,217,77,.5);
+    border-radius:14px; padding:6px 14px; text-align:center; min-width:104px; }
+  #hud-round { font-size:10px; font-weight:900; letter-spacing:.14em; text-transform:uppercase; color:#ffd94d; white-space:nowrap; }
+  #hud-tempo { font-size:27px; font-weight:900; line-height:1.1; }
+  #hud-tempo.acabando { color:#ff5252; }
+  #hud-score { font-size:13px; font-weight:900; color:#ffd94d; white-space:nowrap; }
+
+  /* ---------- Mensagens ---------- */
+  #prompt { position:fixed; left:50%; top:24%; transform:translate(-50%,-50%) scale(.9);
+    z-index:14; pointer-events:none; text-align:center; opacity:0;
+    font-size:clamp(28px,7vw,54px); max-width:96vw; font-weight:900;
+    text-shadow:0 3px 16px rgba(0,0,0,.75); white-space:nowrap;
+    transition:opacity .16s, transform .16s; }
+  #prompt.mostrar { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #prompt.bom { color:#5df08d; } #prompt.ruim { color:#ff9a8a; } #prompt.ouro { color:#ffd94d; }
+  #prompt small { display:block; font-size:clamp(13px,3vw,19px); font-weight:700; color:#eef2ff; margin-top:2px; }
+  #dica { position:fixed; left:50%; bottom:118px; transform:translateX(-50%);
+    z-index:12; pointer-events:none; text-align:center; display:none;
+    font-size:clamp(11px,3vw,15px); font-weight:800; max-width:92vw; width:max-content;
+    background:rgba(8,10,24,.66); padding:6px 14px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.28); }
+  body.jogando #dica { display:block; }
+
+  /* ---------- Botões de luta ---------- */
+  #controles { position:fixed; left:0; right:0; bottom:0; z-index:15; display:none;
+    justify-content:space-between; align-items:flex-end; padding:0 12px 14px 122px; pointer-events:none; }
+  body.jogando #controles { display:flex; }
+  .grupo-botoes { display:flex; gap:10px; align-items:flex-end; pointer-events:none; }
+  .btn-luta { pointer-events:auto; border:2px solid rgba(255,255,255,.4); cursor:pointer;
+    font-family:inherit; color:#fff; font-weight:900; border-radius:50%;
+    width:74px; height:74px; font-size:13px; line-height:1.1; touch-action:none; user-select:none;
+    -webkit-user-select:none; box-shadow:0 6px 18px rgba(0,0,0,.5); text-shadow:0 2px 5px rgba(0,0,0,.6); }
+  .btn-luta:active, .btn-luta.pressionado { transform:scale(.92); filter:brightness(1.25); }
+  .btn-luta .icone { display:block; font-size:24px; }
+  #btn-esquiva-esq, #btn-esquiva-dir { background:rgba(29,111,209,.82); }
+  #btn-jab { background:rgba(47,191,90,.85); width:80px; height:80px; }
+  #btn-direto { background:rgba(230,59,47,.88); width:88px; height:88px; font-size:14px; }
+  #btn-bloqueio { background:rgba(245,166,35,.88); }
+
+  /* ---------- Telas (início / fim) ---------- */
+  .tela { position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+    padding:14px; background:radial-gradient(ellipse at center, rgba(6,8,20,.08), rgba(6,8,20,.55)); }
+  .tela.oculta { display:none; }
+  .painel { width:min(470px, 100%); max-height:calc(100vh - 28px); overflow-y:auto;
+    background:rgba(10,13,32,.94); border:1px solid rgba(255,217,77,.35);
+    border-radius:22px; padding:26px 26px 22px; text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,.55); backdrop-filter:blur(8px); }
+  .painel h1 { font-size:clamp(30px,7vw,40px); font-weight:900; white-space:nowrap; }
+  .painel h2 { font-size:clamp(25px,6vw,33px); font-weight:900; }
+  .como-jogar { color:#dbe4ff; font-size:15px; line-height:1.55; margin:10px 0 14px; }
+  .regras { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:0 0 18px; }
+  .regras span { background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.18);
+    border-radius:999px; padding:4px 11px; font-size:13px; font-weight:700; }
+  .regras b { color:#ffd94d; }
+  .botao { display:block; width:100%; border:none; cursor:pointer; font-family:inherit;
+    font-size:19px; font-weight:900; padding:15px 20px; border-radius:15px;
+    background:linear-gradient(180deg,#e63b2f,#b71f14); color:#fff;
+    box-shadow:0 8px 22px rgba(230,59,47,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .08s, filter .15s; }
+  .botao:hover { filter:brightness(1.12); } .botao:active { transform:scale(.97); }
+  .botao.secundario { background:rgba(255,255,255,.1); box-shadow:none;
+    border:1px solid rgba(255,255,255,.25); font-size:16px; padding:12px 20px; margin-top:10px; }
+  .botao:disabled { opacity:.45; cursor:default; filter:none; transform:none; }
+  .ranking { margin-top:20px; text-align:left; }
+  .ranking h3 { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase;
+    color:#ffd94d; text-align:center; margin-bottom:8px; }
+  .ranking ol { list-style:none; }
+  .ranking li { display:flex; align-items:center; gap:10px; padding:6px 12px; border-radius:10px;
+    font-size:15px; font-weight:600; }
+  .ranking li:nth-child(odd) { background:rgba(255,255,255,.06); }
+  .ranking .pos { width:26px; text-align:center; font-weight:900; color:#aebfff; }
+  .ranking li:nth-child(1) .pos { color:#ffd94d; }
+  .ranking li:nth-child(2) .pos { color:#e8edf5; }
+  .ranking li:nth-child(3) .pos { color:#f0a35e; }
+  .ranking .nome { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.04em; }
+  .ranking .pontos { font-weight:900; color:#ffd94d; }
+  .ranking .vazio { text-align:center; color:#aebfff; font-size:14px; padding:8px 0; }
+  .estatisticas { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin:18px 0 6px; }
+  .estatisticas .caixa { background:rgba(255,255,255,.07); border-radius:14px; padding:12px 8px; }
+  .estatisticas .rotulo { font-size:10px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; color:#aebfff; }
+  .estatisticas .valor { font-size:24px; font-weight:900; margin-top:2px; }
+  #placar-final { font-size:clamp(17px,4.6vw,23px); font-weight:800; margin-top:8px; color:#dbe4ff; }
+  #score-final { font-size:56px; font-weight:900; color:#ffd94d; line-height:1.05;
+    text-shadow:0 4px 24px rgba(255,180,0,.35); }
+  .rotulo-score { font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:#aebfff; margin-top:14px; }
+  #campo-nome { width:100%; margin:16px 0 10px; padding:14px; border-radius:14px; text-align:center;
+    border:2px solid rgba(255,255,255,.25); background:rgba(0,0,0,.35); color:#fff;
+    font-family:inherit; font-size:19px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; outline:none; }
+  #campo-nome:focus { border-color:#ffd94d; }
+  #msg-salvar { min-height:20px; font-size:14px; color:#5df08d; font-weight:700; margin-top:8px; }
+  #btn-som { position:fixed; right:12px; top:104px; z-index:40; width:46px; height:46px;
+    border-radius:50%; border:1px solid rgba(255,255,255,.35); cursor:pointer;
+    background:rgba(8,10,24,.72); font-size:21px; line-height:1; backdrop-filter:blur(6px); }
+  @media (max-width:560px) {
+    #hud { gap:5px; padding:8px 6px; }
+    .lutador-hud { padding:5px 8px 7px; border-radius:11px; }
+    .lutador-hud .nome { font-size:9px; }
+    .barra-fundo { height:11px; }
+    #hud-centro { min-width:76px; padding:4px 8px; border-radius:11px; }
+    #hud-tempo { font-size:20px; } #hud-round { font-size:8.5px; } #hud-score { font-size:11px; }
+    #btn-som { top:88px; width:42px; height:42px; }
+    .btn-luta { width:62px; height:62px; font-size:11px; }
+    #btn-jab { width:68px; height:68px; } #btn-direto { width:76px; height:76px; font-size:12px; }
+    .grupo-botoes { gap:7px; }
+    #controles { padding:0 8px 52px; }
+    #dica { bottom:150px; }
+    .painel { padding:20px 18px 16px; }
+    #prompt { top:21%; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cena"></div>
+<div id="flash-dano"></div>
+<div id="prompt"></div>
+<div id="dica">🥊 Jab rápido · Direto forte · Esquive e contra-ataque!</div>
+
+<!-- HUD: vida/stamina dos dois, round, tempo e pontos do ranking -->
+<div id="hud">
+  <div class="lutador-hud">
+    <div class="nome"><span id="hud-nome-jogador">Você</span><span class="golpes" id="hud-golpes-jogador">0 golpes</span></div>
+    <div class="barra-fundo"><div class="barra" id="barra-vida-jogador"></div></div>
+    <div class="barra-fundo fina"><div class="barra stamina" id="barra-stamina-jogador"></div></div>
+  </div>
+  <div id="hud-centro">
+    <div id="hud-round">Luta 1 · Round 1/3</div>
+    <div id="hud-tempo">40</div>
+    <div id="hud-score">⭐ 0</div>
+  </div>
+  <div class="lutador-hud">
+    <div class="nome"><span id="hud-nome-ia">Oponente</span><span class="golpes" id="hud-golpes-ia">0 golpes</span></div>
+    <div class="barra-fundo"><div class="barra" id="barra-vida-ia"></div></div>
+    <div class="barra-fundo fina"><div class="barra stamina" id="barra-stamina-ia"></div></div>
+  </div>
+</div>
+
+<button id="btn-som" title="Ligar/desligar som">🔊</button>
+
+<!-- Botões de luta (toque e mouse) -->
+<div id="controles">
+  <div class="grupo-botoes">
+    <button class="btn-luta" id="btn-esquiva-esq" title="Esquivar para a esquerda (A ou ←)"><span class="icone">◀</span>ESQUIVA</button>
+    <button class="btn-luta" id="btn-esquiva-dir" title="Esquivar para a direita (D ou →)"><span class="icone">▶</span>ESQUIVA</button>
+  </div>
+  <div class="grupo-botoes">
+    <button class="btn-luta" id="btn-bloqueio" title="Segurar para bloquear (S, ↓ ou Espaço)"><span class="icone">🛡️</span>BLOQUEIO</button>
+    <button class="btn-luta" id="btn-jab" title="Jab rápido (J ou Z)"><span class="icone">👊</span>JAB</button>
+    <button class="btn-luta" id="btn-direto" title="Direto forte (K ou X)"><span class="icone">💥</span>DIRETO</button>
+  </div>
+</div>
+
+<!-- Tela inicial -->
+<div class="tela" id="tela-inicio">
+  <div class="painel">
+    <h1>🥊 Boxe 3D</h1>
+    <p class="como-jogar">Suba no ringue contra <b>5 oponentes</b>, cada um mais forte!
+      <b>Jab</b> rápido e <b>direto</b> forte gastam stamina. Quando o rival
+      <b>preparar o golpe</b>, <b>esquive</b> para o lado e <b>contra-ataque</b> valendo o dobro,
+      ou segure o <b>bloqueio</b>. Vença por <b>KO</b> ou nos pontos dos juízes!</p>
+    <div class="regras">
+      <span>🥊 <b>3 rounds</b> de 40s</span><span>🏆 <b>5 lutas</b> até o cinturão</span>
+      <span>KO = <b>+500</b></span><span>Contra-ataque = <b>×2</b></span>
+    </div>
+    <button class="botao" id="btn-jogar">▶ Lutar</button>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-inicio"><li class="vazio">Carregando…</li></ol>
+    </div>
+  </div>
+</div>
+
+<!-- Tela de fim de jogo -->
+<div class="tela oculta" id="tela-fim">
+  <div class="painel">
+    <h2 id="titulo-fim">🥊 Fim da luta!</h2>
+    <div id="placar-final"></div>
+    <div class="rotulo-score">Sua pontuação</div>
+    <div id="score-final">0</div>
+    <div class="estatisticas">
+      <div class="caixa"><div class="rotulo">Lutas vencidas</div><div class="valor" id="fim-lutas">0</div></div>
+      <div class="caixa"><div class="rotulo">Golpes</div><div class="valor" id="fim-golpes">0</div></div>
+      <div class="caixa"><div class="rotulo">Contra-ataques</div><div class="valor" id="fim-contra">0</div></div>
+    </div>
+    <input id="campo-nome" type="text" maxlength="12" placeholder="SEU NOME" autocomplete="off">
+    <button class="botao" id="btn-salvar">💾 Salvar no ranking</button>
+    <div id="msg-salvar"></div>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-fim"><li class="vazio">Carregando…</li></ol>
+    </div>
+    <button class="botao" id="btn-denovo" style="margin-top:18px">🔁 Lutar de novo</button>
+    <button class="botao secundario" id="btn-sair-fim">⬅ Sair</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   Boxe 3D — jogo de navegador em arquivo único
+   5 lutas seguidas (IA sobe de nível), 3 rounds de 40s por
+   luta, vitória por KO ou decisão dos juízes (golpes).
+   Jab/direto/esquiva/bloqueio, vida e stamina dos dois.
+   Pontos: jab 10 · direto 20 · contra-ataque ×2 ·
+   esquiva perfeita 10 · bloqueio 5 · queda do rival 150 ·
+   round vencido 100 · KO 500 · decisão 300 · vida restante ×2.
+   ============================================================ */
+
+// ---------- Configuração ----------
+var ROUNDS_POR_LUTA = 3;
+var TEMPO_ROUND = 40;                   // segundos por round
+var TEMPO_DESCANSO = 5;                 // segundos entre rounds
+var TOTAL_LUTAS = 5;                    // oponentes até o cinturão
+var URL_RANKING = 'https://david-duque-default-rtdb.firebaseio.com/board-boxe.json';
+var CHAVE_LOCAL = 'boxe3d_board_local';
+var CHAVE_NOME = 'boxe3d_nome';
+var NOMES_IA = ['Tubarão', 'Falcão', 'Touro', 'Pantera', 'Campeão'];
+var CORES_IA = [0xe63b2f, 0x8e44ad, 0x16a085, 0xd35400, 0xf1c40f];
+var PELES_IA = [0xc98d64, 0x8a5a3b, 0xe0ac84, 0x6e4530, 0xa9744f];
+
+// ---------- Estado da partida ----------
+// estados: parado | anuncio | lutando | descanso | queda | fimluta | fim
+var estado = 'parado';
+var jogando = false;
+var nivel = 1;                          // luta atual (1..5)
+var round = 1;
+var tempoRound = TEMPO_ROUND;
+var tempoEstado = 0;
+var tempoTotal = 0;
+var score = 0;
+var lutasVencidas = 0;
+var golpesJogador = 0, golpesIA = 0;    // na luta (decisão)
+var golpesRoundJ = 0, golpesRoundIA = 0;
+var totalGolpes = 0, totalContra = 0, totalEsquivas = 0;
+var salvo = false;
+var promptAte = 0;
+var tremor = 0;                         // camera shake
+var flashDano = 0;
+
+function el(id) { return document.getElementById(id); }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function aleatorio(a, b) { return a + Math.random() * (b - a); }
+
+// Lutadores (estado lógico; o visual segue)
+function novoLutador(vidaMax) {
+  return {
+    vida: vidaMax, vidaMax: vidaMax, stamina: 100,
+    x: 0, z: 0, alvoX: 0, alvoZ: 0, inclinacao: 0,
+    acao: 'guarda', tempoAcao: 0, durAcao: 0, golpe: null,
+    bloqueando: false, esquivaDir: 0, tempoEsquiva: 0,
+    contraAte: 0, atordoadoAte: 0, caiu: false, quedas: 0,
+    recuo: 0, cabecaRecuo: 0
+  };
+}
+var jogador = novoLutador(100);
+var ia = novoLutador(100);
+var iaProximoAtaque = 1.2;              // relógio da IA
+var iaTelegrafo = null;                 // golpe que a IA está preparando
+var ultimoTipoJogador = null, tiposSeguidos = 0;
+
+function vidaMaxIA(nv) { return 80 + nv * 16; }        // 96 .. 160
+function danoIA(nv, golpe) { return (golpe === 'direto' ? 5.6 : 2.7) + nv * (golpe === 'direto' ? 1.0 : 0.55); }
+
+// ---------- Áudio (WebAudio, sem arquivos) ----------
+var audioCtx = null, somLigado = true;
+function iniciarAudio() {
+  if (!audioCtx) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function tom(freqIni, freqFim, dur, tipo, volume, atraso) {
+  if (!audioCtx || !somLigado) return;
+  var t = audioCtx.currentTime + (atraso || 0);
+  var osc = audioCtx.createOscillator(), ganho = audioCtx.createGain();
+  osc.type = tipo || 'sine';
+  osc.frequency.setValueAtTime(freqIni, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(freqFim, 1), t + dur);
+  ganho.gain.setValueAtTime(volume || 0.16, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(ganho); ganho.connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + dur + 0.02);
+}
+function ruidoSom(dur, freqIni, freqFim, volume, atraso) {
+  if (!audioCtx || !somLigado) return;
+  var t = audioCtx.currentTime + (atraso || 0);
+  var buffer = audioCtx.createBuffer(1, Math.max(1, audioCtx.sampleRate * dur), audioCtx.sampleRate);
+  var dados = buffer.getChannelData(0);
+  for (var i = 0; i < dados.length; i++) dados[i] = (Math.random() * 2 - 1) * (1 - i / dados.length);
+  var fonte = audioCtx.createBufferSource(); fonte.buffer = buffer;
+  var filtro = audioCtx.createBiquadFilter(); filtro.type = 'bandpass'; filtro.Q.value = 1.0;
+  filtro.frequency.setValueAtTime(freqIni, t);
+  filtro.frequency.exponentialRampToValueAtTime(freqFim, t + dur);
+  var ganho = audioCtx.createGain();
+  ganho.gain.setValueAtTime(volume, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  fonte.connect(filtro); filtro.connect(ganho); ganho.connect(audioCtx.destination);
+  fonte.start(t);
+}
+function somSoco(forte) { ruidoSom(0.12, forte ? 900 : 1200, 220, forte ? 0.42 : 0.3); tom(forte ? 130 : 160, 60, 0.13, 'triangle', 0.3); }
+function somErro() { ruidoSom(0.14, 1600, 500, 0.12); }
+function somBloqueio() { ruidoSom(0.1, 700, 300, 0.24); tom(190, 110, 0.1, 'sine', 0.2); }
+function somSino(vezes) {
+  for (var i = 0; i < (vezes || 1); i++) {
+    tom(1560, 1540, 0.5, 'sine', 0.16, i * 0.42);
+    tom(2340, 2320, 0.34, 'sine', 0.07, i * 0.42);
+  }
+}
+function somTorcida(dur, volume) { ruidoSom(dur || 1.2, 900, 1400, volume || 0.16); }
+function somContagem() { tom(880, 880, 0.16, 'square', 0.07); }
+function somFim(venceu) {
+  somSino(3); somTorcida(2.2, 0.2);
+  if (venceu) {
+    tom(523, 523, 0.18, 'triangle', 0.2, 0.4);
+    tom(659, 659, 0.18, 'triangle', 0.2, 0.56);
+    tom(784, 784, 0.2, 'triangle', 0.22, 0.72);
+    tom(1046, 1046, 0.5, 'triangle', 0.22, 0.9);
+  } else {
+    tom(440, 440, 0.2, 'triangle', 0.18, 0.4);
+    tom(349, 349, 0.2, 'triangle', 0.18, 0.6);
+    tom(262, 220, 0.55, 'triangle', 0.18, 0.8);
+  }
+}
+// ---------- Cena 3D ----------
+var cena = new THREE.Scene();
+cena.background = new THREE.Color(0x10131f);
+cena.fog = new THREE.Fog(0x10131f, 16, 42);
+var camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.1, 120);
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+el('cena').appendChild(renderer.domElement);
+
+cena.add(new THREE.HemisphereLight(0xdfe8ff, 0x2a2f45, 0.75));
+var luzPrincipal = new THREE.DirectionalLight(0xffffff, 1.05);
+luzPrincipal.position.set(4, 10, 5);
+luzPrincipal.castShadow = true;
+luzPrincipal.shadow.mapSize.set(1024, 1024);
+luzPrincipal.shadow.camera.left = -7; luzPrincipal.shadow.camera.right = 7;
+luzPrincipal.shadow.camera.top = 7; luzPrincipal.shadow.camera.bottom = -7;
+cena.add(luzPrincipal);
+var luzFoco = new THREE.SpotLight(0xfff2cc, 0.9, 30, 0.55, 0.45);
+luzFoco.position.set(0, 11, 0);
+cena.add(luzFoco); cena.add(luzFoco.target);
+
+function material(cor, rugosidade) {
+  return new THREE.MeshStandardMaterial({ color: cor, roughness: rugosidade == null ? 0.75 : rugosidade, metalness: 0.05 });
+}
+function caixa(w, h, d, cor, x, y, z, pai) {
+  var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material(cor));
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+  (pai || cena).add(m); return m;
+}
+function cilindro(r1, r2, h, cor, x, y, z, pai, seg) {
+  var m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg || 14), material(cor));
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+  (pai || cena).add(m); return m;
+}
+function esfera(r, cor, x, y, z, pai) {
+  var m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), material(cor, 0.6));
+  m.position.set(x, y, z); m.castShadow = true;
+  (pai || cena).add(m); return m;
+}
+
+// Ringue: plataforma, lona com círculo central, cordas e postes
+var RINGUE = 3.4;                       // meia largura da área de luta
+(function montarRingue() {
+  caixa(9.6, 0.9, 9.6, 0x232a4a, 0, -0.46, 0);                    // base
+  caixa(9.9, 0.16, 9.9, 0x1d6fd1, 0, -0.94, 0);                   // saia azul
+  var lona = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 8.6), material(0xd9dee8, 0.95));
+  lona.rotation.x = -Math.PI / 2; lona.position.y = 0.01; lona.receiveShadow = true;
+  cena.add(lona);
+  var circulo = new THREE.Mesh(new THREE.RingGeometry(1.55, 1.72, 48),
+    new THREE.MeshBasicMaterial({ color: 0x1d6fd1, side: THREE.DoubleSide }));
+  circulo.rotation.x = -Math.PI / 2; circulo.position.y = 0.02; cena.add(circulo);
+  var centro = new THREE.Mesh(new THREE.CircleGeometry(0.34, 32),
+    new THREE.MeshBasicMaterial({ color: 0xe63b2f }));
+  centro.rotation.x = -Math.PI / 2; centro.position.y = 0.02; cena.add(centro);
+  // linhas da área de luta
+  [[0, -RINGUE, 2 * RINGUE, 0.09], [0, RINGUE, 2 * RINGUE, 0.09],
+   [-RINGUE, 0, 0.09, 2 * RINGUE], [RINGUE, 0, 0.09, 2 * RINGUE]].forEach(function (l) {
+    var linha = new THREE.Mesh(new THREE.PlaneGeometry(l[2], l[3]),
+      new THREE.MeshBasicMaterial({ color: 0x8fa3c8 }));
+    linha.rotation.x = -Math.PI / 2; linha.position.set(l[0], 0.02, l[1]); cena.add(linha);
+  });
+  // postes nos cantos (vermelho, azul e neutros)
+  var cantos = [[-1, -1, 0xe63b2f], [1, 1, 0x1d6fd1], [1, -1, 0xe8edf5], [-1, 1, 0xe8edf5]];
+  cantos.forEach(function (c) {
+    cilindro(0.09, 0.09, 1.75, 0x39415e, c[0] * 3.85, 0.87, c[1] * 3.85);
+    caixa(0.34, 0.85, 0.34, c[2], c[0] * 3.8, 1.05, c[1] * 3.8);   // almofada do canto
+  });
+  // cordas (3 alturas, 4 lados)
+  var coresCorda = [0xe63b2f, 0xf2f4f6, 0x1d6fd1];
+  [0.62, 1.02, 1.42].forEach(function (y, i) {
+    var mat = material(coresCorda[i], 0.5);
+    [[0, -3.85, 0], [0, 3.85, 0], [-3.85, 0, 1], [3.85, 0, 1]].forEach(function (l) {
+      var corda = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 7.7, 8), mat);
+      corda.position.set(l[0], y, l[1]);
+      if (l[2] === 0) corda.rotation.z = Math.PI / 2; else corda.rotation.x = Math.PI / 2;
+      cena.add(corda);
+    });
+  });
+  // chão da arena + torcida (pontos coloridos em arquibancada escura)
+  var chao = new THREE.Mesh(new THREE.CircleGeometry(30, 40), material(0x161a2c, 1));
+  chao.rotation.x = -Math.PI / 2; chao.position.y = -1.05; chao.receiveShadow = true;
+  cena.add(chao);
+  var n = 1400, pos = new Float32Array(n * 3), cor = new Float32Array(n * 3);
+  var paleta = [[0.85, 0.6, 0.45], [0.3, 0.45, 0.9], [0.9, 0.3, 0.3], [0.95, 0.85, 0.4], [0.9, 0.9, 0.92], [0.35, 0.8, 0.5]];
+  for (var i = 0; i < n; i++) {
+    var ang = Math.random() * Math.PI * 2, raio = aleatorio(9.5, 19);
+    pos[i * 3] = Math.cos(ang) * raio;
+    pos[i * 3 + 1] = aleatorio(-0.4, 4.6) + (raio - 9.5) * 0.32;
+    pos[i * 3 + 2] = Math.sin(ang) * raio;
+    var c = paleta[Math.floor(Math.random() * paleta.length)];
+    var brilho = aleatorio(0.35, 0.95);
+    cor[i * 3] = c[0] * brilho; cor[i * 3 + 1] = c[1] * brilho; cor[i * 3 + 2] = c[2] * brilho;
+  }
+  var geoTorcida = new THREE.BufferGeometry();
+  geoTorcida.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geoTorcida.setAttribute('color', new THREE.BufferAttribute(cor, 3));
+  var torcida = new THREE.Points(geoTorcida,
+    new THREE.PointsMaterial({ size: 0.17, vertexColors: true }));
+  cena.add(torcida);
+  // cones de luz do teto
+  [[-2.6, -2.6], [2.6, -2.6], [-2.6, 2.6], [2.6, 2.6], [0, 0]].forEach(function (p) {
+    var cone = new THREE.Mesh(new THREE.ConeGeometry(2.1, 8.5, 20, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xfff2cc, transparent: true, opacity: 0.055,
+        side: THREE.DoubleSide, depthWrite: false }));
+    cone.position.set(p[0] * 0.55, 5.6, p[1] * 0.55);
+    cone.rotation.z = p[0] * 0.055; cone.rotation.x = -p[1] * 0.055;
+    cena.add(cone);
+    cilindro(0.16, 0.22, 0.3, 0x39415e, p[0], 9.9, p[1]);
+  });
+  // telão ao fundo
+  var telao = caixa(7.5, 2.2, 0.18, 0x0d1230, 0, 6.4, -13.5);
+  telao.castShadow = false;
+  var cv = document.createElement('canvas'); cv.width = 512; cv.height = 134;
+  var ctx2 = cv.getContext('2d');
+  ctx2.fillStyle = '#16265c'; ctx2.fillRect(0, 0, 512, 134);
+  ctx2.strokeStyle = '#ffd94d'; ctx2.lineWidth = 6; ctx2.strokeRect(8, 8, 496, 118);
+  ctx2.fillStyle = '#ffffff'; ctx2.font = '900 62px Inter, sans-serif';
+  ctx2.textAlign = 'center'; ctx2.textBaseline = 'middle';
+  ctx2.fillText('🥊 BOXE 3D', 256, 70);
+  var tela = new THREE.Mesh(new THREE.PlaneGeometry(7.1, 1.85),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) }));
+  tela.position.set(0, 6.4, -13.39); cena.add(tela);
+})();
+
+// ---------- Lutador 3D articulado ----------
+// Grupo voltado para -Z (frente). Braços com ombro/cotovelo p/ socar.
+function criarLutador(corLuva, corShorts, corPele, corCabelo) {
+  var g = new THREE.Group();
+  var corpo = new THREE.Group(); g.add(corpo);
+  // pernas e sapatos (base de boxe: um pé à frente)
+  function perna(lado, frente) {
+    var p = new THREE.Group(); p.position.set(lado * 0.17, 0.92, frente);
+    var coxa = cilindro(0.105, 0.085, 0.48, corPele, 0, -0.24, 0, p);
+    coxa.rotation.x = frente < 0 ? 0.22 : -0.3;
+    var canela = cilindro(0.075, 0.06, 0.46, corPele, 0, -0.66, frente < 0 ? -0.1 : 0.13, p);
+    canela.rotation.x = frente < 0 ? -0.12 : 0.18;
+    caixa(0.15, 0.09, 0.32, corLuva, 0, -0.88, (frente < 0 ? -0.16 : 0.1), p);
+    caixa(0.16, 0.1, 0.16, 0xf2f4f6, 0, -0.8, (frente < 0 ? -0.1 : 0.13), p);
+    corpo.add(p); return p;
+  }
+  var pernaE = perna(-1, -0.14), pernaD = perna(1, 0.16);
+  // shorts e tronco
+  caixa(0.46, 0.34, 0.34, corShorts, 0, 1.02, 0.01, corpo);
+  caixa(0.47, 0.09, 0.35, 0xf2f4f6, 0, 1.17, 0.01, corpo);
+  var tronco = cilindro(0.21, 0.26, 0.58, corPele, 0, 1.47, 0, corpo, 16);
+  tronco.scale.z = 0.78;
+  var peito = esfera(0.24, corPele, 0, 1.66, -0.02, corpo);
+  peito.scale.set(1.15, 0.85, 0.8);
+  // cabeça
+  var cabeca = new THREE.Group(); cabeca.position.set(0, 1.94, -0.03); corpo.add(cabeca);
+  esfera(0.185, corPele, 0, 0, 0, cabeca);
+  var cabelo = esfera(0.19, corCabelo, 0, 0.055, 0.035, cabeca);
+  cabelo.scale.set(1, 0.82, 1);
+  esfera(0.045, corPele, 0, -0.03, -0.185, cabeca);               // nariz
+  caixa(0.2, 0.045, 0.03, 0x22222e, 0, 0.045, -0.175, cabeca);   // sobrancelha/guarda do olhar
+  // braços: ombro -> braço -> cotovelo -> antebraço -> luva
+  function braco(lado) {
+    var ombro = new THREE.Group(); ombro.position.set(lado * 0.3, 1.7, -0.02);
+    esfera(0.115, corPele, 0, 0, 0, ombro);
+    cilindro(0.085, 0.07, 0.34, corPele, 0, -0.17, 0, ombro);
+    var cotovelo = new THREE.Group(); cotovelo.position.set(0, -0.34, 0); ombro.add(cotovelo);
+    cilindro(0.065, 0.055, 0.3, corPele, 0, -0.15, 0, cotovelo);
+    var luva = esfera(0.145, corLuva, 0, -0.36, 0, cotovelo);
+    luva.scale.set(0.92, 1.12, 1.05);
+    cilindro(0.075, 0.085, 0.12, 0xf2f4f6, 0, -0.24, 0, cotovelo);
+    corpo.add(ombro);
+    return { ombro: ombro, cotovelo: cotovelo, luva: luva, lado: lado };
+  }
+  var bracoE = braco(-1), bracoD = braco(1);
+  cena.add(g);
+  return {
+    grupo: g, corpo: corpo, cabeca: cabeca, tronco: tronco,
+    bracoE: bracoE, bracoD: bracoD, pernaE: pernaE, pernaD: pernaD,
+    luvaE: bracoE.luva, luvaD: bracoD.luva
+  };
+}
+var visualJogador = criarLutador(0x1d6fd1, 0x1d6fd1, 0xa9744f, 0x1a1a22);
+var visualIA = criarLutador(CORES_IA[0], CORES_IA[0], PELES_IA[0], 0x1a1a22);
+visualIA.grupo.rotation.y = Math.PI;        // IA encara o jogador (+Z); jogador encara -Z, de costas p/ a câmera
+var corAtualIA = CORES_IA[0], peleAtualIA = PELES_IA[0];
+function vestirIA(nv) {
+  var cor = new THREE.Color(CORES_IA[nv - 1]);
+  var pele = new THREE.Color(PELES_IA[nv - 1]);
+  visualIA.grupo.traverse(function (m) {
+    if (!m.material || !m.material.color) return;
+    if (m.material.color.getHex() === peleAtualIA) m.material.color.copy(pele);
+    else if (m.material.color.getHex() === corAtualIA) m.material.color.copy(cor);
+  });
+  corAtualIA = CORES_IA[nv - 1]; peleAtualIA = PELES_IA[nv - 1];
+}
+
+// Partículas de impacto
+var particulas = [];
+var geoParticula = new THREE.SphereGeometry(0.035, 6, 5);
+function soltarParticulas(x, y, z, cor, quantidade, forca) {
+  for (var i = 0; i < quantidade; i++) {
+    var m = new THREE.Mesh(geoParticula, new THREE.MeshBasicMaterial({ color: cor, transparent: true }));
+    m.position.set(x, y, z);
+    cena.add(m);
+    particulas.push({
+      m: m, vida: aleatorio(0.3, 0.6),
+      vx: aleatorio(-1, 1) * forca, vy: aleatorio(0.4, 1.6) * forca, vz: aleatorio(-1, 1) * forca
+    });
+  }
+}
+function atualizarParticulas(dt) {
+  for (var i = particulas.length - 1; i >= 0; i--) {
+    var p = particulas[i];
+    p.vida -= dt;
+    if (p.vida <= 0) { cena.remove(p.m); p.m.material.dispose(); particulas.splice(i, 1); continue; }
+    p.vy -= 6.5 * dt;
+    p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt;
+    p.m.material.opacity = clamp(p.vida * 2.2, 0, 1);
+  }
+}
+
+// ---------- HUD e mensagens ----------
+function mostrarPrompt(texto, sub, classe, duracao) {
+  var p = el('prompt');
+  p.innerHTML = texto + (sub ? '<small>' + sub + '</small>' : '');
+  p.className = 'mostrar ' + (classe || '');
+  promptAte = tempoTotal + (duracao || 1.4);
+}
+function esconderPrompt() { el('prompt').className = ''; }
+function atualizarHUD() {
+  el('barra-vida-jogador').style.width = clamp(jogador.vida, 0, 100) + '%';
+  el('barra-stamina-jogador').style.width = clamp(jogador.stamina, 0, 100) + '%';
+  el('barra-vida-ia').style.width = clamp(ia.vida / ia.vidaMax * 100, 0, 100) + '%';
+  el('barra-stamina-ia').style.width = clamp(ia.stamina, 0, 100) + '%';
+  el('hud-golpes-jogador').textContent = golpesJogador + ' 👊';
+  el('hud-golpes-ia').textContent = golpesIA + ' 👊';
+  el('hud-nome-ia').textContent = NOMES_IA[nivel - 1] + ' Nv' + nivel;
+  el('hud-round').textContent = estado === 'descanso' ? 'Descanso' :
+    'Luta ' + nivel + '/' + TOTAL_LUTAS + ' · Round ' + round + '/' + ROUNDS_POR_LUTA;
+  var t = Math.max(0, Math.ceil(tempoRound));
+  var elTempo = el('hud-tempo');
+  elTempo.textContent = t;
+  elTempo.className = (estado === 'lutando' && t <= 5) ? 'acabando' : '';
+  el('hud-score').textContent = '⭐ ' + score;
+}
+// ---------- Fluxo da partida ----------
+var proximoPasso = null;                // o que fazer depois do anúncio
+var duracaoAnuncio = 1.4;
+var quemCaiu = null;
+var impactos = [];                      // golpes a resolver {quando, de, tipo}
+var teclas = {};
+
+function posicoesIniciais() {
+  jogador.x = jogador.alvoX = 0; jogador.z = jogador.alvoZ = 0.78;
+  ia.x = ia.alvoX = 0.3; ia.z = ia.alvoZ = -0.78;
+  jogador.inclinacao = 0; ia.inclinacao = 0;
+}
+function limparAcoes(lut) {
+  lut.acao = 'guarda'; lut.tempoAcao = 0; lut.golpe = null;
+  lut.bloqueando = false; lut.tempoEsquiva = 0; lut.recuo = 0; lut.cabecaRecuo = 0;
+}
+function anunciar(texto, sub, classe, duracao, proximo) {
+  estado = 'anuncio'; tempoEstado = 0;
+  duracaoAnuncio = duracao; proximoPasso = proximo;
+  mostrarPrompt(texto, sub, classe, duracao + 0.25);
+  atualizarHUD();
+}
+function iniciarPartida() {
+  iniciarAudio();
+  score = 0; nivel = 1; lutasVencidas = 0;
+  totalGolpes = 0; totalContra = 0; totalEsquivas = 0;
+  salvo = false; impactos = [];
+  jogador = novoLutador(100);
+  el('tela-inicio').classList.add('oculta');
+  el('tela-fim').classList.add('oculta');
+  document.body.classList.add('jogando');
+  jogando = true;
+  iniciarLuta(1);
+}
+function iniciarLuta(nv) {
+  nivel = nv;
+  ia = novoLutador(vidaMaxIA(nv));
+  vestirIA(nv);
+  round = 1;
+  golpesJogador = 0; golpesIA = 0;
+  jogador.stamina = 100;
+  limparAcoes(jogador); limparAcoes(ia);
+  jogador.caiu = false; jogador.quedas = 0;
+  posicoesIniciais();
+  tempoRound = TEMPO_ROUND;
+  iaTelegrafo = null;
+  anunciar('🥊 Luta ' + nv + ' de ' + TOTAL_LUTAS,
+    NOMES_IA[nv - 1] + ' · nível ' + nv + (nv === TOTAL_LUTAS ? ' · vale o cinturão! 🏆' : ''),
+    'ouro', 1.7, 'round');
+  somTorcida(1.4, 0.14);
+}
+function comecarRound() {
+  tempoRound = TEMPO_ROUND;
+  golpesRoundJ = 0; golpesRoundIA = 0;
+  limparAcoes(jogador); limparAcoes(ia);
+  posicoesIniciais();
+  iaTelegrafo = null;
+  iaProximoAtaque = tempoTotal + aleatorio(0.9, 1.5);
+  estado = 'lutando'; tempoEstado = 0;
+  somSino(1);
+  mostrarPrompt('🔔 Round ' + round + '!', 'Lutem!', 'ouro', 1.1);
+  el('dica').textContent = '🥊 Jab rápido · Direto forte · Esquive e contra-ataque!';
+  atualizarHUD();
+}
+function fimDoRound() {
+  somSino(2);
+  var venceuRound = golpesRoundJ > golpesRoundIA;
+  if (venceuRound) score += 100;
+  if (round >= ROUNDS_POR_LUTA) { decisao(); return; }
+  estado = 'descanso'; tempoEstado = 0; tempoRound = TEMPO_DESCANSO;
+  limparAcoes(jogador); limparAcoes(ia); iaTelegrafo = null;
+  jogador.vida = Math.min(100, jogador.vida + 6);
+  ia.vida = Math.min(ia.vidaMax, ia.vida + 6);
+  jogador.stamina = Math.min(100, jogador.stamina + 50);
+  ia.stamina = Math.min(100, ia.stamina + 50);
+  mostrarPrompt(venceuRound ? '✅ Round seu! +100' : (golpesRoundJ === golpesRoundIA ? '🤝 Round empatado' : '❌ Round dele'),
+    'Descanso… respire!', venceuRound ? 'bom' : '', 2.2);
+  el('dica').textContent = '⏸️ Descanso: stamina e um pouco de vida de volta';
+  atualizarHUD();
+}
+function decisao() {
+  var venceu;
+  if (golpesJogador !== golpesIA) venceu = golpesJogador > golpesIA;
+  else venceu = (jogador.vida / 100) > (ia.vida / ia.vidaMax);
+  mostrarPrompt('🧑‍⚖️ Decisão dos juízes!', golpesJogador + ' × ' + golpesIA + ' golpes', 'ouro', 2.0);
+  fimLuta(venceu, false);
+}
+function fimLuta(venceu, porKO) {
+  estado = 'fimluta'; tempoEstado = 0; iaTelegrafo = null; impactos = [];
+  limparAcoes(jogador); limparAcoes(ia);
+  if (venceu) {
+    lutasVencidas++;
+    var bonus = (porKO ? 500 : 300) + Math.round(jogador.vida) * 2;
+    score += bonus;
+    jogador.acao = 'vitoria';
+    if (porKO) ia.acao = 'caido';
+    somTorcida(2.0, 0.2);
+    mostrarPrompt(porKO ? '💥 KNOCKOUT! +' + bonus : '🏆 Você venceu a luta! +' + bonus,
+      nivel >= TOTAL_LUTAS ? 'Você é o campeão! 👑' : 'Próximo oponente a caminho…', 'ouro', 2.6);
+  } else {
+    ia.acao = 'vitoria';
+    if (porKO) jogador.acao = 'caido';
+    mostrarPrompt(porKO ? '💫 Você caiu! KO' : '😖 Os juízes deram para ele',
+      'Fim da caminhada na luta ' + nivel, 'ruim', 2.6);
+  }
+  atualizarHUD();
+}
+function avancarDepoisDaLuta() {
+  if (jogador.acao === 'vitoria' || lutasVencidas >= nivel) {
+    if (nivel >= TOTAL_LUTAS) { fimDeJogo(true); return; }
+    jogador.vida = Math.min(100, jogador.vida + 45);   // recupera entre lutas
+    iniciarLuta(nivel + 1);
+  } else {
+    fimDeJogo(false);
+  }
+}
+function fimDeJogo(venceu) {
+  jogando = false;
+  estado = 'fim'; tempoEstado = 0;
+  document.body.classList.remove('jogando');
+  somFim(venceu);
+  if (venceu) {
+    soltarParticulas(0, 2.6, 0, 0xffd94d, 60, 2.4);
+    soltarParticulas(0, 2.6, 0, 0x5df08d, 40, 2.0);
+  }
+  el('titulo-fim').textContent = venceu ? '👑 CAMPEÃO!' :
+    (lutasVencidas > 0 ? '🥊 Fim da caminhada' : '💫 Nocauteado!');
+  el('placar-final').textContent = venceu ?
+    'Você venceu as ' + TOTAL_LUTAS + ' lutas e levou o cinturão! 🏆' :
+    'Você venceu ' + lutasVencidas + ' de ' + TOTAL_LUTAS + ' lutas · caiu para ' + NOMES_IA[nivel - 1] + ' (nível ' + nivel + ')';
+  el('score-final').textContent = score;
+  el('fim-lutas').textContent = lutasVencidas;
+  el('fim-golpes').textContent = totalGolpes;
+  el('fim-contra').textContent = totalContra;
+  try { el('campo-nome').value = localStorage.getItem(CHAVE_NOME) || ''; } catch (e) { el('campo-nome').value = ''; }
+  el('btn-salvar').disabled = false;
+  el('msg-salvar').textContent = '';
+  el('tela-fim').classList.remove('oculta');
+  atualizarHUD();
+  carregarRanking(el('ranking-fim'));
+}
+
+// ---------- Ações do jogador ----------
+function podeAgir() {
+  return jogando && estado === 'lutando' && jogador.acao === 'guarda' && jogador.tempoEsquiva <= 0;
+}
+function socar(tipo) {
+  if (!podeAgir()) return false;
+  var custo = tipo === 'direto' ? 15 : 9;
+  if (jogador.stamina < 3) { mostrarPrompt('😮‍💨 Sem fôlego!', 'Espere a stamina voltar', 'ruim', 0.8); return false; }
+  var cansado = jogador.stamina < custo;
+  jogador.stamina = Math.max(0, jogador.stamina - custo);
+  jogador.bloqueando = false;
+  jogador.acao = tipo; jogador.golpe = tipo; jogador.tempoAcao = 0;
+  jogador.durAcao = (tipo === 'direto' ? 0.62 : 0.38) * (cansado ? 1.35 : 1);
+  impactos.push({ quando: tempoTotal + (tipo === 'direto' ? 0.17 : 0.12), de: 'jogador', tipo: tipo, cansado: cansado });
+  somErro();
+  return true;
+}
+function jab() { return socar('jab'); }
+function direto() { return socar('direto'); }
+function esquiva(dir) {
+  if (!jogando || estado !== 'lutando' || jogador.tempoEsquiva > 0) return false;
+  if (jogador.acao !== 'guarda' && jogador.acao !== 'jab') return false;
+  jogador.acao = 'guarda'; jogador.golpe = null;
+  jogador.bloqueando = false;
+  jogador.esquivaDir = dir;
+  jogador.tempoEsquiva = 0.58;
+  jogador.stamina = Math.max(0, jogador.stamina - 7);
+  jogador.alvoX = clamp(jogador.alvoX + dir * 0.95, -1.7, 1.7);
+  somErro();
+  return true;
+}
+function bloqueioJogador(ligado) {
+  if (ligado && (!jogando || estado !== 'lutando' || jogador.acao !== 'guarda')) return;
+  jogador.bloqueando = !!ligado;
+}
+
+// ---------- Resolução dos golpes ----------
+function posicaoCabeca(lut) { return { x: lut.x, y: 1.9, z: lut.z }; }
+function resolverGolpeJogador(tipo, cansado) {
+  if (estado !== 'lutando') return;
+  var contra = tempoTotal < jogador.contraAte;
+  var interrompeu = !!iaTelegrafo && (tipo === 'direto' || ia.stamina < 25);  // jab não para o golpe dele
+  var dano = (tipo === 'direto' ? 6.4 : 3.1) * (cansado ? 0.45 : 1) * (contra || interrompeu ? 1.5 : 1);
+  var cab = posicaoCabeca(ia);
+  // IA defende: bloqueio/esquiva (não quando atordoada ou no contra-ataque)
+  tiposSeguidos = (tipo === ultimoTipoJogador) ? tiposSeguidos + 1 : 1;
+  ultimoTipoJogador = tipo;
+  if (tiposSeguidos >= 3) dano *= 0.45;
+  var vulneravel = contra || interrompeu || !!iaTelegrafo || tempoTotal < ia.atordoadoAte || ia.stamina < 12;  // preparando golpe não defende
+  var chanceBloqueio = 0.10 + nivel * 0.065 + (tiposSeguidos >= 3 ? 0.62 : 0);  // lê o golpe repetido
+  if (!vulneravel && Math.random() < chanceBloqueio) {
+    ia.acao = 'bloqueio'; ia.tempoAcao = 0; ia.durAcao = 0.34;
+    ia.vida -= dano * 0.15;
+    ia.stamina = Math.max(0, ia.stamina - dano * 0.6);
+    score += 2;
+    if (tiposSeguidos >= 3) iaProximoAtaque = Math.min(iaProximoAtaque, tempoTotal + 0.22);  // contra-ataca o repetido
+    somBloqueio();
+    soltarParticulas(cab.x, cab.y - 0.15, cab.z + 0.35, 0x7db9ff, 7, 1.1);
+    mostrarPrompt('🛡️ Ele bloqueou!', tipo === 'direto' ? 'Jab p/ abrir a guarda!' : '', '', 0.7);
+    verificarQuedaIA(); atualizarHUD(); return;
+  }
+  if (!vulneravel && Math.random() < 0.04 + nivel * 0.028) {
+    ia.alvoX = clamp(ia.alvoX + (Math.random() < 0.5 ? -1 : 1) * 0.9, -1.7, 1.7);
+    ia.tempoEsquiva = 0.4; ia.esquivaDir = ia.alvoX > ia.x ? 1 : -1;
+    somErro();
+    mostrarPrompt('💨 Ele esquivou!', '', '', 0.7);
+    atualizarHUD(); return;
+  }
+  // Acerto limpo
+  if (interrompeu) { iaTelegrafo = null; ia.acao = 'guarda'; }
+  ia.vida -= dano;
+  ia.stamina = Math.max(0, ia.stamina - dano * 0.5);
+  ia.recuo = tipo === 'direto' ? 1 : 0.6;
+  ia.cabecaRecuo = ia.recuo;
+  ia.alvoZ = clamp(ia.alvoZ - (tipo === 'direto' ? 0.22 : 0.1), -1.9, -0.55);
+  golpesJogador++; golpesRoundJ++; totalGolpes++;
+  var pontos = (tipo === 'direto' ? 20 : 10) * ((contra || interrompeu) ? 2 : 1);
+  score += pontos;
+  if (contra || interrompeu) {
+    totalContra++;
+    jogador.contraAte = 0;
+    ia.atordoadoAte = tempoTotal + 0.85;
+    mostrarPrompt('⚡ CONTRA-ATAQUE! +' + pontos, '', 'bom', 0.95);
+  }
+  tremor = Math.max(tremor, tipo === 'direto' ? 0.16 : 0.08);
+  somSoco(tipo === 'direto');
+  soltarParticulas(cab.x, cab.y, cab.z + 0.22, 0xffd94d, tipo === 'direto' ? 16 : 9, 1.7);
+  if (ia.acao === 'guarda') iaProximoAtaque = Math.max(iaProximoAtaque, tempoTotal + 0.15);
+  verificarQuedaIA();
+  atualizarHUD();
+}
+function verificarQuedaIA() {
+  if (estado !== 'lutando') return;
+  if (ia.vida <= 0) { ia.vida = 0; cair('ia', true); return; }
+  if (ia.quedas === 0 && ia.vida <= ia.vidaMax * 0.42) cair('ia', false);
+}
+function verificarQuedaJogador() {
+  if (estado !== 'lutando') return;
+  if (jogador.vida <= 0) { jogador.vida = 0; cair('jogador', true); return; }
+  if (jogador.quedas === 0 && jogador.vida <= 26) cair('jogador', false);
+}
+function cair(quem, ko) {
+  estado = 'queda'; tempoEstado = 0; quemCaiu = quem;
+  iaTelegrafo = null; impactos = [];
+  var lut = quem === 'ia' ? ia : jogador;
+  lut.acao = 'caindo'; lut.tempoAcao = 0; lut.durAcao = 0.7; lut.caiu = true; lut.quedas++;
+  lut.bloqueando = false;
+  if (quem === 'ia') {
+    score += ko ? 0 : 150;
+    mostrarPrompt(ko ? '💥 ELE CAIU! É KO!' : '💥 QUEDA! +150', 'Contagem do árbitro…', 'ouro', 2.4);
+    somTorcida(1.8, 0.22);
+  } else {
+    mostrarPrompt(ko ? '💫 VOCÊ CAIU!' : '💫 Você foi ao chão!', 'Levanta! Levanta!', 'ruim', 2.4);
+    somTorcida(1.4, 0.16);
+  }
+  tremor = Math.max(tremor, 0.22);
+  atualizarHUD();
+}
+function resolverGolpeIA(tipo) {
+  if (estado !== 'lutando') return;
+  var dano = danoIA(nivel, tipo);
+  var cab = posicaoCabeca(jogador);
+  if (jogador.tempoEsquiva > 0.05) {
+    // Esquiva perfeita: abre janela de contra-ataque
+    totalEsquivas++;
+    score += 10;
+    jogador.contraAte = tempoTotal + 1.15;
+    ia.atordoadoAte = tempoTotal + 0.55;
+    mostrarPrompt('💨 ESQUIVA PERFEITA! +10', 'Contra-ataque agora! ⚡', 'bom', 1.0);
+    somErro(); somTorcida(0.7, 0.1);
+    atualizarHUD(); return;
+  }
+  if (jogador.bloqueando) {
+    var quebra = jogador.stamina < dano * 1.7;
+    jogador.vida -= dano * (quebra ? 0.55 : 0.16);
+    jogador.stamina = Math.max(0, jogador.stamina - dano * 1.7);
+    jogador.recuo = 0.45; jogador.cabecaRecuo = 0.3;
+    jogador.alvoZ = clamp(jogador.alvoZ + 0.14, 0.55, 2.0);
+    golpesIA++; golpesRoundIA++;
+    score += 5;
+    somBloqueio();
+    soltarParticulas(cab.x, cab.y - 0.15, cab.z - 0.35, 0x7db9ff, 7, 1.1);
+    mostrarPrompt(quebra ? '🛡️💥 Guarda quebrada!' : '🛡️ Bloqueado! +5', quebra ? 'Stamina baixa!' : '', quebra ? 'ruim' : '', 0.75);
+    verificarQuedaJogador(); atualizarHUD(); return;
+  }
+  jogador.vida -= dano;
+  jogador.stamina = Math.max(0, jogador.stamina - dano * 0.8);
+  jogador.recuo = tipo === 'direto' ? 1 : 0.65;
+  jogador.cabecaRecuo = jogador.recuo;
+  jogador.alvoZ = clamp(jogador.alvoZ + (tipo === 'direto' ? 0.24 : 0.12), 0.55, 2.0);
+  golpesIA++; golpesRoundIA++;
+  flashDano = 1;
+  tremor = Math.max(tremor, tipo === 'direto' ? 0.24 : 0.14);
+  somSoco(tipo === 'direto');
+  soltarParticulas(cab.x, cab.y, cab.z - 0.22, 0xff7a5c, tipo === 'direto' ? 15 : 9, 1.6);
+  mostrarPrompt(tipo === 'direto' ? '💥 Direto dele!' : '👊 Jab dele!', 'Esquive quando ele preparar!', 'ruim', 0.8);
+  verificarQuedaJogador();
+  atualizarHUD();
+}
+// ---------- Cérebro da IA ----------
+function atualizarIA(dt) {
+  // Movimento: acompanha o jogador, balança e mantém a distância
+  var perseguicao = 0.55 + nivel * 0.09;
+  ia.alvoX = clamp(lerp(ia.alvoX, jogador.x * perseguicao + 0.42 + Math.sin(tempoTotal * 1.7) * 0.34, dt * 1.6), -1.8, 1.8);
+  var zBase = iaTelegrafo ? -0.62 : -0.9;
+  if (ia.vida < ia.vidaMax * 0.3) zBase = -1.12;              // recua quando machucado
+  ia.alvoZ = lerp(ia.alvoZ, zBase, dt * 1.4);
+  ia.bloqueando = ia.acao === 'bloqueio';
+
+  if (ia.acao !== 'guarda' || iaTelegrafo) return;
+  if (tempoTotal < ia.atordoadoAte) return;
+  if (tempoTotal < iaProximoAtaque) return;
+  // Decide o golpe: direto quebra guarda e pune stamina baixa
+  var chanceDireto = 0.3 + nivel * 0.045 +
+    (jogador.bloqueando ? 0.22 : 0) + (jogador.stamina < 25 ? 0.15 : 0);
+  var tipo = Math.random() < chanceDireto ? 'direto' : 'jab';
+  var custo = tipo === 'direto' ? 11 : 5;
+  if (ia.stamina < custo) { iaProximoAtaque = tempoTotal + 0.7; return; }  // respira
+  ia.stamina -= custo;
+  iaTelegrafo = tipo;
+  ia.acao = 'preparando'; ia.golpe = tipo; ia.tempoAcao = 0;
+  ia.durAcao = Math.max(0.43, 0.78 - nivel * 0.07) * (tipo === 'direto' ? 1.18 : 1);
+  somErro();
+}
+function dispararGolpeIA() {
+  var tipo = iaTelegrafo;
+  iaTelegrafo = null;
+  ia.acao = tipo; ia.tempoAcao = 0;
+  ia.durAcao = tipo === 'direto' ? 0.58 : 0.4;
+  impactos.push({ quando: tempoTotal + 0.13, de: 'ia', tipo: tipo });
+  var intervalo = aleatorio(1.65 - nivel * 0.14, 2.5 - nivel * 0.2);
+  if (jogador.vida < 30 || jogador.stamina < 25) intervalo *= 0.82;   // fareja o KO
+  iaProximoAtaque = tempoTotal + Math.max(0.55, intervalo);
+}
+
+// ---------- Atualização da luta ----------
+function atualizarLutador(lut, dt) {
+  lut.x = lerp(lut.x, lut.alvoX, Math.min(1, dt * 7));
+  lut.z = lerp(lut.z, lut.alvoZ, Math.min(1, dt * 5));
+  if (lut.tempoEsquiva > 0) lut.tempoEsquiva -= dt;
+  lut.recuo = Math.max(0, lut.recuo - dt * 3.2);
+  lut.cabecaRecuo = Math.max(0, lut.cabecaRecuo - dt * 3.6);
+  if (lut.acao !== 'guarda' && lut.acao !== 'caido' && lut.acao !== 'vitoria') {
+    lut.tempoAcao += dt;
+    if (lut.tempoAcao >= lut.durAcao) {
+      if (lut === ia && lut.acao === 'preparando' && estado === 'lutando') dispararGolpeIA();
+      else if (lut.acao === 'caindo') { lut.acao = 'caido'; }
+      else { lut.acao = 'guarda'; lut.golpe = null; }
+    }
+  }
+}
+function atualizarJogo(dt) {
+  tempoEstado += dt;
+  // Impactos agendados
+  for (var i = impactos.length - 1; i >= 0; i--) {
+    if (impactos[i] && tempoTotal >= impactos[i].quando) {
+      var imp = impactos.splice(i, 1)[0];
+      if (imp.de === 'jogador') resolverGolpeJogador(imp.tipo, imp.cansado);
+      else resolverGolpeIA(imp.tipo);
+    }
+  }
+  atualizarLutador(jogador, dt);
+  atualizarLutador(ia, dt);
+
+  if (estado === 'anuncio') {
+    if (tempoEstado >= duracaoAnuncio) {
+      if (proximoPasso === 'round') comecarRound();
+    }
+    return;
+  }
+  if (estado === 'descanso') {
+    tempoRound = Math.max(0, TEMPO_DESCANSO - tempoEstado);
+    jogador.alvoX = lerp(jogador.alvoX, -0.9, dt * 2); jogador.alvoZ = lerp(jogador.alvoZ, 1.5, dt * 2);
+    ia.alvoX = lerp(ia.alvoX, 0.9, dt * 2); ia.alvoZ = lerp(ia.alvoZ, -1.5, dt * 2);
+    if (tempoEstado >= TEMPO_DESCANSO) { round++; comecarRound(); }
+    atualizarHUD();
+    return;
+  }
+  if (estado === 'queda') {
+    var lut = quemCaiu === 'ia' ? ia : jogador;
+    var ko = lut.vida <= 0;
+    var contagem = Math.floor(tempoEstado - 0.7) + 1;
+    if (tempoEstado > 0.7 && contagem >= 1 && contagem <= 3 && lut.ultimaContagem !== contagem) {
+      lut.ultimaContagem = contagem;
+      somContagem();
+      mostrarPrompt('🖐️ ' + contagem + '…', quemCaiu === 'ia' ? 'Ele vai levantar?' : 'Levanta, campeão!', 'ouro', 0.85);
+    }
+    if (tempoEstado >= (ko ? 3.4 : 3.1)) {
+      lut.ultimaContagem = 0;
+      if (ko) { fimLuta(quemCaiu === 'ia', true); }
+      else {
+        // Levanta e a luta continua
+        lut.acao = 'guarda'; lut.caiu = false;
+        lut.stamina = Math.max(lut.stamina, 42);
+        if (quemCaiu === 'jogador') jogador.vida = Math.min(100, jogador.vida + 8);
+        posicoesIniciais();
+        limparAcoes(jogador); limparAcoes(ia);
+        iaProximoAtaque = tempoTotal + 1.1;
+        estado = 'lutando'; tempoEstado = 0;
+        somSino(1);
+        mostrarPrompt('🔔 Ele levantou! Lutem!', '', 'ouro', 1.1);
+      }
+    }
+    atualizarHUD();
+    return;
+  }
+  if (estado === 'fimluta') {
+    if (tempoEstado >= 2.8) avancarDepoisDaLuta();
+    return;
+  }
+  if (estado !== 'lutando') return;
+
+  // Round em andamento
+  tempoRound -= dt;
+  jogador.stamina = clamp(jogador.stamina + dt * (jogador.bloqueando ? 3.5 : 8.5), 0, 100);
+  ia.stamina = clamp(ia.stamina + dt * 10, 0, 100);
+  // Jogador volta devagar ao centro depois de esquivar
+  if (jogador.tempoEsquiva <= 0) jogador.alvoX = lerp(jogador.alvoX, jogador.alvoX * 0.55, dt * 0.55);
+  jogador.alvoZ = lerp(jogador.alvoZ, 0.78, dt * 1.1);
+  atualizarIA(dt);
+  if (tempoRound <= 0 && estado === 'lutando') { tempoRound = 0; fimDoRound(); }
+  atualizarHUD();
+}
+
+// ---------- Pose visual dos lutadores ----------
+function poseBraco(braco, ombroX, cotoveloX, ombroZ) {
+  braco.ombro.rotation.x = ombroX;
+  braco.ombro.rotation.z = ombroZ;
+  braco.cotovelo.rotation.x = cotoveloX;
+}
+function envelope(t, dur) {           // 0 -> 1 -> 0 suave
+  var p = clamp(t / dur, 0, 1);
+  return Math.sin(p * Math.PI);
+}
+function poseLutador(visual, lut, fase) {
+  var g = visual.grupo, corpo = visual.corpo;
+  g.position.set(lut.x, 0, lut.z);
+  var quique = Math.abs(Math.sin(tempoTotal * 5.4 + fase)) * 0.05;
+  var agachamento = 0, inclinacaoZ = 0, inclinacaoX = lut.recuo * 0.16, giroY = Math.sin(tempoTotal * 2.2 + fase) * 0.07;
+  // Guarda padrão: luvas na altura do queixo
+  var eX = 0.78, eC = 1.85, eZ = 0.14;        // braço esquerdo (jab)
+  var dX = 0.72, dC = 1.95, dZ = -0.16;       // braço direito (direto)
+  var escalaLuvaE = 1, escalaLuvaD = 1;
+
+  if (lut.bloqueando || lut.acao === 'bloqueio') {
+    eX = 1.02; eC = 2.15; eZ = 0.42;
+    dX = 1.02; dC = 2.15; dZ = -0.42;
+    agachamento = 0.06;
+  }
+  if (lut.acao === 'jab' || lut.acao === 'direto') {
+    var env = envelope(lut.tempoAcao, lut.durAcao * 0.72);
+    if (lut.acao === 'jab') { eX = lerp(eX, 1.52, env); eC = lerp(eC, 0.06, env); eZ = lerp(eZ, 0.02, env); giroY += env * 0.34; }
+    else { dX = lerp(dX, 1.52, env); dC = lerp(dC, 0.06, env); dZ = lerp(dZ, -0.02, env); giroY -= env * 0.5; inclinacaoX -= env * 0.1; }
+  }
+  if (lut.acao === 'preparando') {            // telegrafa: puxa a luva p/ trás e ela brilha
+    var p = clamp(lut.tempoAcao / lut.durAcao, 0, 1);
+    if (lut.golpe === 'jab') { eX = lerp(eX, 0.18, p); eC = lerp(eC, 2.35, p); escalaLuvaE = 1 + p * 0.38; }
+    else { dX = lerp(dX, 0.12, p); dC = lerp(dC, 2.4, p); escalaLuvaD = 1 + p * 0.42; giroY -= p * 0.3; }
+    agachamento = 0.05 * p;
+  }
+  if (lut.tempoEsquiva > 0) {
+    var envE = Math.sin(clamp(1 - lut.tempoEsquiva / 0.58, 0, 1) * Math.PI);
+    inclinacaoZ = -lut.esquivaDir * 0.42 * envE;
+    agachamento = Math.max(agachamento, 0.14 * envE);
+  }
+  if (tempoTotal < lut.atordoadoAte && lut.acao === 'guarda') {
+    giroY += Math.sin(tempoTotal * 14 + fase) * 0.09;         // cambaleando
+    eX = 0.45; dX = 0.4; eC = 1.3; dC = 1.3;                  // guarda baixa
+  }
+  if (lut.acao === 'vitoria') {
+    var sobe = clamp(tempoEstado * 1.6, 0, 1);
+    eX = lerp(eX, 3.05, sobe); dX = lerp(dX, 3.05, sobe);
+    eC = lerp(eC, 0.25, sobe); dC = lerp(dC, 0.25, sobe);
+    quique = Math.abs(Math.sin(tempoTotal * 6.5)) * 0.11 * sobe;
+  }
+  var quedaP = 0;
+  if (lut.acao === 'caindo') quedaP = clamp(lut.tempoAcao / lut.durAcao, 0, 1);
+  else if (lut.acao === 'caido') quedaP = 1;
+  quedaP = quedaP * quedaP * (3 - 2 * quedaP);
+  if (quedaP > 0) { eX = lerp(eX, 0.4, quedaP); dX = lerp(dX, 2.4, quedaP); eC = lerp(eC, 0.5, quedaP); dC = lerp(dC, 0.6, quedaP); }
+
+  poseBraco(visual.bracoE, eX, eC, eZ);
+  poseBraco(visual.bracoD, dX, dC, dZ);
+  visual.luvaE.scale.set(0.92 * escalaLuvaE, 1.12 * escalaLuvaE, 1.05 * escalaLuvaE);
+  visual.luvaD.scale.set(0.92 * escalaLuvaD, 1.12 * escalaLuvaD, 1.05 * escalaLuvaD);
+  var brilho = (lut.acao === 'preparando') ? 0.55 : 0;
+  visual.luvaE.material.emissive.setRGB(brilho * (lut.golpe === 'jab' ? 1 : 0), 0.05, 0.02);
+  visual.luvaD.material.emissive.setRGB(brilho * (lut.golpe === 'direto' ? 1 : 0), 0.05, 0.02);
+
+  corpo.position.y = quique - agachamento - quedaP * 0.12;
+  corpo.rotation.set(inclinacaoX + quedaP * 1.42, giroY * (1 - quedaP), inclinacaoZ);
+  visual.cabeca.rotation.x = lut.cabecaRecuo * 0.5;
+  visual.cabeca.rotation.z = inclinacaoZ * 0.5;
+  visual.pernaE.rotation.x = Math.sin(tempoTotal * 5.4 + fase) * 0.1;
+  visual.pernaD.rotation.x = -Math.sin(tempoTotal * 5.4 + fase) * 0.1;
+}
+
+// ---------- Câmera ----------
+var camDistancia = 5.7, camLateral = 2.35, camAltura = 2.78;
+function ajustarTela() {
+  camera.aspect = innerWidth / innerHeight;
+  camera.fov = camera.aspect < 0.8 ? 66 : (camera.aspect < 1.2 ? 58 : 50);
+  camDistancia = camera.aspect < 0.8 ? 6.6 : (camera.aspect < 1.2 ? 5.9 : 5.3);
+  camLateral = camera.aspect < 0.8 ? 3.5 : 2.35;
+  camAltura = camera.aspect < 0.8 ? 3.35 : 2.78;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+}
+addEventListener('resize', ajustarTela);
+function atualizarCamera(dt) {
+  var meioX = (jogador.x + ia.x) / 2;
+  var alvoX = meioX * 0.55 + camLateral + Math.sin(tempoTotal * 0.4) * 0.12;
+  camera.position.x = lerp(camera.position.x, alvoX, Math.min(1, dt * 4));
+  camera.position.y = lerp(camera.position.y, camAltura, Math.min(1, dt * 4));
+  camera.position.z = lerp(camera.position.z, camDistancia, Math.min(1, dt * 4));
+  if (tremor > 0.002) {
+    camera.position.x += (Math.random() - 0.5) * tremor;
+    camera.position.y += (Math.random() - 0.5) * tremor * 0.7;
+    tremor = Math.max(0, tremor - dt * 0.55);
+  }
+  camera.lookAt(meioX * 0.72, 1.28, -0.5);
+}
+// ---------- Ranking (Firebase com fallback local) ----------
+function lerLocal() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_LOCAL)) || []; }
+  catch (e) { return []; }
+}
+function gravarLocal(lista) {
+  try { localStorage.setItem(CHAVE_LOCAL, JSON.stringify(lista.slice(0, 50))); } catch (e) {}
+}
+function ordenar(lista) {
+  return lista
+    .filter(function (e) { return e && typeof e.s === 'number' && e.n; })
+    .sort(function (a, b) { return b.s - a.s; })
+    .slice(0, 10);
+}
+function mostrarRanking(ol, lista) {
+  ol.innerHTML = '';
+  if (!lista.length) {
+    var vazio = document.createElement('li');
+    vazio.className = 'vazio';
+    vazio.textContent = 'Nenhuma pontuação ainda. Seja o primeiro!';
+    ol.appendChild(vazio);
+    return;
+  }
+  lista.forEach(function (entrada, i) {
+    var li = document.createElement('li');
+    var pos = document.createElement('span'); pos.className = 'pos'; pos.textContent = (i + 1) + 'º';
+    var nome = document.createElement('span'); nome.className = 'nome';
+    nome.textContent = String(entrada.n).slice(0, 12);
+    var pontos = document.createElement('span'); pontos.className = 'pontos';
+    pontos.textContent = entrada.s;
+    li.appendChild(pos); li.appendChild(nome); li.appendChild(pontos);
+    ol.appendChild(li);
+  });
+}
+function carregarRanking(ol) {
+  fetch(URL_RANKING + '?orderBy="s"&limitToLast=10')
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (dados) {
+      var lista = dados ? Object.keys(dados).map(function (k) { return dados[k]; }) : [];
+      mostrarRanking(ol, ordenar(lista));
+    })
+    .catch(function () { mostrarRanking(ol, ordenar(lerLocal())); });
+}
+function salvarRanking() {
+  if (salvo) return;
+  var nome = (el('campo-nome').value || '').trim().toUpperCase().slice(0, 12) || 'JOGADOR';
+  el('campo-nome').value = nome;
+  try { localStorage.setItem(CHAVE_NOME, nome); } catch (e) {}
+  salvo = true;
+  el('btn-salvar').disabled = true;
+  el('msg-salvar').textContent = 'Salvando…';
+  var entrada = { n: nome, s: score, d: Date.now() };
+  fetch(URL_RANKING, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entrada)
+  })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function () {
+      el('msg-salvar').textContent = '✅ Pontuação salva no ranking!';
+      carregarRanking(el('ranking-fim'));
+      carregarRanking(el('ranking-inicio'));
+    })
+    .catch(function () {
+      // Board ainda bloqueado pelas regras: guarda no aparelho, sem erro visível
+      var lista = lerLocal();
+      lista.push(entrada);
+      lista.sort(function (a, b) { return b.s - a.s; });
+      gravarLocal(lista);
+      el('msg-salvar').textContent = '✅ Pontuação salva neste aparelho!';
+      mostrarRanking(el('ranking-fim'), ordenar(lerLocal()));
+      mostrarRanking(el('ranking-inicio'), ordenar(lerLocal()));
+    });
+}
+
+// ---------- Entrada: botões de toque/mouse e teclado ----------
+function ligarBotao(id, aoApertar, aoSoltar) {
+  var b = el(id);
+  b.addEventListener('pointerdown', function (e) {
+    e.preventDefault(); iniciarAudio();
+    b.classList.add('pressionado');
+    aoApertar();
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) {
+    b.addEventListener(ev, function () {
+      b.classList.remove('pressionado');
+      if (aoSoltar) aoSoltar();
+    });
+  });
+  b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+}
+ligarBotao('btn-jab', function () { jab(); });
+ligarBotao('btn-direto', function () { direto(); });
+ligarBotao('btn-esquiva-esq', function () { esquiva(-1); });
+ligarBotao('btn-esquiva-dir', function () { esquiva(1); });
+ligarBotao('btn-bloqueio', function () { bloqueioJogador(true); }, function () { bloqueioJogador(false); });
+
+addEventListener('keydown', function (e) {
+  if (document.activeElement === el('campo-nome')) return;
+  if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'Space'].indexOf(e.code) >= 0) e.preventDefault();
+  if (e.repeat) return;
+  teclas[e.code] = true;
+  iniciarAudio();
+  if (e.code === 'KeyJ' || e.code === 'KeyZ') jab();
+  else if (e.code === 'KeyK' || e.code === 'KeyX') direto();
+  else if (e.code === 'KeyA' || e.code === 'ArrowLeft') esquiva(-1);
+  else if (e.code === 'KeyD' || e.code === 'ArrowRight') esquiva(1);
+  else if (e.code === 'KeyS' || e.code === 'ArrowDown' || e.code === 'Space' || e.code === 'KeyL' || e.code === 'KeyC') bloqueioJogador(true);
+  else if (e.code === 'Enter' && !jogando) iniciarPartida();
+});
+addEventListener('keyup', function (e) {
+  teclas[e.code] = false;
+  if (['KeyS', 'ArrowDown', 'Space', 'KeyL', 'KeyC'].indexOf(e.code) >= 0) bloqueioJogador(false);
+});
+renderer.domElement.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+
+// ---------- Botões das telas ----------
+el('btn-jogar').addEventListener('click', iniciarPartida);
+el('btn-denovo').addEventListener('click', iniciarPartida);
+el('btn-salvar').addEventListener('click', salvarRanking);
+el('btn-sair-fim').addEventListener('click', function () { location.href = '../../'; });
+el('campo-nome').addEventListener('keydown', function (e) { if (e.key === 'Enter') salvarRanking(); });
+el('btn-som').addEventListener('click', function () {
+  somLigado = !somLigado;
+  this.textContent = somLigado ? '🔊' : '🔇';
+  if (somLigado) iniciarAudio();
+});
+
+// ---------- Loop principal ----------
+var relogio = new THREE.Clock();
+function animar() {
+  requestAnimationFrame(animar);
+  var dt = Math.min(relogio.getDelta(), 0.05);
+  tempoTotal += dt;
+  if (promptAte && tempoTotal > promptAte) { esconderPrompt(); promptAte = 0; }
+  if (jogando || estado === 'fim' || estado === 'fimluta') atualizarJogo(dt);
+  else { atualizarLutador(jogador, dt); atualizarLutador(ia, dt); }
+  poseLutador(visualJogador, jogador, 0);
+  poseLutador(visualIA, ia, 2.1);
+  atualizarParticulas(dt);
+  atualizarCamera(dt);
+  if (flashDano > 0) {
+    flashDano = Math.max(0, flashDano - dt * 2.4);
+    el('flash-dano').style.opacity = flashDano * 0.9;
+  }
+  renderer.render(cena, camera);
+}
+
+// ---------- Começo ----------
+posicoesIniciais();
+ajustarTela();
+camera.position.set(2.35, 2.78, camDistancia);
+atualizarHUD();
+carregarRanking(el('ranking-inicio'));
+animar();
+</script>
+
+<style>#btn-voltar-inicio{position:fixed;left:16px;bottom:16px;z-index:60;background:rgba(15,23,42,.8);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:10px 18px;font-family:Inter,sans-serif;font-weight:700;font-size:15px;cursor:pointer;backdrop-filter:blur(10px);touch-action:manipulation}
+#btn-voltar-inicio:hover{background:rgba(255,255,255,.25)}
+@media (max-width:640px){#btn-voltar-inicio{left:10px;bottom:10px;padding:9px 15px;font-size:14px}}</style>
+<button id="btn-voltar-inicio" title="Sair do jogo e voltar ao site">⬅ Sair</button>
+<script>(function(){var b=document.getElementById('btn-voltar-inicio');
+['pointerdown','touchstart','mousedown'].forEach(function(ev){b.addEventListener(ev,function(e){e.stopPropagation();},{passive:true});});
+b.addEventListener('click',function(e){e.stopPropagation();location.href='../../';});})();</script>
+</body>
+</html>

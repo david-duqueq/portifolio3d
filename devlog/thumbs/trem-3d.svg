@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f8fd8"/>
+      <stop offset="0.55" stop-color="#9fd8f2"/>
+      <stop offset="1" stop-color="#fdf3d8"/>
+    </linearGradient>
+    <linearGradient id="grama" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6cb75f"/>
+      <stop offset="1" stop-color="#478a3e"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#ceu)"/>
+  <circle cx="556" cy="52" r="30" fill="#fff2b0"/>
+  <circle cx="556" cy="52" r="44" fill="#fff2b0" opacity="0.3"/>
+  <!-- Nuvens -->
+  <g fill="#ffffff" opacity="0.95">
+    <ellipse cx="96" cy="52" rx="52" ry="17"/>
+    <ellipse cx="128" cy="40" rx="36" ry="15"/>
+    <ellipse cx="430" cy="38" rx="44" ry="14"/>
+    <ellipse cx="458" cy="28" rx="28" ry="12"/>
+  </g>
+  <!-- Montanhas -->
+  <polygon points="-20,190 90,86 200,190" fill="#6d99bd"/>
+  <polygon points="62,116 90,86 118,116 102,108 90,120 76,108" fill="#ffffff"/>
+  <polygon points="440,190 545,78 650,190" fill="#5d8a72"/>
+  <polygon points="518,106 545,78 572,106 556,98 545,110 532,98" fill="#ffffff"/>
+  <polygon points="120,190 205,118 290,190" fill="#7fa8c9"/>
+  <polygon points="350,190 435,118 520,190" fill="#7fa8c9"/>
+
+  <!-- Chão e leito de brita -->
+  <rect y="188" width="640" height="172" fill="url(#grama)"/>
+  <polygon points="262,188 378,188 560,360 80,360" fill="#8d8578"/>
+  <g fill="#7c7466">
+    <circle cx="200" cy="320" r="5"/><circle cx="300" cy="344" r="6"/><circle cx="430" cy="330" r="5"/>
+    <circle cx="250" cy="270" r="4"/><circle cx="390" cy="280" r="4"/><circle cx="150" cy="350" r="6"/>
+    <circle cx="490" cy="352" r="6"/><circle cx="330" cy="240" r="3"/><circle cx="290" cy="215" r="3"/>
+  </g>
+
+  <!-- Dormentes em perspectiva (3 trilhos) -->
+  <g fill="#5d4630">
+    <polygon points="278,196 362,196 364,201 276,201"/>
+    <polygon points="268,212 372,212 376,219 264,219"/>
+    <polygon points="254,234 386,234 392,244 248,244"/>
+    <polygon points="234,264 406,264 414,278 226,278"/>
+    <polygon points="206,306 434,306 446,326 194,326"/>
+  </g>
+  <!-- Trilhos de aço -->
+  <g stroke="#d8e2ea" stroke-width="4" stroke-linecap="round">
+    <path d="M292 190 L196 360"/><path d="M308 190 L262 360"/>
+    <path d="M316 190 L300 360"/><path d="M324 190 L340 360"/>
+    <path d="M332 190 L378 360"/><path d="M348 190 L444 360"/>
+  </g>
+
+  <!-- Árvores e poste -->
+  <g>
+    <rect x="66" y="196" width="9" height="52" fill="#6b4a2f"/>
+    <circle cx="70" cy="172" r="34" fill="#2e8b57"/>
+    <circle cx="46" cy="190" r="22" fill="#35a065"/>
+    <circle cx="94" cy="190" r="22" fill="#27794b"/>
+    <polygon points="566,248 596,168 626,248" fill="#1f6b45"/>
+    <polygon points="574,206 596,142 618,206" fill="#27794b"/>
+    <rect x="591" y="246" width="10" height="26" fill="#5d4630"/>
+    <rect x="140" y="150" width="7" height="86" fill="#6b4a2f"/>
+    <rect x="122" y="156" width="44" height="6" fill="#6b4a2f"/>
+    <rect x="126" y="170" width="36" height="6" fill="#6b4a2f"/>
+  </g>
+
+  <!-- Trem vindo no trilho da direita -->
+  <g>
+    <ellipse cx="448" cy="300" rx="66" ry="11" fill="#000000" opacity="0.18"/>
+    <rect x="398" y="196" width="100" height="96" rx="10" fill="#c1273a"/>
+    <rect x="398" y="196" width="100" height="30" rx="10" fill="#d8dde2"/>
+    <rect x="410" y="202" width="76" height="20" rx="4" fill="#22384a"/>
+    <rect x="398" y="252" width="100" height="18" fill="#ffc93c"/>
+    <rect x="392" y="288" width="112" height="16" rx="4" fill="#22262c"/>
+    <circle cx="448" cy="240" r="13" fill="#fff6c8"/>
+    <circle cx="448" cy="240" r="19" fill="#fff6c8" opacity="0.35"/>
+    <circle cx="414" cy="240" r="7" fill="#fff6c8"/>
+    <circle cx="482" cy="240" r="7" fill="#fff6c8"/>
+    <rect x="434" y="178" width="28" height="20" rx="4" fill="#22262c"/>
+    <g fill="#9aa4ac" opacity="0.75">
+      <circle cx="448" cy="164" r="13"/><circle cx="462" cy="142" r="17"/><circle cx="482" cy="118" r="21"/>
+    </g>
+  </g>
+
+  <!-- Barreira no trilho da esquerda -->
+  <g>
+    <path d="M158 322 L172 272 M238 322 L224 272" stroke="#8a929c" stroke-width="7" stroke-linecap="round"/>
+    <g>
+      <rect x="150" y="258" width="24" height="24" fill="#e63946"/>
+      <rect x="174" y="258" width="24" height="24" fill="#ffffff"/>
+      <rect x="198" y="258" width="24" height="24" fill="#e63946"/>
+      <rect x="222" y="258" width="24" height="24" fill="#ffffff"/>
+    </g>
+    <circle cx="162" cy="248" r="7" fill="#ff3b30"/>
+    <circle cx="234" cy="248" r="7" fill="#ff3b30"/>
+  </g>
+
+  <!-- Moedas no trilho do meio -->
+  <g fill="#ffc93c" stroke="#d99a16" stroke-width="3">
+    <circle cx="276" cy="216" r="9"/>
+    <circle cx="262" cy="252" r="12"/>
+  </g>
+  <path d="M258 150 l5 12 13 1 -10 9 3 13 -11 -7 -11 7 3 -13 -10 -9 13 -1 z" fill="#ffd94d" stroke="#d99a16" stroke-width="2"/>
+
+  <!-- Dresina com personagem (trilho do meio, de costas) -->
+  <g>
+    <ellipse cx="320" cy="356" rx="74" ry="10" fill="#000000" opacity="0.2"/>
+    <circle cx="272" cy="338" r="17" fill="#22262c"/>
+    <circle cx="368" cy="338" r="17" fill="#22262c"/>
+    <circle cx="272" cy="338" r="7" fill="#c1273a"/>
+    <circle cx="368" cy="338" r="7" fill="#c1273a"/>
+    <rect x="252" y="310" width="136" height="20" rx="5" fill="#9a6c3c"/>
+    <rect x="252" y="292" width="136" height="20" rx="5" fill="#c1273a"/>
+    <!-- pernas -->
+    <path d="M302 292 l-6 -34 M338 292 l6 -34" stroke="#2b3a67" stroke-width="19" stroke-linecap="round"/>
+    <path d="M288 296 h26 M326 296 h26" stroke="#f2f4f6" stroke-width="11" stroke-linecap="round"/>
+    <!-- tronco verde com faixa amarela -->
+    <path d="M294 262 h52 l6 -52 h-64 z" fill="#2a9d6f"/>
+    <rect x="290" y="244" width="60" height="13" fill="#ffd94d"/>
+    <!-- braços p/ a alavanca -->
+    <path d="M292 222 L268 262 M348 222 L372 262" stroke="#a9744f" stroke-width="16" stroke-linecap="round"/>
+    <path d="M292 222 L282 240 M348 222 L358 240" stroke="#2a9d6f" stroke-width="18" stroke-linecap="round"/>
+    <path d="M320 268 L320 300 M282 264 h76" stroke="#6b4a2f" stroke-width="8" stroke-linecap="round"/>
+    <!-- cabeça com dreadlocks -->
+    <circle cx="320" cy="186" r="27" fill="#a9744f"/>
+    <g stroke="#241812" stroke-width="10" stroke-linecap="round">
+      <path d="M298 168 q-8 34 -4 58"/>
+      <path d="M310 162 q-4 36 0 62"/>
+      <path d="M322 161 q2 36 6 60"/>
+      <path d="M334 164 q8 32 12 54"/>
+      <path d="M344 172 q10 28 10 48"/>
+    </g>
+    <path d="M293 180 a27 27 0 0 1 54 0 l0 -6 a27 20 0 0 0 -54 0 z" fill="#241812"/>
+    <rect x="293" y="168" width="54" height="10" rx="5" fill="#ffd94d"/>
+  </g>
+</svg>

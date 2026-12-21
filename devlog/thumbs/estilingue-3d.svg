@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b7cd3"/>
+      <stop offset="1" stop-color="#cfeefb"/>
+    </linearGradient>
+    <linearGradient id="grama" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#52bc63"/>
+      <stop offset="1" stop-color="#2b8a3e"/>
+    </linearGradient>
+  </defs>
+
+  <!-- céu, sol, nuvens e colinas -->
+  <rect width="640" height="215" fill="url(#ceu)"/>
+  <circle cx="566" cy="50" r="30" fill="#ffe9a3"/>
+  <g fill="#ffffff" opacity="0.92">
+    <ellipse cx="250" cy="46" rx="54" ry="17"/>
+    <ellipse cx="284" cy="36" rx="34" ry="15"/>
+    <ellipse cx="110" cy="66" rx="48" ry="15"/>
+    <ellipse cx="140" cy="57" rx="28" ry="12"/>
+  </g>
+  <ellipse cx="70" cy="228" rx="210" ry="56" fill="#4c9a58"/>
+  <ellipse cx="590" cy="222" rx="220" ry="62" fill="#43924f"/>
+
+  <!-- árvores redondas -->
+  <g>
+    <rect x="302" y="168" width="10" height="40" fill="#6b4a2b"/>
+    <circle cx="307" cy="140" r="42" fill="#2e7d3b"/>
+    <circle cx="338" cy="158" r="28" fill="#37934a"/>
+    <rect x="36" y="150" width="11" height="48" fill="#6b4a2b"/>
+    <circle cx="42" cy="118" r="46" fill="#2e7d3b"/>
+    <circle cx="76" cy="140" r="30" fill="#37934a"/>
+  </g>
+
+  <!-- gramado com faixas e clareira de terra -->
+  <rect x="0" y="205" width="640" height="155" fill="url(#grama)"/>
+  <polygon points="60,360 130,205 205,205 170,360" fill="#ffffff" opacity="0.10"/>
+  <polygon points="330,360 370,205 445,205 470,360" fill="#ffffff" opacity="0.10"/>
+  <polygon points="0,306 640,282 640,318 0,344" fill="#d3b57e"/>
+
+  <!-- trajetória pontilhada -->
+  <g fill="#ffffff" opacity="0.95">
+    <circle cx="205" cy="168" r="6"/>
+    <circle cx="252" cy="132" r="6"/>
+    <circle cx="304" cy="106" r="6"/>
+    <circle cx="358" cy="92" r="6"/>
+    <circle cx="412" cy="92" r="6"/>
+    <circle cx="462" cy="106" r="6"/>
+  </g>
+  <!-- pedra voando -->
+  <circle cx="500" cy="128" r="15" fill="#868e96"/>
+  <circle cx="494" cy="122" r="5" fill="#ced4da"/>
+
+  <!-- estrutura de blocos com vidro e estrela -->
+  <g stroke="#7c4f22" stroke-width="3">
+    <g fill="#c98d4b">
+      <rect x="492" y="262" width="42" height="42"/>
+      <rect x="536" y="262" width="42" height="42"/>
+      <rect x="580" y="262" width="42" height="42"/>
+      <rect x="514" y="218" width="42" height="42"/>
+    </g>
+    <g stroke-linecap="round">
+      <line x1="496" y1="266" x2="530" y2="300"/><line x1="530" y1="266" x2="496" y2="300"/>
+      <line x1="540" y1="266" x2="574" y2="300"/><line x1="574" y1="266" x2="540" y2="300"/>
+      <line x1="518" y1="222" x2="552" y2="256"/><line x1="552" y1="222" x2="518" y2="256"/>
+    </g>
+  </g>
+  <g>
+    <rect x="558" y="218" width="42" height="42" fill="#a5d8f5" stroke="#5b9bc4" stroke-width="3"/>
+    <polygon points="566,260 584,218 596,218 578,260" fill="#ffffff" opacity="0.55"/>
+    <rect x="536" y="174" width="42" height="42" fill="#9aa5b1" stroke="#5b6672" stroke-width="3"/>
+    <line x1="536" y1="195" x2="578" y2="195" stroke="#5b6672" stroke-width="3"/>
+  </g>
+  <!-- estrela dourada no topo -->
+  <polygon points="557,112 566,138 594,138 572,154 580,181 557,165 534,181 542,154 520,138 548,138"
+           fill="#ffc61a" stroke="#e08a00" stroke-width="3" stroke-linejoin="round"/>
+  <!-- bloco tombando no ar -->
+  <g transform="rotate(38 478 196)">
+    <rect x="457" y="175" width="42" height="42" fill="#c98d4b" stroke="#7c4f22" stroke-width="3"/>
+    <line x1="461" y1="179" x2="495" y2="213" stroke="#7c4f22" stroke-width="3"/>
+    <line x1="495" y1="179" x2="461" y2="213" stroke="#7c4f22" stroke-width="3"/>
+  </g>
+
+  <!-- estilingue puxado -->
+  <g>
+    <!-- toco e tronco -->
+    <ellipse cx="140" cy="308" rx="52" ry="14" fill="#6e4520"/>
+    <path d="M126,308 L132,206 L148,206 L154,308 Z" fill="#8a5a2e"/>
+    <!-- braços da forquilha -->
+    <path d="M134,214 L96,138 L116,128 L142,196 Z" fill="#8a5a2e"/>
+    <path d="M146,214 L184,138 L164,128 L138,196 Z" fill="#8a5a2e"/>
+    <circle cx="106" cy="133" r="13" fill="#6e4520"/>
+    <circle cx="174" cy="133" r="13" fill="#6e4520"/>
+    <!-- elásticos esticados até a bolsa puxada -->
+    <line x1="106" y1="133" x2="66" y2="196" stroke="#d6336c" stroke-width="8" stroke-linecap="round"/>
+    <line x1="174" y1="133" x2="66" y2="196" stroke="#d6336c" stroke-width="8" stroke-linecap="round"/>
+    <!-- bolsa de couro + pedra -->
+    <rect x="38" y="196" width="56" height="26" rx="8" fill="#7a4a21" transform="rotate(-18 66 209)"/>
+    <circle cx="66" cy="188" r="21" fill="#868e96"/>
+    <circle cx="58" cy="180" r="6" fill="#ced4da"/>
+    <!-- pedras de reserva -->
+    <circle cx="212" cy="298" r="16" fill="#868e96"/>
+    <circle cx="242" cy="300" r="16" fill="#868e96"/>
+    <circle cx="227" cy="274" r="16" fill="#868e96"/>
+    <circle cx="221" cy="268" r="5" fill="#ced4da"/>
+    <!-- bandeirinha -->
+    <line x1="76" y1="308" x2="76" y2="232" stroke="#6e4520" stroke-width="6"/>
+    <polygon points="76,232 124,244 76,258" fill="#2b8a3e"/>
+  </g>
+
+  <!-- título -->
+  <text x="320" y="348" text-anchor="middle" font-family="Inter, Arial, sans-serif"
+        font-size="44" font-weight="900" fill="#ffffff"
+        stroke="rgba(20,50,16,0.85)" stroke-width="7" paint-order="stroke">ESTILINGUE 3D</text>
+</svg>

@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Memória 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; }
+  body { font-family:'Inter', system-ui, sans-serif; background:#2b2a5e; color:#fff; }
+  #cena { position:fixed; inset:0; }
+  #cena canvas { display:block; touch-action:none; }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:none; align-items:stretch; justify-content:center; gap:8px; flex-wrap:nowrap;
+    padding:10px 12px; pointer-events:none;
+  }
+  body.jogando #hud { display:flex; }
+  .hud-caixa {
+    background:rgba(24,20,64,.72); border:1px solid rgba(255,255,255,.22);
+    border-radius:14px; padding:7px 14px; text-align:center; min-width:82px;
+  }
+  .hud-caixa .rotulo { font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#c9c2ff; }
+  .hud-caixa .valor { font-size:24px; font-weight:900; line-height:1.15; }
+  #hud-score { color:#ffd94d; }
+  #hud-tempo.acabando { color:#ff5252; }
+  #tempo-fundo { height:5px; background:rgba(255,255,255,.22); border-radius:99px; margin-top:4px; overflow:hidden; }
+  #tempo-barra { height:100%; width:100%; background:#37d67a; border-radius:99px; }
+
+  #prompt {
+    position:fixed; left:50%; bottom:14px; transform:translateX(-50%);
+    z-index:14; pointer-events:none; text-align:center; display:none;
+    font-size:clamp(14px,3.6vw,22px); max-width:94vw; font-weight:900;
+    text-shadow:0 3px 14px rgba(0,0,0,.7); white-space:nowrap;
+    background:rgba(24,20,64,.6); padding:7px 20px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.3);
+  }
+  body.jogando #prompt { display:block; }
+
+  #aviso {
+    position:fixed; left:50%; top:30%; transform:translate(-50%,-50%) scale(.9);
+    z-index:16; pointer-events:none; text-align:center; opacity:0;
+    font-size:clamp(28px,7vw,52px); font-weight:900;
+    text-shadow:0 3px 16px rgba(0,0,0,.7); transition:opacity .25s, transform .25s;
+    white-space:nowrap; max-width:96vw;
+    background:rgba(24,20,64,.72); padding:14px 34px; border-radius:22px;
+    border:2px solid rgba(255,217,77,.75);
+  }
+  #aviso.mostrar { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #aviso small { display:block; font-size:clamp(14px,3.4vw,20px); font-weight:700; color:#e6e2ff; margin-top:4px; }
+
+  .flutuante {
+    position:fixed; z-index:15; pointer-events:none; font-weight:900;
+    transform:translate(-50%,-50%); text-shadow:0 2px 8px rgba(0,0,0,.85);
+    animation:sobe 1.3s ease-out forwards; white-space:nowrap;
+  }
+  @keyframes sobe {
+    0% { opacity:0; transform:translate(-50%,-30%) scale(.6); }
+    16% { opacity:1; transform:translate(-50%,-60%) scale(1.18); }
+    100% { opacity:0; transform:translate(-50%,-220%) scale(1); }
+  }
+
+  /* ---------- Telas (início / fim) ---------- */
+  .tela {
+    position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+    padding:14px; background:radial-gradient(ellipse at center, rgba(18,14,54,.14), rgba(18,14,54,.62));
+  }
+  .tela.oculta { display:none; }
+  .painel {
+    width:min(470px, 100%); max-height:calc(100vh - 28px); overflow-y:auto;
+    background:rgba(26,22,70,.93); border:1px solid rgba(255,255,255,.18);
+    border-radius:22px; padding:26px 26px 22px; text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,.55); backdrop-filter:blur(8px);
+  }
+  .painel h1 { font-size:clamp(28px, 7vw, 40px); font-weight:900; letter-spacing:-.01em; }
+  .painel h2 { font-size:clamp(24px, 6vw, 32px); font-weight:900; }
+  .como-jogar { color:#ddd8ff; font-size:15px; line-height:1.55; margin:10px 0 14px; }
+  .fases { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:0 0 18px; }
+  .fases span { background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.18);
+    border-radius:999px; padding:4px 11px; font-size:13px; font-weight:700; }
+  .fases b { color:#ffd94d; }
+  .botao {
+    display:block; width:100%; border:none; cursor:pointer; font-family:inherit;
+    font-size:19px; font-weight:900; padding:15px 20px; border-radius:15px;
+    background:linear-gradient(180deg,#8b5cf6,#6d28d9); color:#fff;
+    box-shadow:0 8px 22px rgba(109,40,217,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .08s, filter .15s;
+  }
+  .botao:hover { filter:brightness(1.12); }
+  .botao:active { transform:scale(.97); }
+  .botao.secundario {
+    background:rgba(255,255,255,.1); box-shadow:none; border:1px solid rgba(255,255,255,.25);
+    font-size:16px; padding:12px 20px; margin-top:10px;
+  }
+  .botao:disabled { opacity:.45; cursor:default; filter:none; transform:none; }
+
+  .ranking { margin-top:20px; text-align:left; }
+  .ranking h3 { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#ffd94d; text-align:center; margin-bottom:8px; }
+  .ranking ol { list-style:none; }
+  .ranking li { display:flex; align-items:center; gap:10px; padding:6px 12px; border-radius:10px; font-size:15px; font-weight:600; }
+  .ranking li:nth-child(odd) { background:rgba(255,255,255,.06); }
+  .ranking .pos { width:26px; text-align:center; font-weight:900; color:#c9c2ff; }
+  .ranking li:nth-child(1) .pos { color:#ffd94d; }
+  .ranking li:nth-child(2) .pos { color:#e8edf5; }
+  .ranking li:nth-child(3) .pos { color:#f0a35e; }
+  .ranking .nome { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.04em; }
+  .ranking .pontos { font-weight:900; color:#ffd94d; }
+  .ranking .vazio { text-align:center; color:#c9c2ff; font-size:14px; padding:8px 0; }
+
+  .estatisticas { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:8px; margin:18px 0 6px; }
+  .estatisticas .caixa { background:rgba(255,255,255,.07); border-radius:14px; padding:12px 6px; }
+  .estatisticas .rotulo { font-size:9.5px; font-weight:800; letter-spacing:.11em; text-transform:uppercase; color:#c9c2ff; }
+  .estatisticas .valor { font-size:22px; font-weight:900; margin-top:2px; }
+  #score-final { font-size:56px; font-weight:900; color:#ffd94d; line-height:1.05; text-shadow:0 4px 24px rgba(255,180,0,.35); }
+  .rotulo-score { font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:#c9c2ff; margin-top:14px; }
+  #campo-nome {
+    width:100%; margin:16px 0 10px; padding:14px; border-radius:14px; text-align:center;
+    border:2px solid rgba(255,255,255,.25); background:rgba(0,0,0,.35); color:#fff;
+    font-family:inherit; font-size:19px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; outline:none;
+  }
+  #campo-nome:focus { border-color:#ffd94d; }
+  #msg-salvar { min-height:20px; font-size:14px; color:#37d67a; font-weight:700; margin-top:8px; }
+
+  #btn-som {
+    position:fixed; right:12px; bottom:12px; z-index:40; width:48px; height:48px;
+    border-radius:50%; border:1px solid rgba(255,255,255,.35); cursor:pointer;
+    background:rgba(24,20,64,.75); font-size:22px; line-height:1; backdrop-filter:blur(6px);
+  }
+  #btn-encerrar {
+    position:fixed; right:12px; bottom:70px; z-index:40; display:none;
+    border:1px solid rgba(255,255,255,.35); cursor:pointer; color:#fff;
+    background:rgba(24,20,64,.75); font-family:inherit; font-size:14px; font-weight:800;
+    padding:10px 16px; border-radius:999px; backdrop-filter:blur(6px);
+  }
+  body.jogando #btn-encerrar { display:block; }
+
+  @media (max-width:560px) {
+    .hud-caixa { min-width:0; flex:1; padding:6px 4px; border-radius:11px; }
+    .hud-caixa .valor { font-size:16px; }
+    .hud-caixa .rotulo { font-size:8px; letter-spacing:.08em; }
+    #hud { gap:5px; padding:8px; }
+    .painel { padding:20px 18px 16px; }
+    #prompt { bottom:122px; }
+    .estatisticas .valor { font-size:18px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cena"></div>
+<div id="prompt"></div>
+<div id="aviso"></div>
+
+<!-- HUD da partida -->
+<div id="hud">
+  <div class="hud-caixa">
+    <div class="rotulo">Pontos</div>
+    <div class="valor" id="hud-score">0</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Tempo</div>
+    <div class="valor" id="hud-tempo">3:00</div>
+    <div id="tempo-fundo"><div id="tempo-barra"></div></div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Fase</div>
+    <div class="valor" id="hud-fase">1/4</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Pares</div>
+    <div class="valor" id="hud-pares">0/6</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Erros</div>
+    <div class="valor" id="hud-erros">0</div>
+  </div>
+</div>
+
+<button id="btn-encerrar" title="Encerrar a partida agora">⏹ Encerrar</button>
+<button id="btn-som" title="Ligar/desligar som">🔊</button>
+
+<!-- Tela inicial -->
+<div class="tela" id="tela-inicio">
+  <div class="painel">
+    <h1>🃏 Memória 3D</h1>
+    <p class="como-jogar"><b>Toque nas cartas</b> para virar e ache os pares iguais!
+      Par certo vale <b>100 pontos</b>, erro tira <b>5</b>. São <b>4 fases</b> cada vez maiores
+      e você tem <b>3 minutos</b> no total. No computador, use as <b>setas + Enter</b>.</p>
+    <div class="fases">
+      <span>Fase 1 <b>6 pares</b></span><span>Fase 2 <b>8 pares</b></span>
+      <span>Fase 3 <b>10 pares</b></span><span>Fase 4 <b>12 pares</b></span>
+    </div>
+    <button class="botao" id="btn-jogar">▶ Jogar</button>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-inicio"><li class="vazio">Carregando…</li></ol>
+    </div>
+  </div>
+</div>
+
+<!-- Tela de fim de jogo -->
+<div class="tela oculta" id="tela-fim">
+  <div class="painel">
+    <h2 id="fim-titulo">🧠 Fim da partida!</h2>
+    <div class="rotulo-score">Sua pontuação</div>
+    <div id="score-final">0</div>
+    <div class="estatisticas">
+      <div class="caixa"><div class="rotulo">Fases</div><div class="valor" id="fim-fases">0/4</div></div>
+      <div class="caixa"><div class="rotulo">Pares</div><div class="valor" id="fim-pares">0</div></div>
+      <div class="caixa"><div class="rotulo">Erros</div><div class="valor" id="fim-erros">0</div></div>
+      <div class="caixa"><div class="rotulo">Tempo</div><div class="valor" id="fim-tempo">0:00</div></div>
+    </div>
+    <input id="campo-nome" type="text" maxlength="12" placeholder="SEU NOME" autocomplete="off">
+    <button class="botao" id="btn-salvar">💾 Salvar no ranking</button>
+    <div id="msg-salvar"></div>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-fim"><li class="vazio">Carregando…</li></ol>
+    </div>
+    <button class="botao" id="btn-denovo" style="margin-top:18px">🔁 Jogar de novo</button>
+    <button class="botao secundario" id="btn-sair-fim">⬅ Sair</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   Memória 3D — jogo de navegador em arquivo único
+   4 fases (6/8/10/12 pares) em 3 minutos no total.
+   Score = pares x 100
+         + bônus de fase concluída (200 x nº da fase)
+         + bônus de tempo por fase: max(0, pares*8 - segundos
+           gastos na fase) x 10
+         - erros x 5   (score nunca fica negativo)
+   Máximo teórico (sem erros, fase no tempo mínimo de animação
+   ~1 s/par): pares 3600 + fases 2000 + tempo ~2520 = ~8120.
+   Cap sugerido p/ a regra do Firebase (board-memoria): 10000.
+   ============================================================ */
+
+// ---------- Configuração ----------
+var TEMPO_JOGO = 180;                   // 3 minutos de partida
+var FASES = [                           // pares, colunas x linhas (paisagem; retrato transposto)
+  { pares: 6,  colunas: 4, linhas: 3 },
+  { pares: 8,  colunas: 4, linhas: 4 },
+  { pares: 10, colunas: 5, linhas: 4 },
+  { pares: 12, colunas: 6, linhas: 4 }
+];
+var ICONES = [
+  { emoji: '🚀', fundo: '#dbeafe', borda: '#3b82f6' },
+  { emoji: '🍓', fundo: '#ffe4e6', borda: '#f43f5e' },
+  { emoji: '⚽', fundo: '#dcfce7', borda: '#22c55e' },
+  { emoji: '🎸', fundo: '#fef3c7', borda: '#f59e0b' },
+  { emoji: '🐶', fundo: '#ffedd5', borda: '#f97316' },
+  { emoji: '🌻', fundo: '#fef9c3', borda: '#eab308' },
+  { emoji: '⭐', fundo: '#fef9c3', borda: '#d97706' },
+  { emoji: '🍕', fundo: '#fee2e2', borda: '#ef4444' },
+  { emoji: '🦋', fundo: '#ede9fe', borda: '#8b5cf6' },
+  { emoji: '🍎', fundo: '#ffe4e6', borda: '#e11d48' },
+  { emoji: '🚗', fundo: '#cffafe', borda: '#06b6d4' },
+  { emoji: '🎈', fundo: '#fce7f3', borda: '#ec4899' }
+];
+var URL_RANKING = 'https://david-duque-default-rtdb.firebaseio.com/board-memoria.json';
+var CHAVE_LOCAL = 'memoria3d_board_local';
+var CHAVE_NOME = 'memoria3d_nome';
+var CARTA_L = 1.0, CARTA_A = 1.34, CARTA_E = 0.07, ESPACO = 0.17;
+
+// ---------- Estado da partida ----------
+var jogando = false;
+var fase = 1;                           // 1..4
+var score = 0, erros = 0, tentativas = 0;
+var paresFase = 0, paresTotal = 0, fasesCompletas = 0;
+var tempoRestante = TEMPO_JOGO, tempoFase = 0, tempoUsado = 0;
+var cartas = [];                        // {icone, mesh, virada, combinada, giro, giroAlvo, escala}
+var primeira = null;                    // primeira carta virada da tentativa
+var bloqueado = false;                  // durante animação de erro/fase
+var cursor = 0;                         // carta destacada (teclado)
+var cursorVisivel = false;
+var colunasAtual = 4, linhasAtual = 3;
+var salvo = false;
+var tempoTotal = 0;
+
+function el(id) { return document.getElementById(id); }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function formatarTempo(s) {
+  s = Math.max(0, Math.ceil(s));
+  return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+}
+
+// ---------- Áudio (WebAudio, sem arquivos) ----------
+var audioCtx = null, somLigado = true;
+function iniciarAudio() {
+  if (!audioCtx) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function tom(freqIni, freqFim, dur, tipo, volume, atraso) {
+  if (!audioCtx || !somLigado) return;
+  var t = audioCtx.currentTime + (atraso || 0);
+  var osc = audioCtx.createOscillator(), ganho = audioCtx.createGain();
+  osc.type = tipo || 'sine';
+  osc.frequency.setValueAtTime(freqIni, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(freqFim, 1), t + dur);
+  ganho.gain.setValueAtTime(volume || 0.16, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(ganho); ganho.connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + dur + 0.02);
+}
+function ruido(dur, freqIni, freqFim, volume, atraso) {
+  if (!audioCtx || !somLigado) return;
+  var t = audioCtx.currentTime + (atraso || 0);
+  var buffer = audioCtx.createBuffer(1, Math.max(1, audioCtx.sampleRate * dur), audioCtx.sampleRate);
+  var dados = buffer.getChannelData(0);
+  for (var i = 0; i < dados.length; i++) dados[i] = (Math.random() * 2 - 1) * (1 - i / dados.length);
+  var fonte = audioCtx.createBufferSource(); fonte.buffer = buffer;
+  var filtro = audioCtx.createBiquadFilter(); filtro.type = 'bandpass'; filtro.Q.value = 1.1;
+  filtro.frequency.setValueAtTime(freqIni, t);
+  filtro.frequency.exponentialRampToValueAtTime(freqFim, t + dur);
+  var ganho = audioCtx.createGain();
+  ganho.gain.setValueAtTime(volume, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  fonte.connect(filtro); filtro.connect(ganho); ganho.connect(audioCtx.destination);
+  fonte.start(t);
+}
+function somVirar() { ruido(0.16, 1200, 3200, 0.13); tom(500, 760, 0.1, 'triangle', 0.07); }
+function somAcerto() {
+  tom(659, 659, 0.14, 'triangle', 0.2, 0);
+  tom(880, 880, 0.14, 'triangle', 0.2, 0.1);
+  tom(1318, 1318, 0.28, 'sine', 0.18, 0.2);
+}
+function somErro() { tom(240, 160, 0.28, 'sawtooth', 0.09); tom(180, 130, 0.3, 'triangle', 0.12, 0.05); }
+function somFase() {
+  [523, 659, 784, 1046].forEach(function (f, i) { tom(f, f, 0.22, 'triangle', 0.2, i * 0.13); });
+  tom(1318, 1568, 0.45, 'sine', 0.16, 0.55);
+}
+function somFim() {
+  tom(523, 523, 0.18, 'triangle', 0.2, 0);
+  tom(659, 659, 0.18, 'triangle', 0.2, 0.16);
+  tom(784, 784, 0.38, 'triangle', 0.22, 0.32);
+}
+
+// ---------- Cena 3D ----------
+var cena = new THREE.Scene();
+cena.background = new THREE.Color(0x35307a);
+cena.fog = new THREE.Fog(0x35307a, 26, 60);
+
+var camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 120);
+camera.position.set(0, 2.2, 11);
+camera.lookAt(0, -0.25, 0);
+
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+el('cena').appendChild(renderer.domElement);
+
+cena.add(new THREE.AmbientLight(0xdcd6ff, 0.58));
+var luz = new THREE.DirectionalLight(0xfff3d6, 0.78);
+luz.position.set(5, 9, 10);
+luz.castShadow = true;
+luz.shadow.mapSize.set(1024, 1024);
+luz.shadow.camera.left = -9; luz.shadow.camera.right = 9;
+luz.shadow.camera.top = 8; luz.shadow.camera.bottom = -8;
+luz.shadow.camera.far = 40;
+cena.add(luz);
+var luzRosa = new THREE.PointLight(0xff8fd0, 0.5, 30);
+luzRosa.position.set(-8, 3, 6);
+cena.add(luzRosa);
+var luzAzul = new THREE.PointLight(0x6fd3ff, 0.5, 30);
+luzAzul.position.set(8, 2, 6);
+cena.add(luzAzul);
+
+function material(cor) { return new THREE.MeshLambertMaterial({ color: cor }); }
+
+var tapete, bordaTapete;
+// Fundo: parede com gradiente + mesa de madeira embaixo
+(function cenario() {
+  var cv = document.createElement('canvas'); cv.width = 4; cv.height = 256;
+  var g = cv.getContext('2d');
+  var grad = g.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, '#4c1d95'); grad.addColorStop(0.55, '#35307a'); grad.addColorStop(1, '#1e1b4b');
+  g.fillStyle = grad; g.fillRect(0, 0, 4, 256);
+  var parede = new THREE.Mesh(new THREE.PlaneGeometry(70, 36),
+    new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cv) }));
+  parede.position.set(0, 4, -3.4);
+  parede.receiveShadow = true;
+  cena.add(parede);
+
+  var cvMesa = document.createElement('canvas'); cvMesa.width = 256; cvMesa.height = 256;
+  var gm = cvMesa.getContext('2d');
+  for (var i = 0; i < 6; i++) {
+    gm.fillStyle = i % 2 ? '#7c4a21' : '#8a5727';
+    gm.fillRect(0, i * 43, 256, 43);
+    gm.fillStyle = 'rgba(40,20,5,.55)';
+    gm.fillRect(0, i * 43, 256, 3);
+    for (var j = 0; j < 22; j++) {
+      gm.strokeStyle = 'rgba(60,32,10,' + (0.15 + Math.random() * 0.25) + ')';
+      gm.lineWidth = 1.4;
+      var y = i * 43 + 5 + Math.random() * 34;
+      gm.beginPath(); gm.moveTo(0, y); gm.bezierCurveTo(80, y + 3, 170, y - 3, 256, y + 2); gm.stroke();
+    }
+  }
+  var texMesa = new THREE.CanvasTexture(cvMesa);
+  texMesa.wrapS = texMesa.wrapT = THREE.RepeatWrapping;
+  texMesa.repeat.set(4, 2);
+  var mesa = new THREE.Mesh(new THREE.BoxGeometry(46, 0.5, 16),
+    new THREE.MeshLambertMaterial({ map: texMesa }));
+  mesa.position.set(0, -4.55, 2.5);
+  mesa.receiveShadow = true;
+  cena.add(mesa);
+  // Tapete de jogo sobre a mesa (atrás das cartas, recebe as sombras)
+  tapete = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material(0x14532d));
+  tapete.position.set(0, 0.1, -0.85);
+  tapete.receiveShadow = true;
+  cena.add(tapete);
+  bordaTapete = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material(0xd4a017));
+  bordaTapete.position.set(0, 0.1, -0.92);
+  cena.add(bordaTapete);
+})();
+
+// Enfeites flutuantes: estrelas e bolinhas coloridas nas laterais
+var enfeites = [];
+(function montarEnfeites() {
+  var cores = [0xffd94d, 0xff8fd0, 0x6fd3ff, 0x7bf1a8, 0xffa94d, 0xc4b5fd];
+  for (var i = 0; i < 34; i++) {
+    var lado = i % 2 ? 1 : -1;
+    var m;
+    if (i % 3 === 0) {
+      m = new THREE.Mesh(new THREE.OctahedronGeometry(0.16 + Math.random() * 0.14),
+        new THREE.MeshLambertMaterial({ color: cores[i % cores.length], emissive: cores[i % cores.length], emissiveIntensity: 0.35 }));
+    } else {
+      m = new THREE.Mesh(new THREE.SphereGeometry(0.09 + Math.random() * 0.1, 12, 10),
+        new THREE.MeshLambertMaterial({ color: cores[i % cores.length], emissive: cores[i % cores.length], emissiveIntensity: 0.3 }));
+    }
+    m.position.set(lado * (5.6 + Math.random() * 4.5), -3.4 + Math.random() * 7.6, -1.6 + Math.random() * 1.6);
+    m.userData = { fase: Math.random() * 10, yBase: m.position.y, giro: (Math.random() - 0.5) * 1.6 };
+    cena.add(m);
+    enfeites.push(m);
+  }
+})();
+
+// ---------- Texturas das cartas (CanvasTexture) ----------
+function retanguloArredondado(g, x, y, l, a, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + l, y, x + l, y + a, r);
+  g.arcTo(x + l, y + a, x, y + a, r);
+  g.arcTo(x, y + a, x, y, r);
+  g.arcTo(x, y, x + l, y, r);
+  g.closePath();
+}
+var texturaVerso = (function () {
+  var cv = document.createElement('canvas'); cv.width = 256; cv.height = 344;
+  var g = cv.getContext('2d');
+  var grad = g.createLinearGradient(0, 0, 256, 344);
+  grad.addColorStop(0, '#312e81'); grad.addColorStop(0.55, '#4c1d95'); grad.addColorStop(1, '#6d28d9');
+  g.fillStyle = grad; g.fillRect(0, 0, 256, 344);
+  // Padrão de losangos
+  g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 2;
+  for (var i = -8; i < 12; i++) {
+    g.beginPath(); g.moveTo(i * 36, 0); g.lineTo(i * 36 + 172, 344); g.stroke();
+    g.beginPath(); g.moveTo(i * 36 + 172, 0); g.lineTo(i * 36, 344); g.stroke();
+  }
+  // Moldura dourada dupla
+  g.strokeStyle = '#ffd94d'; g.lineWidth = 8;
+  retanguloArredondado(g, 12, 12, 232, 320, 22); g.stroke();
+  g.strokeStyle = 'rgba(255,217,77,.55)'; g.lineWidth = 3;
+  retanguloArredondado(g, 26, 26, 204, 292, 16); g.stroke();
+  // Círculo central com DKB
+  g.beginPath(); g.arc(128, 172, 74, 0, Math.PI * 2);
+  g.fillStyle = 'rgba(20,16,60,.72)'; g.fill();
+  g.strokeStyle = '#ffd94d'; g.lineWidth = 5; g.stroke();
+  g.fillStyle = '#ffd94d';
+  g.font = '900 56px Inter, Arial, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('DKB', 128, 168);
+  g.font = '34px Arial, sans-serif';
+  g.fillText('⭐', 128, 218);
+  g.fillStyle = '#ffffff';
+  g.font = '900 25px Inter, Arial, sans-serif';
+  g.fillText('MEMÓRIA', 128, 62);
+  g.fillText('3D', 128, 292);
+  var tex = new THREE.CanvasTexture(cv);
+  tex.anisotropy = 4;
+  return tex;
+})();
+
+var texturasFrente = ICONES.map(function (icone) {
+  var cv = document.createElement('canvas'); cv.width = 256; cv.height = 344;
+  var g = cv.getContext('2d');
+  var grad = g.createLinearGradient(0, 0, 0, 344);
+  grad.addColorStop(0, icone.fundo); grad.addColorStop(0.5, '#ffffff'); grad.addColorStop(1, icone.fundo);
+  g.fillStyle = grad; g.fillRect(0, 0, 256, 344);
+  // Bolinhas decorativas suaves
+  g.fillStyle = 'rgba(255,255,255,.55)';
+  [[38, 46, 15], [218, 60, 11], [46, 300, 12], [212, 292, 16], [128, 34, 8]].forEach(function (b) {
+    g.beginPath(); g.arc(b[0], b[1], b[2], 0, Math.PI * 2); g.fill();
+  });
+  g.strokeStyle = icone.borda; g.lineWidth = 10;
+  retanguloArredondado(g, 11, 11, 234, 322, 24); g.stroke();
+  g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 3;
+  retanguloArredondado(g, 26, 26, 204, 292, 17); g.stroke();
+  // Círculo colorido atrás do emoji
+  g.beginPath(); g.arc(128, 172, 96, 0, Math.PI * 2);
+  g.globalAlpha = 0.20; g.fillStyle = icone.borda; g.fill(); g.globalAlpha = 1;
+  g.strokeStyle = icone.borda; g.lineWidth = 4; g.globalAlpha = 0.5; g.stroke(); g.globalAlpha = 1;
+  // Emoji grande no centro
+  g.font = '158px "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(icone.emoji, 128, 178);
+  var tex = new THREE.CanvasTexture(cv);
+  tex.anisotropy = 4;
+  return tex;
+});
+
+// Partículas de brilho ao acertar o par (pool)
+var particulas = [];
+(function montarParticulas() {
+  var cores = [0xffd94d, 0x7bf1a8, 0xff8fd0, 0x6fd3ff, 0xffffff];
+  for (var i = 0; i < 90; i++) {
+    var m = new THREE.Mesh(new THREE.OctahedronGeometry(0.055),
+      new THREE.MeshBasicMaterial({ color: cores[i % cores.length], transparent: true, opacity: 0.95 }));
+    m.visible = false;
+    cena.add(m);
+    particulas.push({ mesh: m, vel: new THREE.Vector3(), idade: 99 });
+  }
+})();
+function explodirBrilho(x, y, z) {
+  var feitos = 0;
+  for (var i = 0; i < particulas.length && feitos < 22; i++) {
+    var p = particulas[i];
+    if (p.idade < 0.85) continue;
+    p.idade = 0;
+    p.mesh.visible = true;
+    p.mesh.position.set(x, y, z + 0.25);
+    var ang = Math.random() * Math.PI * 2, raio = 0.7 + Math.random() * 1.7;
+    p.vel.set(Math.cos(ang) * raio, Math.sin(ang) * raio + 1.1, 0.6 + Math.random() * 0.9);
+    feitos++;
+  }
+}
+
+// Destaque do cursor do teclado (moldura dourada)
+var molduraCursor = (function () {
+  var grupo = new THREE.Group();
+  var mat = new THREE.MeshBasicMaterial({ color: 0xffd94d });
+  var esp = 0.055, l = CARTA_L + 0.16, a = CARTA_A + 0.16;
+  [[0, a / 2, l, esp], [0, -a / 2, l, esp], [-l / 2, 0, esp, a], [l / 2, 0, esp, a]].forEach(function (p) {
+    var barra = new THREE.Mesh(new THREE.BoxGeometry(p[2], p[3], 0.03), mat);
+    barra.position.set(p[0], p[1], 0);
+    grupo.add(barra);
+  });
+  grupo.visible = false;
+  cena.add(grupo);
+  return grupo;
+})();
+
+// ---------- Montagem da grade de cartas ----------
+var grupoCartas = new THREE.Group();
+cena.add(grupoCartas);
+var geometriaCarta = new THREE.BoxGeometry(CARTA_L, CARTA_A, CARTA_E);
+var materialBorda = material(0xf3ead8);
+
+function embaralhar(lista) {
+  for (var i = lista.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = lista[i]; lista[i] = lista[j]; lista[j] = t;
+  }
+  return lista;
+}
+
+function montarFase() {
+  // Limpa as cartas da fase anterior
+  cartas.forEach(function (c) {
+    grupoCartas.remove(c.mesh);
+    c.mesh.material.forEach(function (m) { if (m !== materialBorda) m.dispose(); });
+  });
+  cartas = [];
+  primeira = null;
+  bloqueado = true;                       // libera depois da distribuição
+  paresFase = 0;
+  tempoFase = 0;
+
+  var cfg = FASES[fase - 1];
+  var retrato = innerWidth < innerHeight;
+  colunasAtual = retrato ? cfg.linhas : cfg.colunas;
+  linhasAtual = retrato ? cfg.colunas : cfg.linhas;
+
+  var sorteio = [];
+  for (var i = 0; i < cfg.pares; i++) { sorteio.push(i); sorteio.push(i); }
+  embaralhar(sorteio);
+
+  var larguraGrade = colunasAtual * CARTA_L + (colunasAtual - 1) * ESPACO;
+  var alturaGrade = linhasAtual * CARTA_A + (linhasAtual - 1) * ESPACO;
+
+  sorteio.forEach(function (icone, idx) {
+    var col = idx % colunasAtual, lin = Math.floor(idx / colunasAtual);
+    var matFrente = new THREE.MeshLambertMaterial({
+      map: texturasFrente[icone], emissive: 0x000000
+    });
+    var matVerso = new THREE.MeshLambertMaterial({ map: texturaVerso });
+    // Ordem das faces da caixa: +x, -x, +y, -y, +z (frente), -z (verso)
+    var mesh = new THREE.Mesh(geometriaCarta,
+      [materialBorda, materialBorda, materialBorda, materialBorda, matFrente, matVerso]);
+    mesh.castShadow = true;
+    mesh.position.set(
+      -larguraGrade / 2 + CARTA_L / 2 + col * (CARTA_L + ESPACO),
+      alturaGrade / 2 - CARTA_A / 2 - lin * (CARTA_A + ESPACO) + 0.1,
+      0);
+    mesh.rotation.y = Math.PI;            // começa de costas (verso DKB p/ a câmera)
+    mesh.scale.setScalar(0.01);
+    mesh.userData.indice = idx;
+    grupoCartas.add(mesh);
+    cartas.push({
+      icone: icone, mesh: mesh, virada: false, combinada: false,
+      giro: Math.PI, giroAlvo: Math.PI, atrasoEntrada: idx * 0.045, pulso: 0
+    });
+  });
+  tapete.scale.set(larguraGrade + 1.15, alturaGrade + 1.15, 1);
+  bordaTapete.scale.set(larguraGrade + 1.45, alturaGrade + 1.45, 1);
+  cursor = 0;
+  ajustarCamera();
+  atualizarHUD();
+  definirPrompt('Ache os pares! 🃏');
+  setTimeout(function () { if (jogando) bloqueado = false; }, cartas.length * 45 + 350);
+}
+
+function ajustarCamera() {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  var larguraGrade = colunasAtual * CARTA_L + (colunasAtual - 1) * ESPACO;
+  var alturaGrade = linhasAtual * CARTA_A + (linhasAtual - 1) * ESPACO;
+  var tan = Math.tan(camera.fov * Math.PI / 360);
+  // Reserva espaço p/ HUD (topo) e botões/prompt (baixo): grade ocupa
+  // no máximo 70% da altura e 94% da largura visíveis.
+  var distAltura = (alturaGrade / 0.64) / (2 * tan);
+  var distLargura = (larguraGrade / 0.94) / (2 * tan * camera.aspect);
+  var dist = Math.max(distAltura, distLargura) + 0.4;
+  camera.position.set(0, dist * 0.24, dist * 0.97);
+  camera.lookAt(0, 0.22, 0);
+}
+
+// ---------- HUD, prompt e avisos ----------
+function atualizarHUD() {
+  el('hud-score').textContent = score;
+  el('hud-tempo').textContent = formatarTempo(tempoRestante);
+  el('hud-tempo').className = 'valor' + (tempoRestante <= 30.5 && jogando ? ' acabando' : '');
+  el('tempo-barra').style.width = clamp(tempoRestante / TEMPO_JOGO * 100, 0, 100) + '%';
+  el('tempo-barra').style.background = tempoRestante <= 30.5 ? '#ff5252' : '#37d67a';
+  el('hud-fase').textContent = fase + '/' + FASES.length;
+  el('hud-pares').textContent = paresFase + '/' + FASES[fase - 1].pares;
+  el('hud-erros').textContent = erros;
+}
+function definirPrompt(texto) {
+  el('prompt').textContent = texto;
+  el('prompt').style.display = texto ? '' : 'none';
+}
+var avisoTimer = null;
+function mostrarAviso(texto, sub, duracao) {
+  var a = el('aviso');
+  a.innerHTML = texto + (sub ? '<small>' + sub + '</small>' : '');
+  a.classList.add('mostrar');
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(function () { a.classList.remove('mostrar'); }, duracao || 1600);
+}
+var vetorProj = new THREE.Vector3();
+function marcador(ponto3D, texto, cor, tamanho) {
+  vetorProj.copy(ponto3D).project(camera);
+  var d = document.createElement('div');
+  d.className = 'flutuante';
+  d.textContent = texto;
+  d.style.left = ((vetorProj.x * 0.5 + 0.5) * innerWidth) + 'px';
+  d.style.top = ((-vetorProj.y * 0.5 + 0.5) * innerHeight) + 'px';
+  d.style.color = cor;
+  d.style.fontSize = (tamanho || 34) + 'px';
+  document.body.appendChild(d);
+  setTimeout(function () { d.remove(); }, 1330);
+}
+
+// ---------- Mecânica de virar cartas ----------
+function virarCarta(carta) {
+  if (!jogando || bloqueado || carta.virada || carta.combinada) return;
+  iniciarAudio();
+  carta.virada = true;
+  carta.giroAlvo = Math.round(carta.giro / (Math.PI * 2)) * Math.PI * 2; // frente p/ câmera
+  somVirar();
+
+  if (!primeira) {
+    primeira = carta;
+    definirPrompt(ICONES[carta.icone].emoji + ' Onde está o par?');
+    return;
+  }
+  var outra = primeira;
+  primeira = null;
+  tentativas++;
+  bloqueado = true;
+  setTimeout(function () { conferirPar(outra, carta); }, 460);
+}
+
+function conferirPar(a, b) {
+  if (!jogando) return;
+  if (a.icone === b.icone) {
+    a.combinada = b.combinada = true;
+    a.pulso = b.pulso = 1;
+    paresFase++;
+    paresTotal++;
+    score += 100;
+    somAcerto();
+    [a, b].forEach(function (c) {
+      explodirBrilho(c.mesh.position.x, c.mesh.position.y, c.mesh.position.z);
+      marcador(c.mesh.position.clone().setY(c.mesh.position.y + 0.85), '+100', '#ffd94d', 32);
+    });
+    atualizarHUD();
+    if (paresFase >= FASES[fase - 1].pares) {
+      concluirFase();
+      return;
+    }
+    definirPrompt('Par certo! 🎉 ' + paresFase + '/' + FASES[fase - 1].pares);
+    bloqueado = false;
+  } else {
+    erros++;
+    score = Math.max(0, score - 5);
+    somErro();
+    definirPrompt('Não é esse… memorize! 🧠');
+    atualizarHUD();
+    setTimeout(function () {
+      [a, b].forEach(function (c) {
+        c.virada = false;
+        c.giroAlvo = Math.round(c.giro / (Math.PI * 2)) * Math.PI * 2 + Math.PI;
+      });
+      somVirar();
+      bloqueado = false;
+      definirPrompt('Ache os pares! 🃏');
+    }, 820);
+  }
+}
+
+function concluirFase() {
+  fasesCompletas++;
+  var cfg = FASES[fase - 1];
+  var bonusFase = 200 * fase;
+  var bonusTempo = Math.max(0, Math.round(cfg.pares * 8 - tempoFase)) * 10;
+  score += bonusFase + bonusTempo;
+  atualizarHUD();
+  somFase();
+  cartas.forEach(function (c) {
+    explodirBrilho(c.mesh.position.x, c.mesh.position.y, c.mesh.position.z);
+  });
+  var ultima = fase >= FASES.length;
+  mostrarAviso(ultima ? '🏆 Você zerou o jogo!' : '🎉 Fase ' + fase + ' completa!',
+    'Bônus +' + (bonusFase + bonusTempo) + ' (fase ' + bonusFase + ' + tempo ' + bonusTempo + ')', 2100);
+  definirPrompt('');
+  setTimeout(function () {
+    if (!jogando) return;
+    if (ultima) { encerrarPartida(true); return; }
+    fase++;
+    mostrarAviso('🃏 Fase ' + fase, FASES[fase - 1].pares + ' pares — boa memória!', 1500);
+    montarFase();
+  }, 2200);
+}
+
+// ---------- Fluxo da partida ----------
+function iniciarPartida() {
+  iniciarAudio();
+  if (document.activeElement) document.activeElement.blur();
+  score = 0; erros = 0; tentativas = 0;
+  paresTotal = 0; fasesCompletas = 0; fase = 1;
+  tempoRestante = TEMPO_JOGO; tempoUsado = 0;
+  salvo = false;
+  jogando = true;
+  document.body.classList.add('jogando');
+  el('tela-inicio').classList.add('oculta');
+  el('tela-fim').classList.add('oculta');
+  montarFase();
+  mostrarAviso('🃏 Fase 1', '6 pares — ache todos!', 1500);
+  atualizarHUD();
+}
+function encerrarPartida(zerou) {
+  if (!jogando) return;
+  jogando = false;
+  bloqueado = true;
+  if (document.activeElement && document.activeElement !== el('campo-nome')) document.activeElement.blur();
+  document.body.classList.remove('jogando');
+  definirPrompt('');
+  el('aviso').classList.remove('mostrar');
+  somFim();
+  el('fim-titulo').textContent = zerou ? '🏆 Você zerou o Memória 3D!' : '🧠 Fim da partida!';
+  el('score-final').textContent = score;
+  el('fim-fases').textContent = fasesCompletas + '/' + FASES.length;
+  el('fim-pares').textContent = paresTotal;
+  el('fim-erros').textContent = erros;
+  el('fim-tempo').textContent = formatarTempo(tempoUsado);
+  el('campo-nome').value = localStorage.getItem(CHAVE_NOME) || '';
+  el('btn-salvar').disabled = false;
+  el('msg-salvar').textContent = '';
+  el('tela-fim').classList.remove('oculta');
+  carregarRanking(el('ranking-fim'));
+}
+
+// ---------- Ranking (Firebase com fallback local) ----------
+function lerLocal() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_LOCAL)) || []; }
+  catch (e) { return []; }
+}
+function gravarLocal(lista) {
+  try { localStorage.setItem(CHAVE_LOCAL, JSON.stringify(lista.slice(0, 50))); } catch (e) {}
+}
+function ordenar(lista) {
+  return lista
+    .filter(function (e) { return e && typeof e.s === 'number' && e.n; })
+    .sort(function (a, b) { return b.s - a.s; })
+    .slice(0, 10);
+}
+function mostrarRanking(ol, lista) {
+  ol.innerHTML = '';
+  if (!lista.length) {
+    var vazio = document.createElement('li');
+    vazio.className = 'vazio';
+    vazio.textContent = 'Nenhuma pontuação ainda. Seja o primeiro!';
+    ol.appendChild(vazio);
+    return;
+  }
+  lista.forEach(function (entrada, i) {
+    var li = document.createElement('li');
+    var pos = document.createElement('span'); pos.className = 'pos'; pos.textContent = (i + 1) + 'º';
+    var nome = document.createElement('span'); nome.className = 'nome';
+    nome.textContent = String(entrada.n).slice(0, 12);
+    var pontos = document.createElement('span'); pontos.className = 'pontos';
+    pontos.textContent = entrada.s;
+    li.appendChild(pos); li.appendChild(nome); li.appendChild(pontos);
+    ol.appendChild(li);
+  });
+}
+function carregarRanking(ol) {
+  fetch(URL_RANKING + '?orderBy="s"&limitToLast=10')
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (dados) {
+      var lista = dados ? Object.keys(dados).map(function (k) { return dados[k]; }) : [];
+      mostrarRanking(ol, ordenar(lista));
+    })
+    .catch(function () { mostrarRanking(ol, ordenar(lerLocal())); });
+}
+function salvarRanking() {
+  if (salvo) return;
+  var nome = (el('campo-nome').value || '').trim().toUpperCase().slice(0, 12) || 'JOGADOR';
+  el('campo-nome').value = nome;
+  try { localStorage.setItem(CHAVE_NOME, nome); } catch (e) {}
+  salvo = true;
+  el('btn-salvar').disabled = true;
+  el('msg-salvar').textContent = 'Salvando…';
+
+  var entrada = { n: nome, s: score, d: Date.now() };
+  fetch(URL_RANKING, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entrada)
+  })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function () {
+      el('msg-salvar').textContent = '✅ Pontuação salva no ranking!';
+      carregarRanking(el('ranking-fim'));
+      carregarRanking(el('ranking-inicio'));
+    })
+    .catch(function () {
+      // Board ainda bloqueado pelas regras: guarda no aparelho, sem erro visível
+      var lista = lerLocal();
+      lista.push(entrada);
+      lista.sort(function (a, b) { return b.s - a.s; });
+      gravarLocal(lista);
+      el('msg-salvar').textContent = '✅ Pontuação salva neste aparelho!';
+      mostrarRanking(el('ranking-fim'), ordenar(lerLocal()));
+      mostrarRanking(el('ranking-inicio'), ordenar(lerLocal()));
+    });
+}
+
+// ---------- Entrada: toque, mouse e teclado ----------
+var raycaster = new THREE.Raycaster();
+var vetorToque = new THREE.Vector2();
+function cartaNaTela(clientX, clientY) {
+  vetorToque.set((clientX / innerWidth) * 2 - 1, -(clientY / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(vetorToque, camera);
+  var meshes = cartas.map(function (c) { return c.mesh; });
+  var acertos = raycaster.intersectObjects(meshes);
+  return acertos.length ? cartas[acertos[0].object.userData.indice] : null;
+}
+renderer.domElement.addEventListener('pointerdown', function (e) {
+  e.preventDefault();
+  if (!jogando) return;
+  var carta = cartaNaTela(e.clientX, e.clientY);
+  if (carta) {
+    cursor = carta.mesh.userData.indice;
+    virarCarta(carta);
+  }
+});
+renderer.domElement.addEventListener('pointermove', function (e) {
+  if (!jogando || e.pointerType !== 'mouse') return;
+  var carta = cartaNaTela(e.clientX, e.clientY);
+  if (carta) { cursor = carta.mesh.userData.indice; cursorVisivel = true; }
+});
+
+addEventListener('keydown', function (e) {
+  if (document.activeElement === el('campo-nome')) return;
+  var col = cursor % colunasAtual, lin = Math.floor(cursor / colunasAtual);
+  if (e.code === 'ArrowLeft') { col = Math.max(0, col - 1); e.preventDefault(); }
+  else if (e.code === 'ArrowRight') { col = Math.min(colunasAtual - 1, col + 1); e.preventDefault(); }
+  else if (e.code === 'ArrowUp') { lin = Math.max(0, lin - 1); e.preventDefault(); }
+  else if (e.code === 'ArrowDown') { lin = Math.min(linhasAtual - 1, lin + 1); e.preventDefault(); }
+  else if ((e.code === 'Enter' || e.code === 'Space') && jogando) {
+    e.preventDefault();
+    if (!e.repeat && cartas[cursor]) virarCarta(cartas[cursor]);
+    return;
+  } else return;
+  cursor = lin * colunasAtual + col;
+  cursorVisivel = true;
+  if (jogando) iniciarAudio();
+});
+
+// ---------- Botões ----------
+el('btn-jogar').addEventListener('click', iniciarPartida);
+el('btn-som').addEventListener('click', function () {
+  somLigado = !somLigado;
+  this.textContent = somLigado ? '🔊' : '🔇';
+  if (somLigado) iniciarAudio();
+});
+el('btn-denovo').addEventListener('click', iniciarPartida);
+el('btn-salvar').addEventListener('click', salvarRanking);
+el('btn-sair-fim').addEventListener('click', function () { location.href = '../../'; });
+el('btn-encerrar').addEventListener('click', function () { encerrarPartida(false); });
+el('campo-nome').addEventListener('keydown', function (e) { if (e.key === 'Enter') salvarRanking(); });
+
+// ---------- Loop principal ----------
+var relogio = new THREE.Clock();
+function animar() {
+  requestAnimationFrame(animar);
+  var dt = Math.min(relogio.getDelta(), 0.12);
+  tempoTotal += dt;
+
+  if (jogando) {
+    tempoRestante -= dt;
+    tempoFase += dt;
+    tempoUsado += dt;
+    if (tempoRestante <= 0) {
+      tempoRestante = 0;
+      atualizarHUD();
+      encerrarPartida(false);
+    } else {
+      atualizarHUD();
+    }
+  }
+
+  // Cartas: entrada escalonada, giro suave, pulso do par certo
+  cartas.forEach(function (c) {
+    if (c.atrasoEntrada > 0) {
+      c.atrasoEntrada -= dt;
+    } else if (c.mesh.scale.x < 1 && c.pulso <= 0) {
+      var s = Math.min(1, c.mesh.scale.x + dt * 3.2);
+      c.mesh.scale.setScalar(s);
+    }
+    if (c.pulso > 0) {
+      c.pulso = Math.max(0, c.pulso - dt * 1.5);
+      var escalaPulso = 1 + Math.sin(c.pulso * Math.PI) * 0.16;
+      c.mesh.scale.setScalar(escalaPulso);
+      var brilho = Math.sin(c.pulso * Math.PI) * 0.20;
+      c.mesh.material[4].emissive.setRGB(brilho, brilho * 0.85, brilho * 0.4);
+      if (c.pulso === 0) {
+        c.mesh.scale.setScalar(1);
+        c.mesh.material[4].emissive.setRGB(0.05, 0.04, 0.01); // brilho permanente leve
+      }
+    }
+    var diferenca = c.giroAlvo - c.giro;
+    if (Math.abs(diferenca) > 0.001) {
+      c.giro += diferenca * Math.min(dt * 9, 1);
+      // Levanta um pouco no meio do giro
+      c.mesh.position.z = Math.sin(clamp(Math.abs(diferenca) / Math.PI, 0, 1) * Math.PI) * 0.22;
+    } else {
+      c.giro = c.giroAlvo;
+      c.mesh.position.z = 0;
+    }
+    c.mesh.rotation.y = c.giro;
+  });
+
+  // Cursor do teclado/mouse
+  if (cursorVisivel && jogando && cartas[cursor]) {
+    molduraCursor.visible = true;
+    molduraCursor.position.copy(cartas[cursor].mesh.position);
+    molduraCursor.position.z = 0.12;
+    var pulsoCursor = 1 + Math.sin(tempoTotal * 5) * 0.025;
+    molduraCursor.scale.set(pulsoCursor, pulsoCursor, 1);
+  } else {
+    molduraCursor.visible = false;
+  }
+
+  // Partículas
+  particulas.forEach(function (p) {
+    if (p.idade >= 0.85) { p.mesh.visible = false; return; }
+    p.idade += dt;
+    p.vel.y -= 3.4 * dt;
+    p.mesh.position.addScaledVector(p.vel, dt);
+    p.mesh.rotation.x += dt * 7;
+    p.mesh.rotation.y += dt * 9;
+    p.mesh.material.opacity = 0.95 * (1 - p.idade / 0.85);
+  });
+
+  // Enfeites flutuando
+  enfeites.forEach(function (m) {
+    m.position.y = m.userData.yBase + Math.sin(tempoTotal * 0.9 + m.userData.fase) * 0.22;
+    m.rotation.y += dt * m.userData.giro;
+    m.rotation.x += dt * m.userData.giro * 0.6;
+  });
+
+  renderer.render(cena, camera);
+}
+
+addEventListener('resize', function () {
+  // Se a orientação mudou, remonta a grade transposta mantendo o estado
+  var retrato = innerWidth < innerHeight;
+  var cfg = FASES[fase - 1];
+  var colunasDesejadas = retrato ? cfg.linhas : cfg.colunas;
+  if (jogando && colunasDesejadas !== colunasAtual) {
+    var estadoCartas = cartas.map(function (c) {
+      return { icone: c.icone, virada: c.virada, combinada: c.combinada };
+    });
+    var paresAntes = paresFase, tempoFaseAntes = tempoFase;
+    montarFase();
+    // Restaura ícones e estados nas novas posições (mesma ordem)
+    cartas.forEach(function (c, i) {
+      var antigo = estadoCartas[i];
+      if (!antigo) return;
+      c.icone = antigo.icone;
+      c.mesh.material[4].map = texturasFrente[antigo.icone];
+      c.mesh.material[4].needsUpdate = true;
+      c.virada = antigo.virada;
+      c.combinada = antigo.combinada;
+      c.giro = c.giroAlvo = antigo.virada ? 0 : Math.PI;
+      c.mesh.rotation.y = c.giro;
+      c.atrasoEntrada = 0;
+      c.mesh.scale.setScalar(1);
+    });
+    paresFase = paresAntes;
+    tempoFase = tempoFaseAntes;
+    primeira = null;
+    bloqueado = false;
+    atualizarHUD();
+  } else {
+    ajustarCamera();
+  }
+});
+
+// ---------- Começo ----------
+// Grade de vitrine atrás da tela inicial (fase 2, algumas cartas viradas)
+fase = 2;
+montarFase();
+bloqueado = true;
+[1, 6, 9, 14].forEach(function (i) {
+  if (cartas[i]) {
+    cartas[i].virada = true;
+    cartas[i].giroAlvo = 0;
+  }
+});
+fase = 1;
+ajustarCamera();
+atualizarHUD();
+carregarRanking(el('ranking-inicio'));
+animar();
+</script>
+
+<style>#btn-voltar-inicio{position:fixed;left:16px;bottom:16px;z-index:60;background:rgba(15,23,42,.8);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:10px 18px;font-family:Inter,sans-serif;font-weight:700;font-size:15px;cursor:pointer;backdrop-filter:blur(10px);touch-action:manipulation}
+#btn-voltar-inicio:hover{background:rgba(255,255,255,.25)}
+@media (max-width:640px){#btn-voltar-inicio{left:10px;bottom:10px;padding:9px 15px;font-size:14px}}</style>
+<button id="btn-voltar-inicio" title="Sair do jogo e voltar ao site">⬅ Sair</button>
+<script>(function(){var b=document.getElementById('btn-voltar-inicio');
+['pointerdown','touchstart','mousedown'].forEach(function(ev){b.addEventListener(ev,function(e){e.stopPropagation();},{passive:true});});
+b.addEventListener('click',function(e){e.stopPropagation();location.href='../../';});})();</script>
+</body>
+</html>

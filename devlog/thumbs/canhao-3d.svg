@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f6fb8"/>
+      <stop offset="1" stop-color="#bfe0f7"/>
+    </linearGradient>
+    <linearGradient id="grama" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4cb35c"/>
+      <stop offset="1" stop-color="#2b8a3e"/>
+    </linearGradient>
+  </defs>
+
+  <!-- céu, sol, nuvens e colinas -->
+  <rect width="640" height="215" fill="url(#ceu)"/>
+  <circle cx="74" cy="52" r="30" fill="#ffe9a3"/>
+  <g fill="#ffffff" opacity="0.92">
+    <ellipse cx="250" cy="46" rx="54" ry="17"/>
+    <ellipse cx="284" cy="36" rx="34" ry="15"/>
+    <ellipse cx="540" cy="66" rx="58" ry="16"/>
+    <ellipse cx="576" cy="56" rx="32" ry="13"/>
+  </g>
+  <ellipse cx="70" cy="228" rx="210" ry="56" fill="#4c9a58"/>
+  <ellipse cx="590" cy="222" rx="220" ry="62" fill="#43924f"/>
+
+  <!-- árvores -->
+  <g>
+    <rect x="300" y="150" width="10" height="44" fill="#6b4a2b"/>
+    <polygon points="305,66 268,158 342,158" fill="#2e7d3b"/>
+    <polygon points="305,98 276,170 334,170" fill="#37934a"/>
+    <rect x="596" y="140" width="11" height="48" fill="#6b4a2b"/>
+    <polygon points="601,52 562,148 640,148" fill="#2e7d3b"/>
+    <polygon points="601,86 570,162 632,162" fill="#37934a"/>
+  </g>
+
+  <!-- gramado com faixas e faixa de terra -->
+  <rect x="0" y="205" width="640" height="155" fill="url(#grama)"/>
+  <polygon points="60,360 130,205 205,205 170,360" fill="#ffffff" opacity="0.10"/>
+  <polygon points="330,360 370,205 445,205 470,360" fill="#ffffff" opacity="0.10"/>
+  <polygon points="0,306 640,282 640,318 0,344" fill="#c9a86a"/>
+
+  <!-- trajetória pontilhada -->
+  <g fill="#ffffff" opacity="0.95">
+    <circle cx="168" cy="196" r="6"/>
+    <circle cx="205" cy="158" r="6"/>
+    <circle cx="248" cy="128" r="6"/>
+    <circle cx="296" cy="108" r="6"/>
+    <circle cx="346" cy="100" r="6"/>
+    <circle cx="396" cy="104" r="6"/>
+    <circle cx="440" cy="120" r="6"/>
+  </g>
+  <!-- bala de canhão voando -->
+  <circle cx="472" cy="142" r="15" fill="#212529"/>
+  <circle cx="466" cy="136" r="5" fill="#868e96"/>
+
+  <!-- torre de blocos caindo -->
+  <g stroke="#7c4f22" stroke-width="3">
+    <g fill="#c98d4b">
+      <rect x="492" y="262" width="42" height="42"/>
+      <rect x="536" y="262" width="42" height="42"/>
+      <rect x="580" y="262" width="42" height="42"/>
+      <rect x="514" y="218" width="42" height="42"/>
+      <rect x="558" y="218" width="42" height="42"/>
+    </g>
+    <g stroke-linecap="round">
+      <line x1="496" y1="266" x2="530" y2="300"/><line x1="530" y1="266" x2="496" y2="300"/>
+      <line x1="540" y1="266" x2="574" y2="300"/><line x1="574" y1="266" x2="540" y2="300"/>
+      <line x1="518" y1="222" x2="552" y2="256"/><line x1="552" y1="222" x2="518" y2="256"/>
+    </g>
+  </g>
+  <!-- bloco de pedra e TNT no topo -->
+  <g>
+    <rect x="536" y="174" width="42" height="42" fill="#9aa5b1" stroke="#5b6672" stroke-width="3"/>
+    <line x1="536" y1="195" x2="578" y2="195" stroke="#5b6672" stroke-width="3"/>
+    <rect x="580" y="218" width="42" height="42" fill="#e03131" stroke="#8f1d1d" stroke-width="3"/>
+    <rect x="580" y="232" width="42" height="15" fill="#8f1d1d"/>
+    <rect x="580" y="229" width="42" height="4" fill="#ffd94d"/>
+    <rect x="580" y="245" width="42" height="4" fill="#ffd94d"/>
+  </g>
+  <!-- blocos tombando no ar -->
+  <g transform="rotate(38 500 168)">
+    <rect x="479" y="147" width="42" height="42" fill="#c98d4b" stroke="#7c4f22" stroke-width="3"/>
+    <line x1="483" y1="151" x2="517" y2="185" stroke="#7c4f22" stroke-width="3"/>
+    <line x1="517" y1="151" x2="483" y2="185" stroke="#7c4f22" stroke-width="3"/>
+  </g>
+  <g transform="rotate(-52 610 150)">
+    <rect x="589" y="129" width="42" height="42" fill="#9aa5b1" stroke="#5b6672" stroke-width="3"/>
+    <line x1="589" y1="150" x2="631" y2="150" stroke="#5b6672" stroke-width="3"/>
+  </g>
+  <!-- explosão do impacto -->
+  <g fill="#ffd94d">
+    <polygon points="492,196 478,176 498,182 494,160 510,178 526,164 520,186 542,184 524,198 540,212 516,208 512,230 500,210 480,218 490,202"/>
+  </g>
+  <circle cx="506" cy="196" r="13" fill="#ff7b1c"/>
+
+  <!-- canhão -->
+  <g>
+    <rect x="18" y="296" width="150" height="16" rx="4" fill="#6e4520"/>
+    <circle cx="74" cy="272" r="40" fill="#8a5a2e"/>
+    <circle cx="74" cy="272" r="40" fill="none" stroke="#343a40" stroke-width="7"/>
+    <circle cx="74" cy="272" r="11" fill="#495057"/>
+    <g stroke="#6e4520" stroke-width="6">
+      <line x1="74" y1="240" x2="74" y2="304"/>
+      <line x1="42" y1="272" x2="106" y2="272"/>
+      <line x1="52" y1="250" x2="96" y2="294"/>
+      <line x1="96" y1="250" x2="52" y2="294"/>
+    </g>
+    <!-- cano apontado para cima -->
+    <g transform="rotate(-26 84 238)">
+      <rect x="52" y="218" width="118" height="42" rx="18" fill="#343a40"/>
+      <rect x="148" y="212" width="26" height="54" rx="9" fill="#495057"/>
+      <circle cx="48" cy="239" r="25" fill="#343a40"/>
+    </g>
+    <!-- fumaça do disparo -->
+    <g fill="#ffffff" opacity="0.9">
+      <circle cx="168" cy="182" r="15"/>
+      <circle cx="188" cy="168" r="11"/>
+      <circle cx="150" cy="166" r="10"/>
+    </g>
+    <!-- pilha de balas -->
+    <circle cx="150" cy="292" r="17" fill="#212529"/>
+    <circle cx="184" cy="292" r="17" fill="#212529"/>
+    <circle cx="167" cy="264" r="17" fill="#212529"/>
+    <circle cx="161" cy="258" r="5" fill="#868e96"/>
+    <!-- bandeira -->
+    <line x1="26" y1="296" x2="26" y2="196" stroke="#6e4520" stroke-width="6"/>
+    <polygon points="26,196 78,208 26,224" fill="#e8590c"/>
+  </g>
+
+  <!-- título -->
+  <text x="320" y="348" text-anchor="middle" font-family="Inter, Arial, sans-serif"
+        font-size="44" font-weight="900" fill="#ffffff"
+        stroke="rgba(60,30,0,0.85)" stroke-width="7" paint-order="stroke">CANHÃO 3D</text>
+</svg>

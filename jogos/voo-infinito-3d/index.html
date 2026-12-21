@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Voo Infinito 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; background:#7ec8f2; font-family:'Inter',system-ui,sans-serif; color:#fff; }
+  #gameCanvas { position:fixed; inset:0; display:block; touch-action:none; }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:none; justify-content:space-between; align-items:flex-start;
+    padding:12px 14px; pointer-events:none; gap:8px;
+  }
+  .hud-box {
+    background:rgba(8,38,71,.55); border:1px solid rgba(255,255,255,.25);
+    border-radius:14px; padding:8px 14px; text-align:center; backdrop-filter:blur(4px);
+    min-width:78px;
+  }
+  .hud-box .rotulo { font-size:10px; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; color:#bfe6ff; }
+  .hud-box .valor { font-size:22px; font-weight:900; line-height:1.15; font-variant-numeric:tabular-nums; }
+  #hudVelocidade .valor { color:#ffd166; }
+  @media (max-width:560px){
+    .hud-box{ min-width:60px; padding:6px 7px; border-radius:11px; }
+    .hud-box .valor{ font-size:16px; }
+    .hud-box .rotulo{ font-size:8.5px; letter-spacing:1px; }
+  }
+
+  /* ---------- Pontos flutuantes (+150 etc.) ---------- */
+  #popupPontos {
+    position:fixed; left:50%; top:34%; z-index:15; pointer-events:none;
+    transform:translate(-50%,-50%); font-size:clamp(26px,6vw,42px); font-weight:900;
+    color:#ffd94d; text-shadow:0 3px 12px rgba(0,0,0,.55); opacity:0; white-space:nowrap;
+  }
+
+  /* ---------- Botão de som ---------- */
+  #btnSom {
+    position:fixed; right:14px; bottom:14px; z-index:30;
+    width:48px; height:48px; border-radius:50%; border:1px solid rgba(255,255,255,.35);
+    background:rgba(8,38,71,.6); color:#fff; font-size:22px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; backdrop-filter:blur(4px);
+  }
+  #btnSom:active{ transform:scale(.93); }
+
+  /* ---------- Telas (início / fim / pausa) ---------- */
+  .tela {
+    position:fixed; inset:0; z-index:20;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:18px; text-align:center; overflow-y:auto;
+    background:linear-gradient(180deg, rgba(10,60,110,.18) 0%, rgba(10,60,110,.38) 55%, rgba(6,32,64,.72) 100%);
+  }
+  .oculta { display:none !important; }
+  h1.titulo {
+    font-size:clamp(30px,7vw,56px); font-weight:900; letter-spacing:.5px; line-height:1.05;
+    background:linear-gradient(90deg,#fff3b0,#ffd166,#ff8c42);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 3px 10px rgba(0,40,80,.6));
+  }
+  .como-jogar { margin:12px 0 4px; font-size:clamp(13px,3.4vw,16px); font-weight:600; color:#ffffff; text-shadow:0 2px 6px rgba(0,40,80,.75); max-width:560px; }
+  .btn {
+    margin-top:16px; border:none; cursor:pointer; font-family:inherit;
+    font-size:20px; font-weight:900; color:#3a1c00; letter-spacing:.4px;
+    background:linear-gradient(180deg,#ffd166,#ff8c42);
+    padding:15px 46px; border-radius:999px;
+    box-shadow:0 6px 0 #b3541e, 0 12px 24px rgba(0,30,60,.45);
+    transition:transform .08s, box-shadow .08s;
+  }
+  .btn:hover{ transform:translateY(-2px); box-shadow:0 8px 0 #b3541e, 0 16px 28px rgba(0,30,60,.45); }
+  .btn:active{ transform:translateY(4px); box-shadow:0 2px 0 #b3541e, 0 6px 14px rgba(0,30,60,.45); }
+  .btn.secundario {
+    background:rgba(8,38,71,.45); color:#fff; text-shadow:0 1px 4px rgba(0,30,60,.8); border:1px solid rgba(255,255,255,.45);
+    box-shadow:0 4px 0 rgba(0,30,60,.4); font-size:16px; padding:12px 30px;
+  }
+  .btn:disabled{ opacity:.55; cursor:default; transform:none; }
+
+  /* ---------- Ranking ---------- */
+  .ranking {
+    margin-top:20px; width:min(340px,92vw);
+    background:rgba(8,38,71,.72); border:1px solid rgba(255,209,102,.45);
+    border-radius:18px; padding:14px 18px 10px; backdrop-filter:blur(6px);
+  }
+  .ranking h2 { font-size:16px; font-weight:900; letter-spacing:1px; color:#ffd166; margin-bottom:8px; }
+  .ranking ol { list-style:none; }
+  .ranking li {
+    display:flex; justify-content:space-between; gap:10px;
+    padding:5px 2px; font-size:15px; font-weight:600;
+    border-bottom:1px solid rgba(255,255,255,.1);
+  }
+  .ranking li:last-child{ border-bottom:none; }
+  .ranking li .pos{ color:#bfe6ff; font-weight:900; width:34px; text-align:left; }
+  .ranking li .nome{ flex:1; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ranking li .pts{ font-weight:900; font-variant-numeric:tabular-nums; }
+  .ranking li.vazio{ justify-content:center; color:#cfeaff; font-weight:400; }
+
+  /* ---------- Fim de jogo ---------- */
+  #telaFim h1 { font-size:clamp(30px,7vw,48px); }
+  .resumo { margin-top:14px; display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  .resumo .hud-box{ min-width:92px; }
+  .resumo .valor{ font-size:25px; }
+  #campoNome {
+    margin-top:18px; width:min(280px,80vw); text-align:center;
+    font-family:inherit; font-size:20px; font-weight:800; letter-spacing:2px; text-transform:uppercase;
+    color:#fff; background:rgba(255,255,255,.14); border:2px solid rgba(255,209,102,.7);
+    border-radius:14px; padding:12px; outline:none;
+  }
+  #campoNome:focus{ border-color:#ffd166; background:rgba(255,255,255,.22); }
+  #campoNome::placeholder{ color:rgba(255,255,255,.55); letter-spacing:1px; }
+  .botoes-fim{ display:flex; flex-direction:column; align-items:center; }
+  #msgSalvar{ margin-top:10px; font-size:14px; font-weight:600; color:#a7f3c9; min-height:18px; text-shadow:0 1px 4px rgba(0,40,80,.8); }
+
+  #telaPausa{ background:rgba(6,32,64,.55); cursor:pointer; }
+  #telaPausa .grande{ font-size:clamp(28px,6vw,44px); font-weight:900; }
+  #telaPausa p{ margin-top:8px; font-weight:600; }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-box"><div class="rotulo">Pontos</div><div class="valor" id="hudScore">0</div></div>
+  <div class="hud-box"><div class="rotulo">Distância</div><div class="valor" id="hudDistancia">0 m</div></div>
+  <div class="hud-box"><div class="rotulo">Argolas</div><div class="valor" id="hudArgolas">◎ 0</div></div>
+  <div class="hud-box" id="hudVelocidade"><div class="rotulo">Velocidade</div><div class="valor" id="hudVel">0</div></div>
+</div>
+
+<div id="popupPontos"></div>
+
+<button id="btnSom" title="Ligar/desligar som" aria-label="Ligar ou desligar som">🔊</button>
+
+<!-- Tela inicial -->
+<div class="tela" id="telaInicio">
+  <h1 class="titulo">✈️ Voo Infinito 3D</h1>
+  <p class="como-jogar">Use as setas ou WASD, ou arraste o dedo na tela para pilotar. Passe pelas argolas douradas, pegue moedas e estrelas e desvie dos prédios, torres e balões!</p>
+  <button class="btn" id="btnJogar">▶ Jogar</button>
+  <div class="ranking">
+    <h2>🏆 RANKING — TOP 10</h2>
+    <ol id="listaRankingInicio"><li class="vazio">Carregando…</li></ol>
+  </div>
+</div>
+
+<!-- Fim de jogo -->
+<div class="tela oculta" id="telaFim">
+  <h1 class="titulo">💥 Fim do voo!</h1>
+  <div class="resumo">
+    <div class="hud-box"><div class="rotulo">Pontos</div><div class="valor" id="fimScore">0</div></div>
+    <div class="hud-box"><div class="rotulo">Distância</div><div class="valor" id="fimDistancia">0 m</div></div>
+    <div class="hud-box"><div class="rotulo">Argolas</div><div class="valor" id="fimArgolas">◎ 0</div></div>
+    <div class="hud-box"><div class="rotulo">Moedas</div><div class="valor" id="fimMoedas">🪙 0</div></div>
+  </div>
+  <input id="campoNome" type="text" maxlength="12" placeholder="SEU NOME" autocomplete="off">
+  <div class="botoes-fim">
+    <button class="btn" id="btnSalvar">💾 Salvar no ranking</button>
+    <div id="msgSalvar"></div>
+    <button class="btn secundario" id="btnDeNovo">↻ Jogar de novo</button>
+    <button class="btn secundario" id="btnSairFim">⬅ Sair</button>
+  </div>
+  <div class="ranking">
+    <h2>🏆 RANKING — TOP 10</h2>
+    <ol id="listaRankingFim"><li class="vazio">Carregando…</li></ol>
+  </div>
+</div>
+
+<!-- Pausa automática -->
+<div class="tela oculta" id="telaPausa">
+  <div class="grande">⏸️ Pausado</div>
+  <p>Toque ou aperte qualquer tecla para continuar</p>
+</div>
+
+<script>
+'use strict';
+/* ============================================================
+   VOO INFINITO 3D
+   Jogo de navegador em arquivo único (Three.js r128).
+   Pilote sem parar: argolas, moedas, estrelas e obstáculos!
+   Pontos = distância (m) + argola×150 + moeda×25 + estrela×75
+   ============================================================ */
+
+// ---------------- Constantes ----------------
+var LIMITE_X = 11;                    // até onde o avião vai para os lados
+var LIMITE_Y_MIN = 0.5, LIMITE_Y_MAX = 13;
+var CHAO_Y = -14;                     // altura do chão (bem abaixo do voo)
+var Z_LONGE = -150;                   // onde os objetos nascem
+var Z_PERTO = 16;                     // onde os objetos somem (atrás da câmera)
+var VELOCIDADE_INICIAL = 26;          // unidades por segundo
+var VELOCIDADE_MAXIMA = 62;
+var ACELERACAO = 0.45;                // ganho de velocidade por segundo
+var BONUS_ARGOLA = 150, BONUS_MOEDA = 25, BONUS_ESTRELA = 75;
+var URL_RANKING = 'https://david-duque-default-rtdb.firebaseio.com/board-voo-infinito.json';
+var CHAVE_LOCAL = 'voo3d_board_local';
+var CHAVE_NOME = 'voo3d_nome';
+var CORES_BALAO = [0xef476f, 0xff8c42, 0x9b5de5, 0x06d6a0, 0x3a86ff, 0xffd166];
+var CORES_PREDIO = [0x8d99ae, 0xb08968, 0x7f8c9b, 0xa26769, 0x5e7a8a, 0xc9ada7, 0x6d8ea0];
+
+// ---------------- Estado do jogo ----------------
+var estado = 'inicio'; // 'inicio' | 'jogando' | 'pausado' | 'batida' | 'fim'
+var velocidade = 0;
+var distancia = 0;     // em metros
+var argolas = 0, moedas = 0, estrelas = 0;
+var alvoX = 0, alvoY = 6.5;   // para onde o avião está sendo pilotado
+var arrastando = false;
+var tempoBatida = 0;
+var tremor = 0;
+var salvoNoRanking = false;
+var proximaArgolaEm = 0, proximoObstaculoEm = 0, proximaMoedaEm = 0;
+var popupTempo = 0;
+
+// ---------------- Cena / câmera / renderizador ----------------
+var canvas = document.getElementById('gameCanvas');
+var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+var scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xa8d8f0, 70, 175);
+
+var camera = new THREE.PerspectiveCamera(62, 1, 0.1, 500);
+camera.position.set(0, 9.5, 11.5);
+
+// ---------------- Iluminação ----------------
+scene.add(new THREE.HemisphereLight(0xd8f2ff, 0x5a8a5a, 0.95));
+var sol = new THREE.DirectionalLight(0xfff2d8, 1.1);
+sol.position.set(24, 38, -20);
+sol.castShadow = true;
+sol.shadow.mapSize.set(1024, 1024);
+sol.shadow.camera.left = -26; sol.shadow.camera.right = 26;
+sol.shadow.camera.top = 30;   sol.shadow.camera.bottom = -30;
+sol.shadow.camera.near = 1;   sol.shadow.camera.far = 120;
+scene.add(sol);
+scene.add(sol.target);
+
+// ---------------- Céu com gradiente + sol ----------------
+(function criarCeu() {
+  var mat = new THREE.ShaderMaterial({
+    fog: false, depthWrite: false,
+    uniforms: {
+      topo:  { value: new THREE.Color(0x2f7fd0) },
+      meio:  { value: new THREE.Color(0x7ec8f2) },
+      baixo: { value: new THREE.Color(0xd8f2ff) }
+    },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: [
+      'uniform vec3 topo; uniform vec3 meio; uniform vec3 baixo; varying vec2 vUv;',
+      'void main(){',
+      '  vec3 cor = vUv.y < 0.42 ? mix(baixo, meio, vUv.y / 0.42) : mix(meio, topo, (vUv.y - 0.42) / 0.58);',
+      '  gl_FragColor = vec4(cor, 1.0);',
+      '}'
+    ].join('\n')
+  });
+  var ceu = new THREE.Mesh(new THREE.PlaneGeometry(700, 300), mat);
+  ceu.position.set(0, 60, -230);
+  scene.add(ceu);
+
+  var disco = new THREE.Mesh(new THREE.CircleGeometry(14, 40),
+    new THREE.MeshBasicMaterial({ color: 0xfff3b0, fog: false }));
+  disco.position.set(88, 80, -228);
+  scene.add(disco);
+  var halo = new THREE.Mesh(new THREE.CircleGeometry(21, 40),
+    new THREE.MeshBasicMaterial({ color: 0xffec9e, fog: false, transparent: true, opacity: 0.35 }));
+  halo.position.set(88, 80, -229);
+  scene.add(halo);
+
+  // Montanhas distantes dos dois lados
+  var matMontanha = new THREE.MeshLambertMaterial({ color: 0x6a9a7d });
+  for (var i = 0; i < 10; i++) {
+    var lado = i % 2 ? 1 : -1;
+    var m = new THREE.Mesh(new THREE.ConeGeometry(30 + Math.random() * 26, 34 + Math.random() * 26, 6), matMontanha);
+    m.position.set(lado * (95 + Math.random() * 45), CHAO_Y + 12, -190 + (i * 17) % 60);
+    scene.add(m);
+  }
+})();
+
+// ---------------- Chão lá embaixo (campos que passam) ----------------
+var chao = new THREE.Mesh(new THREE.PlaneGeometry(600, 400),
+  new THREE.MeshLambertMaterial({ color: 0x4c9450 }));
+chao.rotation.x = -Math.PI / 2;
+chao.position.set(0, CHAO_Y, -90);
+chao.receiveShadow = true;
+scene.add(chao);
+
+var campos = [];
+(function criarCampos() {
+  var cores = [0x57a84e, 0x3f8a45, 0x74b84f, 0xc9ae52, 0x639c3e, 0xb08d48, 0x47904e];
+  for (var i = 0; i < 46; i++) {
+    var largura = 14 + Math.random() * 26;
+    var comprimento = 14 + Math.random() * 24;
+    var campo = new THREE.Mesh(new THREE.PlaneGeometry(largura, comprimento),
+      new THREE.MeshLambertMaterial({ color: cores[i % cores.length] }));
+    campo.rotation.x = -Math.PI / 2;
+    campo.position.set((Math.random() - 0.5) * 170, CHAO_Y + 0.03 + (i % 5) * 0.012,
+      Z_PERTO - Math.random() * 180);
+    campo.receiveShadow = true;
+    scene.add(campo);
+    campos.push(campo);
+  }
+  // Rio serpenteando à esquerda (faixas azuis que passam)
+  for (var j = 0; j < 12; j++) {
+    var trecho = new THREE.Mesh(new THREE.PlaneGeometry(7, 17),
+      new THREE.MeshLambertMaterial({ color: 0x3a9ad9 }));
+    trecho.rotation.x = -Math.PI / 2;
+    trecho.rotation.z = Math.sin(j * 1.3) * 0.35;
+    trecho.position.set(-34 + Math.sin(j * 1.3) * 9, CHAO_Y + 0.1, Z_PERTO - j * 16);
+    scene.add(trecho);
+    campos.push(trecho);
+  }
+})();
+
+// ---------------- Nuvens ----------------
+var nuvens = [];
+function criarNuvem() {
+  var grupo = new THREE.Group();
+  var mat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 });
+  var bolas = 3 + Math.floor(Math.random() * 3);
+  for (var i = 0; i < bolas; i++) {
+    var r = 1.2 + Math.random() * 1.4;
+    var bola = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 11), mat);
+    bola.position.set(i * 1.7 - bolas * 0.8, (Math.random() - 0.5) * 1.1, (Math.random() - 0.5) * 1.6);
+    bola.scale.y = 0.62;
+    grupo.add(bola);
+  }
+  return grupo;
+}
+(function espalharNuvens() {
+  for (var i = 0; i < 30; i++) {
+    var nuvem = criarNuvem();
+    // Algumas abaixo do avião, outras acima; longe do centro do caminho
+    var lado = Math.random() < 0.5 ? -1 : 1;
+    nuvem.position.set(lado * (13 + Math.random() * 34),
+      -6 + Math.random() * 26, Z_PERTO - Math.random() * 175);
+    scene.add(nuvem);
+    nuvens.push(nuvem);
+  }
+})();
+
+// ---------------- Avião do jogador ----------------
+var helice = null;
+function criarAviao() {
+  var aviao = new THREE.Group();
+  var matVermelho = new THREE.MeshStandardMaterial({ color: 0xe63946, metalness: 0.25, roughness: 0.35 });
+  var matBranco = new THREE.MeshStandardMaterial({ color: 0xf7f7f7, metalness: 0.15, roughness: 0.4 });
+  var matEscuro = new THREE.MeshStandardMaterial({ color: 0x22222c, metalness: 0.3, roughness: 0.55 });
+  var matVidro = new THREE.MeshStandardMaterial({ color: 0x1b3a55, metalness: 0.7, roughness: 0.15 });
+
+  // Fuselagem (nariz para -Z)
+  var fuselagem = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.62, 4.6, 18), matVermelho);
+  fuselagem.rotation.x = Math.PI / 2;
+  fuselagem.castShadow = true;
+  aviao.add(fuselagem);
+  var nariz = new THREE.Mesh(new THREE.SphereGeometry(0.62, 18, 14), matBranco);
+  nariz.position.z = -2.3;
+  nariz.scale.z = 0.75;
+  nariz.castShadow = true;
+  aviao.add(nariz);
+  // Faixa branca ao longo do corpo
+  var faixa = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.64, 0.7, 18), matBranco);
+  faixa.rotation.x = Math.PI / 2;
+  faixa.position.z = -1.15;
+  aviao.add(faixa);
+
+  // Cabine
+  var cabine = new THREE.Mesh(new THREE.SphereGeometry(0.52, 18, 14), matVidro);
+  cabine.position.set(0, 0.52, -0.55);
+  cabine.scale.set(0.85, 0.78, 1.7);
+  cabine.castShadow = true;
+  aviao.add(cabine);
+
+  // Asas principais com pontas vermelhas
+  var asa = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.14, 1.25), matBranco);
+  asa.position.set(0, -0.08, -0.55);
+  asa.castShadow = true;
+  aviao.add(asa);
+  [-3.05, 3.05].forEach(function (x) {
+    var ponta = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.17, 1.28), matVermelho);
+    ponta.position.set(x, -0.08, -0.55);
+    aviao.add(ponta);
+  });
+
+  // Cauda: estabilizador horizontal + leme vertical
+  var caudaH = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.11, 0.85), matBranco);
+  caudaH.position.set(0, 0.18, 2.15);
+  caudaH.castShadow = true;
+  aviao.add(caudaH);
+  var leme = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.25, 0.95), matVermelho);
+  leme.position.set(0, 0.72, 2.2);
+  leme.castShadow = true;
+  aviao.add(leme);
+  var lemePonta = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.4, 0.97), matBranco);
+  lemePonta.position.set(0, 1.25, 2.2);
+  aviao.add(lemePonta);
+
+  // Hélice girando na frente
+  helice = new THREE.Group();
+  var pa1 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.7, 0.07), matEscuro);
+  var pa2 = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.2, 0.07), matEscuro);
+  helice.add(pa1); helice.add(pa2);
+  var discoHelice = new THREE.Mesh(new THREE.CircleGeometry(1.42, 28),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.13, side: THREE.DoubleSide }));
+  helice.add(discoHelice);
+  var cubo = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), matEscuro);
+  helice.add(cubo);
+  helice.position.z = -2.85;
+  aviao.add(helice);
+
+  // Trem de pouso fixo (rodinhas)
+  [-0.75, 0.75].forEach(function (x) {
+    var perna = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.75, 8), matEscuro);
+    perna.position.set(x, -0.75, -0.7);
+    aviao.add(perna);
+    var roda = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 14), matEscuro);
+    roda.rotation.z = Math.PI / 2;
+    roda.position.set(x, -1.12, -0.7);
+    aviao.add(roda);
+  });
+
+  return aviao;
+}
+var jogador = criarAviao();
+jogador.position.set(0, 6.5, 0);
+scene.add(jogador);
+
+// ---------------- Objetos do caminho ----------------
+var obstaculos = []; // { grupo, tipo, x, yTopo, yBase, largura, profundidade, raio }
+var argolas3d = [];  // { grupo, x, y, resolvida }
+var premios = [];    // { grupo, tipo:'moeda'|'estrela', coletado }
+
+function aleatorio(min, max) { return min + Math.random() * (max - min); }
+function limitar(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+function criarPredio(x, z) {
+  var largura = aleatorio(3.4, 5.2);
+  var profundidade = aleatorio(3.4, 5);
+  var topo = aleatorio(1.5, 10.5);              // altura que invade o caminho do voo
+  var altura = topo - CHAO_Y;
+  var grupo = new THREE.Group();
+  var corpo = new THREE.Mesh(new THREE.BoxGeometry(largura, altura, profundidade),
+    new THREE.MeshLambertMaterial({ color: CORES_PREDIO[Math.floor(Math.random() * CORES_PREDIO.length)] }));
+  corpo.position.y = CHAO_Y + altura / 2;
+  corpo.castShadow = true;
+  grupo.add(corpo);
+  var teto = new THREE.Mesh(new THREE.BoxGeometry(largura + 0.35, 0.4, profundidade + 0.35),
+    new THREE.MeshLambertMaterial({ color: 0x4a4a55 }));
+  teto.position.y = topo + 0.2;
+  grupo.add(teto);
+  // Janelas na face voltada para o avião (+Z)
+  var matJanela = new THREE.MeshBasicMaterial({ color: 0xcfeaff });
+  var geoJanela = new THREE.PlaneGeometry(0.55, 0.75);
+  var linhas = Math.min(9, Math.floor(altura / 2.1));
+  var colunas = Math.max(2, Math.floor(largura / 1.25));
+  for (var l = 0; l < linhas; l++) {
+    for (var c = 0; c < colunas; c++) {
+      if (Math.random() < 0.3) continue;
+      var janela = new THREE.Mesh(geoJanela, matJanela);
+      janela.position.set(-largura / 2 + (c + 0.5) * (largura / colunas),
+        topo - 1.3 - l * 2.1, profundidade / 2 + 0.03);
+      grupo.add(janela);
+    }
+  }
+  grupo.position.set(x, 0, z);
+  scene.add(grupo);
+  obstaculos.push({ grupo: grupo, tipo: 'predio', x: x, yTopo: topo + 0.4, yBase: CHAO_Y,
+    largura: largura, profundidade: profundidade, raio: 0 });
+}
+
+function criarTorre(x, z) {
+  var topo = aleatorio(4, 12);
+  var altura = topo - CHAO_Y;
+  var grupo = new THREE.Group();
+  var matTorre = new THREE.MeshLambertMaterial({ color: 0x9aa5b1 });
+  var corpo = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.5, altura, 12), matTorre);
+  corpo.position.y = CHAO_Y + altura / 2;
+  corpo.castShadow = true;
+  grupo.add(corpo);
+  // Faixas vermelhas de sinalização
+  [0.45, 0.75].forEach(function (f) {
+    var faixa = new THREE.Mesh(new THREE.CylinderGeometry(1.06 - f * 0.35, 1.12 - f * 0.35, 1.4, 12),
+      new THREE.MeshLambertMaterial({ color: 0xe63946 }));
+    faixa.position.y = CHAO_Y + altura * f;
+    grupo.add(faixa);
+  });
+  var antena = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.6, 6), matTorre);
+  antena.position.y = topo + 1.3;
+  grupo.add(antena);
+  var luz = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8),
+    new THREE.MeshBasicMaterial({ color: 0xff2233 }));
+  luz.position.y = topo + 2.65;
+  grupo.add(luz);
+  grupo.position.set(x, 0, z);
+  scene.add(grupo);
+  obstaculos.push({ grupo: grupo, tipo: 'torre', x: x, yTopo: topo + 2.6, yBase: CHAO_Y,
+    largura: 2.1, profundidade: 2.1, raio: 0 });
+}
+
+function criarBalao(x, y, z) {
+  var grupo = new THREE.Group();
+  var cor = CORES_BALAO[Math.floor(Math.random() * CORES_BALAO.length)];
+  var envelope = new THREE.Mesh(new THREE.SphereGeometry(1.95, 20, 16),
+    new THREE.MeshStandardMaterial({ color: cor, roughness: 0.5 }));
+  envelope.scale.y = 1.14;
+  envelope.castShadow = true;
+  grupo.add(envelope);
+  // Faixa branca no meio do balão
+  var faixa = new THREE.Mesh(new THREE.TorusGeometry(1.96, 0.34, 10, 28),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }));
+  faixa.rotation.x = Math.PI / 2;
+  grupo.add(faixa);
+  var cesta = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 0.95),
+    new THREE.MeshLambertMaterial({ color: 0x8a5a2b }));
+  cesta.position.y = -3.05;
+  cesta.castShadow = true;
+  grupo.add(cesta);
+  var matCorda = new THREE.MeshBasicMaterial({ color: 0x554433 });
+  [[-0.42, -0.42], [0.42, -0.42], [-0.42, 0.42], [0.42, 0.42]].forEach(function (p) {
+    var corda = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.5, 5), matCorda);
+    corda.position.set(p[0] * 1.5, -2.15, p[1] * 1.5);
+    corda.rotation.z = -p[0] * 0.55;
+    corda.rotation.x = p[1] * 0.55;
+    grupo.add(corda);
+  });
+  grupo.position.set(x, y, z);
+  scene.add(grupo);
+  obstaculos.push({ grupo: grupo, tipo: 'balao', x: x, yTopo: y + 2.2, yBase: y - 3.5,
+    largura: 3.9, profundidade: 3.9, raio: 2.35 });
+}
+
+function gerarObstaculo() {
+  var sorteio = Math.random();
+  if (sorteio < 0.42) {
+    // Prédio: às vezes dois, sempre deixando um vão livre largo
+    if (Math.random() < 0.35) {
+      var centroVao = aleatorio(-5, 5);
+      criarPredio(centroVao - aleatorio(6.5, 8.5), Z_LONGE);
+      criarPredio(centroVao + aleatorio(6.5, 8.5), Z_LONGE);
+    } else {
+      criarPredio(aleatorio(-9.5, 9.5), Z_LONGE);
+    }
+  } else if (sorteio < 0.72) {
+    criarTorre(aleatorio(-10, 10), Z_LONGE);
+  } else {
+    criarBalao(aleatorio(-9, 9), aleatorio(3.2, 10.5), Z_LONGE);
+  }
+}
+
+function gerarArgola() {
+  var x = aleatorio(-8, 8);
+  var y = aleatorio(2.6, 11);
+  var grupo = new THREE.Group();
+  var anel = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.2, 14, 40),
+    new THREE.MeshStandardMaterial({ color: 0xffc93c, metalness: 0.8, roughness: 0.2, emissive: 0x775a00 }));
+  anel.castShadow = true;
+  grupo.add(anel);
+  var brilho = new THREE.Mesh(new THREE.CircleGeometry(2.55, 36),
+    new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false }));
+  grupo.add(brilho);
+  // Bolinhas luminosas ao redor do anel
+  var matBolinha = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
+  for (var i = 0; i < 8; i++) {
+    var ang = i / 8 * Math.PI * 2;
+    var bolinha = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 8), matBolinha);
+    bolinha.position.set(Math.cos(ang) * 2.6, Math.sin(ang) * 2.6, 0);
+    grupo.add(bolinha);
+  }
+  grupo.position.set(x, y, Z_LONGE);
+  scene.add(grupo);
+  argolas3d.push({ grupo: grupo, x: x, y: y, resolvida: false });
+}
+
+function criarMoeda3d(x, y, z) {
+  var grupo = new THREE.Group();
+  var moeda = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.14, 24),
+    new THREE.MeshStandardMaterial({ color: 0xffc93c, metalness: 0.85, roughness: 0.2, emissive: 0x664d00 }));
+  moeda.rotation.x = Math.PI / 2;
+  moeda.castShadow = true;
+  grupo.add(moeda);
+  var miolo = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.18, 24),
+    new THREE.MeshStandardMaterial({ color: 0xffe08a, metalness: 0.85, roughness: 0.2, emissive: 0x775a00 }));
+  miolo.rotation.x = Math.PI / 2;
+  grupo.add(miolo);
+  grupo.position.set(x, y, z);
+  scene.add(grupo);
+  premios.push({ grupo: grupo, tipo: 'moeda', coletado: false });
+}
+
+function criarEstrela3d(x, y, z) {
+  var grupo = new THREE.Group();
+  var estrela = new THREE.Mesh(new THREE.OctahedronGeometry(0.78),
+    new THREE.MeshStandardMaterial({ color: 0xffd94d, metalness: 0.6, roughness: 0.2, emissive: 0x997a00 }));
+  estrela.scale.z = 0.38;
+  estrela.castShadow = true;
+  grupo.add(estrela);
+  grupo.position.set(x, y, z);
+  scene.add(grupo);
+  premios.push({ grupo: grupo, tipo: 'estrela', coletado: false });
+}
+
+function gerarPremios() {
+  var x = aleatorio(-8.5, 8.5);
+  var y = aleatorio(2, 11.5);
+  if (Math.random() < 0.22) {
+    criarEstrela3d(x, y, Z_LONGE); // estrela sozinha, vale mais
+    return;
+  }
+  // Fileira de moedas em linha ou em arco
+  var quantidade = 5;
+  var arco = Math.random() < 0.5;
+  for (var i = 0; i < quantidade; i++) {
+    var dy = arco ? Math.sin(i / (quantidade - 1) * Math.PI) * 2.2 : 0;
+    criarMoeda3d(x, limitar(y + dy, 1.2, 12.4), Z_LONGE - i * 3.4);
+  }
+}
+
+// ---------------- Áudio (WebAudio, sem arquivos) ----------------
+var audioCtx = null;
+var somLigado = true;
+var motorOsc = null, motorGanho = null, ventoGanho = null;
+
+function iniciarAudio() {
+  if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC();
+
+  // Motor do avião: oscilador grave com filtro
+  motorOsc = audioCtx.createOscillator();
+  motorOsc.type = 'sawtooth';
+  motorOsc.frequency.value = 62;
+  var filtroMotor = audioCtx.createBiquadFilter();
+  filtroMotor.type = 'lowpass';
+  filtroMotor.frequency.value = 380;
+  motorGanho = audioCtx.createGain();
+  motorGanho.gain.value = 0;
+  motorOsc.connect(filtroMotor).connect(motorGanho).connect(audioCtx.destination);
+  motorOsc.start();
+
+  // Vento: ruído branco filtrado
+  var tamanho = audioCtx.sampleRate * 2;
+  var buffer = audioCtx.createBuffer(1, tamanho, audioCtx.sampleRate);
+  var dados = buffer.getChannelData(0);
+  for (var i = 0; i < tamanho; i++) dados[i] = Math.random() * 2 - 1;
+  var ventoFonte = audioCtx.createBufferSource();
+  ventoFonte.buffer = buffer;
+  ventoFonte.loop = true;
+  var filtroVento = audioCtx.createBiquadFilter();
+  filtroVento.type = 'bandpass';
+  filtroVento.frequency.value = 800;
+  ventoGanho = audioCtx.createGain();
+  ventoGanho.gain.value = 0;
+  ventoFonte.connect(filtroVento).connect(ventoGanho).connect(audioCtx.destination);
+  ventoFonte.start();
+}
+
+function atualizarAudioMotor() {
+  if (!audioCtx || !motorOsc) return;
+  var tocando = somLigado && estado === 'jogando';
+  var t = audioCtx.currentTime;
+  var proporcao = velocidade / VELOCIDADE_MAXIMA;
+  motorOsc.frequency.setTargetAtTime(58 + proporcao * 70, t, 0.1);
+  motorGanho.gain.setTargetAtTime(tocando ? 0.04 + proporcao * 0.025 : 0, t, 0.15);
+  ventoGanho.gain.setTargetAtTime(tocando ? proporcao * 0.055 : 0, t, 0.2);
+}
+
+function tocarNotas(notas, tipo, volume) {
+  if (!audioCtx || !somLigado) return;
+  var t = audioCtx.currentTime;
+  notas.forEach(function (freq, i) {
+    var osc = audioCtx.createOscillator();
+    var ganho = audioCtx.createGain();
+    osc.type = tipo;
+    osc.frequency.value = freq;
+    ganho.gain.setValueAtTime(volume, t + i * 0.08);
+    ganho.gain.exponentialRampToValueAtTime(0.001, t + i * 0.08 + 0.3);
+    osc.connect(ganho).connect(audioCtx.destination);
+    osc.start(t + i * 0.08);
+    osc.stop(t + i * 0.08 + 0.35);
+  });
+}
+function somMoeda() { tocarNotas([1318, 1760], 'sine', 0.14); }
+function somEstrela() { tocarNotas([1568, 2093, 2637], 'sine', 0.15); }
+function somArgola() { tocarNotas([880, 1174, 1568], 'triangle', 0.18); }
+
+function somBatida() {
+  if (!audioCtx || !somLigado) return;
+  var t = audioCtx.currentTime;
+  var tamanho = audioCtx.sampleRate * 0.5;
+  var buffer = audioCtx.createBuffer(1, tamanho, audioCtx.sampleRate);
+  var dados = buffer.getChannelData(0);
+  for (var i = 0; i < tamanho; i++) dados[i] = (Math.random() * 2 - 1) * (1 - i / tamanho);
+  var fonte = audioCtx.createBufferSource();
+  fonte.buffer = buffer;
+  var filtro = audioCtx.createBiquadFilter();
+  filtro.type = 'lowpass';
+  filtro.frequency.setValueAtTime(900, t);
+  filtro.frequency.exponentialRampToValueAtTime(90, t + 0.45);
+  var ganho = audioCtx.createGain();
+  ganho.gain.setValueAtTime(0.5, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+  fonte.connect(filtro).connect(ganho).connect(audioCtx.destination);
+  fonte.start(t);
+  var osc = audioCtx.createOscillator();
+  var ganhoOsc = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(120, t);
+  osc.frequency.exponentialRampToValueAtTime(38, t + 0.4);
+  ganhoOsc.gain.setValueAtTime(0.45, t);
+  ganhoOsc.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+  osc.connect(ganhoOsc).connect(audioCtx.destination);
+  osc.start(t);
+  osc.stop(t + 0.5);
+}
+
+// ---------------- HUD ----------------
+var elScore = document.getElementById('hudScore');
+var elDistancia = document.getElementById('hudDistancia');
+var elArgolas = document.getElementById('hudArgolas');
+var elVel = document.getElementById('hudVel');
+var elPopup = document.getElementById('popupPontos');
+
+function pontuacao() {
+  return Math.floor(distancia) + argolas * BONUS_ARGOLA + moedas * BONUS_MOEDA + estrelas * BONUS_ESTRELA;
+}
+
+function atualizarHUD() {
+  elScore.textContent = pontuacao();
+  elDistancia.textContent = Math.floor(distancia) + ' m';
+  elArgolas.textContent = '◎ ' + argolas;
+  elVel.textContent = Math.round(velocidade * 6) + ' km/h';
+}
+
+function mostrarPopup(texto) {
+  elPopup.textContent = texto;
+  popupTempo = 0.9;
+}
+
+// ---------------- Controles ----------------
+var teclas = {};
+document.addEventListener('keydown', function (ev) {
+  if (estado === 'pausado') { retomar(); return; }
+  var tecla = ev.key.toLowerCase();
+  if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].indexOf(tecla) >= 0) ev.preventDefault();
+  teclas[tecla] = true;
+  if ((tecla === ' ' || tecla === 'enter') && estado === 'inicio') iniciarJogo();
+});
+document.addEventListener('keyup', function (ev) { teclas[ev.key.toLowerCase()] = false; });
+
+// Arrastar com o dedo ou o mouse pilota o avião (relativo ao ponto de toque)
+var toqueInicio = null;
+function comecarArrasto(x, y) {
+  if (estado !== 'jogando') return;
+  arrastando = true;
+  toqueInicio = { x: x, y: y, alvoX: alvoX, alvoY: alvoY };
+}
+function moverArrasto(x, y) {
+  if (!arrastando || !toqueInicio) return;
+  var escalaX = (LIMITE_X * 2.6) / window.innerWidth;   // arrastar meia tela cruza o céu
+  var escalaY = ((LIMITE_Y_MAX - LIMITE_Y_MIN) * 2.2) / window.innerHeight;
+  alvoX = limitar(toqueInicio.alvoX + (x - toqueInicio.x) * escalaX, -LIMITE_X, LIMITE_X);
+  alvoY = limitar(toqueInicio.alvoY - (y - toqueInicio.y) * escalaY, LIMITE_Y_MIN, LIMITE_Y_MAX);
+}
+function terminarArrasto() { arrastando = false; toqueInicio = null; }
+
+canvas.addEventListener('touchstart', function (ev) {
+  var toque = ev.changedTouches[0];
+  comecarArrasto(toque.clientX, toque.clientY);
+  ev.preventDefault();
+}, { passive: false });
+canvas.addEventListener('touchmove', function (ev) {
+  var toque = ev.changedTouches[0];
+  moverArrasto(toque.clientX, toque.clientY);
+  ev.preventDefault();
+}, { passive: false });
+canvas.addEventListener('touchend', function (ev) { terminarArrasto(); ev.preventDefault(); }, { passive: false });
+canvas.addEventListener('mousedown', function (ev) { comecarArrasto(ev.clientX, ev.clientY); });
+window.addEventListener('mousemove', function (ev) { moverArrasto(ev.clientX, ev.clientY); });
+window.addEventListener('mouseup', terminarArrasto);
+
+// Pausa automática quando a aba perde o foco
+function pausar() {
+  if (estado !== 'jogando') return;
+  estado = 'pausado';
+  document.getElementById('telaPausa').classList.remove('oculta');
+  atualizarAudioMotor();
+}
+function retomar() {
+  if (estado !== 'pausado') return;
+  estado = 'jogando';
+  document.getElementById('telaPausa').classList.add('oculta');
+  relogio.getDelta(); // descarta o tempo parado
+  atualizarAudioMotor();
+}
+document.addEventListener('visibilitychange', function () { if (document.hidden) pausar(); });
+window.addEventListener('blur', pausar);
+document.getElementById('telaPausa').addEventListener('click', retomar);
+
+// ---------------- Fluxo do jogo ----------------
+function limparObjetos() {
+  obstaculos.forEach(function (o) { scene.remove(o.grupo); });
+  argolas3d.forEach(function (a) { scene.remove(a.grupo); });
+  premios.forEach(function (p) { scene.remove(p.grupo); });
+  obstaculos = []; argolas3d = []; premios = [];
+}
+
+function iniciarJogo() {
+  iniciarAudio(); // áudio só após interação do usuário
+  limparObjetos();
+  velocidade = VELOCIDADE_INICIAL;
+  distancia = 0;
+  argolas = 0; moedas = 0; estrelas = 0;
+  alvoX = 0; alvoY = 6.5;
+  tremor = 0;
+  salvoNoRanking = false;
+  proximaArgolaEm = 70;        // respiro inicial antes do primeiro desafio
+  proximoObstaculoEm = 130;
+  proximaMoedaEm = 45;
+  jogador.position.set(0, 6.5, 0);
+  jogador.rotation.set(0, 0, 0);
+  document.getElementById('telaInicio').classList.add('oculta');
+  document.getElementById('telaFim').classList.add('oculta');
+  document.getElementById('hud').style.display = 'flex';
+  estado = 'jogando';
+  atualizarHUD();
+  atualizarAudioMotor();
+}
+
+function bater() {
+  if (estado !== 'jogando') return;
+  estado = 'batida';
+  tempoBatida = 0;
+  tremor = 1;
+  somBatida();
+  atualizarAudioMotor();
+}
+
+function mostrarFimDeJogo() {
+  estado = 'fim';
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('fimScore').textContent = pontuacao();
+  document.getElementById('fimDistancia').textContent = Math.floor(distancia) + ' m';
+  document.getElementById('fimArgolas').textContent = '◎ ' + argolas;
+  document.getElementById('fimMoedas').textContent = '🪙 ' + moedas;
+  var campo = document.getElementById('campoNome');
+  try { campo.value = localStorage.getItem(CHAVE_NOME) || ''; } catch (e) { campo.value = ''; }
+  var btnSalvar = document.getElementById('btnSalvar');
+  btnSalvar.disabled = false;
+  btnSalvar.textContent = '💾 Salvar no ranking';
+  document.getElementById('msgSalvar').textContent = '';
+  document.getElementById('telaFim').classList.remove('oculta');
+  carregarRanking();
+}
+
+document.getElementById('btnJogar').addEventListener('click', iniciarJogo);
+document.getElementById('btnSom').addEventListener('click', function (ev) {
+  ev.stopPropagation();
+  somLigado = !somLigado;
+  this.textContent = somLigado ? '🔊' : '🔇';
+  if (somLigado) iniciarAudio();
+  atualizarAudioMotor();
+});
+document.getElementById('btnDeNovo').addEventListener('click', iniciarJogo);
+document.getElementById('btnSairFim').addEventListener('click', function () { location.href = '../../'; });
+
+// ---------------- Ranking (Firebase + fallback local) ----------------
+function lerRankingLocal() {
+  try {
+    var lista = JSON.parse(localStorage.getItem(CHAVE_LOCAL) || '[]');
+    return Array.isArray(lista) ? lista : [];
+  } catch (e) { return []; }
+}
+
+function salvarRankingLocal(entrada) {
+  var lista = lerRankingLocal();
+  lista.push(entrada);
+  lista.sort(function (a, b) { return b.s - a.s; });
+  try { localStorage.setItem(CHAVE_LOCAL, JSON.stringify(lista.slice(0, 50))); } catch (e) { /* sem espaço */ }
+}
+
+function exibirRanking(lista) {
+  var top = lista
+    .filter(function (e) { return e && typeof e.s === 'number' && e.n; })
+    .sort(function (a, b) { return b.s - a.s; })
+    .slice(0, 10);
+  ['listaRankingInicio', 'listaRankingFim'].forEach(function (id) {
+    var ol = document.getElementById(id);
+    if (!ol) return;
+    ol.innerHTML = '';
+    if (!top.length) {
+      var liVazio = document.createElement('li');
+      liVazio.className = 'vazio';
+      liVazio.textContent = 'Ninguém jogou ainda. Seja o primeiro!';
+      ol.appendChild(liVazio);
+      return;
+    }
+    var medalhas = ['🥇', '🥈', '🥉'];
+    top.forEach(function (entrada, i) {
+      var li = document.createElement('li');
+      var pos = document.createElement('span');
+      pos.className = 'pos';
+      pos.textContent = medalhas[i] || (i + 1) + 'º';
+      var nome = document.createElement('span');
+      nome.className = 'nome';
+      nome.textContent = String(entrada.n); // textContent escapa o nome
+      var pts = document.createElement('span');
+      pts.className = 'pts';
+      pts.textContent = entrada.s;
+      li.appendChild(pos);
+      li.appendChild(nome);
+      li.appendChild(pts);
+      ol.appendChild(li);
+    });
+  });
+}
+
+function carregarRanking() {
+  fetch(URL_RANKING)
+    .then(function (resp) {
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      return resp.json();
+    })
+    .then(function (dados) {
+      var lista = dados ? Object.keys(dados).map(function (k) { return dados[k]; }) : [];
+      exibirRanking(lista);
+    })
+    .catch(function () {
+      // Sem acesso ao Firebase (regras/offline): usa o ranking salvo no aparelho
+      exibirRanking(lerRankingLocal());
+    });
+}
+
+document.getElementById('btnSalvar').addEventListener('click', function () {
+  if (salvoNoRanking) return;
+  var nome = document.getElementById('campoNome').value.trim().toUpperCase().slice(0, 12) || 'JOGADOR';
+  try { localStorage.setItem(CHAVE_NOME, nome); } catch (e) { /* ignora */ }
+  var entrada = { n: nome, s: pontuacao(), d: Date.now(), t: 'VOO' };
+  var btn = this;
+  btn.disabled = true;
+  btn.textContent = 'Salvando…';
+
+  fetch(URL_RANKING, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entrada)
+  })
+    .then(function (resp) {
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      return resp.json();
+    })
+    .then(function () {
+      salvoNoRanking = true;
+      btn.textContent = '✅ Salvo!';
+      document.getElementById('msgSalvar').textContent = 'Você entrou para o ranking online! 🏆';
+      carregarRanking();
+    })
+    .catch(function () {
+      // Fallback: guarda no aparelho até o board online ser liberado
+      salvarRankingLocal(entrada);
+      salvoNoRanking = true;
+      btn.textContent = '✅ Salvo!';
+      document.getElementById('msgSalvar').textContent = 'Salvo neste aparelho! 🏆';
+      exibirRanking(lerRankingLocal());
+    });
+});
+
+// ---------------- Redimensionamento ----------------
+function redimensionar() {
+  var largura = window.innerWidth;
+  var altura = window.innerHeight;
+  renderer.setSize(largura, altura);
+  camera.aspect = largura / altura;
+  // Em telas estreitas (celular em pé), abre o campo de visão para caber o céu
+  camera.fov = camera.aspect < 0.8 ? 76 : 62;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', redimensionar);
+redimensionar();
+
+// ---------------- Loop principal ----------------
+var relogio = new THREE.Clock();
+var tempoTotal = 0;
+
+function moverCenario(deltaZ) {
+  var i;
+  for (i = 0; i < nuvens.length; i++) {
+    nuvens[i].position.z += deltaZ * 0.92; // nuvens passam um tiquinho mais devagar
+    if (nuvens[i].position.z > Z_PERTO + 8) {
+      nuvens[i].position.z -= 185;
+      var lado = Math.random() < 0.5 ? -1 : 1;
+      nuvens[i].position.x = lado * (13 + Math.random() * 34);
+      nuvens[i].position.y = -6 + Math.random() * 26;
+    }
+  }
+  for (i = 0; i < campos.length; i++) {
+    campos[i].position.z += deltaZ;
+    if (campos[i].position.z > Z_PERTO + 22) campos[i].position.z -= 205;
+  }
+}
+
+function animar() {
+  requestAnimationFrame(animar);
+  var dt = Math.min(relogio.getDelta(), 0.05); // limita saltos grandes
+  tempoTotal += dt;
+
+  // Popup de pontos some aos poucos
+  if (popupTempo > 0) {
+    popupTempo -= dt;
+    var f = Math.max(0, popupTempo / 0.9);
+    elPopup.style.opacity = f;
+    elPopup.style.top = (34 - (1 - f) * 6) + '%';
+  } else {
+    elPopup.style.opacity = 0;
+  }
+
+  if (helice) helice.rotation.z += dt * (estado === 'jogando' ? 55 : 22);
+
+  if (estado === 'inicio' || estado === 'fim') {
+    // Fundo vivo nas telas de início/fim: voando devagar, balançando de leve
+    moverCenario(11 * dt);
+    jogador.position.x += (0 - jogador.position.x) * Math.min(1, dt * 2.5);
+    jogador.position.y += (6.5 + Math.sin(tempoTotal * 1.6) * 0.35 - jogador.position.y) * Math.min(1, dt * 2.5);
+    jogador.rotation.z = Math.sin(tempoTotal * 1.6) * 0.09;
+    jogador.rotation.x = Math.sin(tempoTotal * 1.3) * 0.03;
+    jogador.rotation.y *= Math.max(0, 1 - dt * 2.5);
+  }
+
+  if (estado === 'jogando') {
+    velocidade = Math.min(VELOCIDADE_MAXIMA, velocidade + ACELERACAO * dt);
+    var deltaZ = velocidade * dt;
+    distancia += deltaZ; // 1 unidade do mundo = 1 metro
+
+    moverCenario(deltaZ);
+
+    // Teclado move o alvo de pilotagem
+    var passoTecla = 17 * dt;
+    if (teclas['arrowleft'] || teclas['a']) alvoX -= passoTecla;
+    if (teclas['arrowright'] || teclas['d']) alvoX += passoTecla;
+    if (teclas['arrowup'] || teclas['w']) alvoY += passoTecla;
+    if (teclas['arrowdown'] || teclas['s']) alvoY -= passoTecla;
+    alvoX = limitar(alvoX, -LIMITE_X, LIMITE_X);
+    alvoY = limitar(alvoY, LIMITE_Y_MIN, LIMITE_Y_MAX);
+
+    // Avião persegue o alvo com velocidade máxima (sem teleporte)
+    var dxAlvo = alvoX - jogador.position.x;
+    var dyAlvo = alvoY - jogador.position.y;
+    var distAlvo = Math.sqrt(dxAlvo * dxAlvo + dyAlvo * dyAlvo);
+    var velMaxAviao = 21;
+    var fracao = Math.min(1, dt * 6.5);
+    var mx = dxAlvo * fracao, my = dyAlvo * fracao;
+    var tamM = Math.sqrt(mx * mx + my * my);
+    if (tamM > velMaxAviao * dt && tamM > 0) {
+      mx *= velMaxAviao * dt / tamM;
+      my *= velMaxAviao * dt / tamM;
+    }
+    jogador.position.x += mx;
+    jogador.position.y += my;
+
+    // Inclinação ao virar (banking) e ao subir/descer (pitch)
+    var velX = dt > 0 ? mx / dt : 0;
+    var velY = dt > 0 ? my / dt : 0;
+    var rollAlvo = limitar(-velX * 0.045, -0.75, 0.75);
+    var pitchAlvo = limitar(-velY * 0.028, -0.42, 0.42);
+    jogador.rotation.z += (rollAlvo - jogador.rotation.z) * Math.min(1, dt * 7);
+    jogador.rotation.x += (pitchAlvo - jogador.rotation.x) * Math.min(1, dt * 7);
+    jogador.rotation.y = limitar(-velX * 0.016, -0.3, 0.3);
+
+    // Nascimento dos desafios conforme a distância
+    if (distancia >= proximaArgolaEm) {
+      gerarArgola();
+      proximaArgolaEm = distancia + velocidade * aleatorio(2.6, 3.8);
+    }
+    if (distancia >= proximoObstaculoEm) {
+      gerarObstaculo();
+      // Espaçamento cresce com a velocidade (tempo de reação justo)
+      proximoObstaculoEm = distancia + velocidade * aleatorio(1.5, 2.3);
+    }
+    if (distancia >= proximaMoedaEm) {
+      gerarPremios();
+      proximaMoedaEm = distancia + velocidade * aleatorio(1.9, 3.0);
+    }
+
+    atualizarObstaculos(deltaZ);
+    if (estado === 'jogando') {
+      atualizarArgolas(deltaZ, dt);
+      atualizarPremios(deltaZ, dt);
+      atualizarHUD();
+      atualizarAudioMotor();
+    }
+  }
+
+  if (estado === 'batida') {
+    tempoBatida += dt;
+    // Avião gira e cai até a tela de fim aparecer
+    var resto = Math.max(0, 1 - tempoBatida / 1.0);
+    jogador.rotation.z += dt * 7 * resto;
+    jogador.rotation.x += dt * 2.2 * resto;
+    jogador.position.y = Math.max(CHAO_Y + 2, jogador.position.y - dt * 7 * (1 - resto + 0.25));
+    moverCenario(velocidade * dt * resto);
+    tremor = Math.max(0, 1 - tempoBatida / 0.7);
+    if (tempoBatida >= 1.1) mostrarFimDeJogo();
+  }
+
+  // Câmera atrás do avião, seguindo de leve + tremor da batida.
+  // Nas telas de início/fim a câmera sobe para o avião aparecer abaixo do painel.
+  var foraDoJogo = (estado === 'inicio' || estado === 'fim');
+  var camAlvoX = jogador.position.x * 0.55;
+  var camAlvoY = jogador.position.y + (foraDoJogo ? 5.6 : 3.1);
+  camera.position.x += (camAlvoX - camera.position.x) * Math.min(1, dt * 4);
+  camera.position.y += (camAlvoY - camera.position.y) * Math.min(1, dt * 4);
+  camera.position.z = 11.5 + (tremor > 0 ? (Math.random() - 0.5) * 0.5 * tremor : 0);
+  if (tremor > 0) camera.position.y += (Math.random() - 0.5) * 0.45 * tremor;
+  camera.lookAt(jogador.position.x * 0.75, jogador.position.y + (foraDoJogo ? 1.6 : 0.4), -22);
+
+  renderer.render(scene, camera);
+}
+
+function atualizarObstaculos(deltaZ) {
+  for (var i = obstaculos.length - 1; i >= 0; i--) {
+    var o = obstaculos[i];
+    o.grupo.position.z += deltaZ;
+    if (o.tipo === 'balao') {
+      // Balão balança de leve enquanto passa
+      o.grupo.position.y += Math.sin(tempoTotal * 1.4 + i * 2) * deltaZ * 0.012;
+      o.grupo.rotation.z = Math.sin(tempoTotal * 0.9 + i) * 0.05;
+    }
+    if (o.grupo.position.z > Z_PERTO + 6) {
+      scene.remove(o.grupo);
+      obstaculos.splice(i, 1);
+      continue;
+    }
+
+    // Colisão com o avião (que voa em z = 0)
+    var dz = Math.abs(o.grupo.position.z);
+    if (dz < o.profundidade / 2 + 1.5) {
+      var bateu = false;
+      if (o.tipo === 'balao') {
+        var dxb = jogador.position.x - o.x;
+        var dyb = jogador.position.y - o.grupo.position.y;
+        bateu = (dxb * dxb + dyb * dyb) < (o.raio + 0.55) * (o.raio + 0.55) ||
+                (Math.abs(dxb) < 1.1 && jogador.position.y < o.grupo.position.y - 1.9 &&
+                 jogador.position.y > o.grupo.position.y - 4.1); // cestinha
+      } else {
+        bateu = Math.abs(jogador.position.x - o.x) < o.largura / 2 + 0.95 &&
+                jogador.position.y < o.yTopo + 0.45 &&
+                jogador.position.y > o.yBase;
+      }
+      if (bateu) { bater(); return; }
+    }
+  }
+}
+
+function atualizarArgolas(deltaZ, dt) {
+  for (var i = argolas3d.length - 1; i >= 0; i--) {
+    var a = argolas3d[i];
+    var zAntes = a.grupo.position.z;
+    a.grupo.position.z += deltaZ;
+    a.grupo.rotation.z += dt * 0.7; // bolinhas girando ao redor
+    // Cruzou o plano do avião? Confere se passou por dentro
+    if (!a.resolvida && zAntes < 0 && a.grupo.position.z >= 0) {
+      a.resolvida = true;
+      var dx = jogador.position.x - a.x;
+      var dy = jogador.position.y - a.y;
+      if (dx * dx + dy * dy < 2.35 * 2.35) {
+        argolas++;
+        somArgola();
+        mostrarPopup('◎ +' + BONUS_ARGOLA);
+        scene.remove(a.grupo);
+        argolas3d.splice(i, 1);
+        continue;
+      }
+    }
+    if (a.grupo.position.z > Z_PERTO) {
+      scene.remove(a.grupo);
+      argolas3d.splice(i, 1);
+    }
+  }
+}
+
+function atualizarPremios(deltaZ, dt) {
+  for (var i = premios.length - 1; i >= 0; i--) {
+    var p = premios[i];
+    p.grupo.position.z += deltaZ;
+    p.grupo.rotation.y += dt * 4.5; // girando para chamar atenção
+    if (p.grupo.position.z > Z_PERTO + 2) {
+      scene.remove(p.grupo);
+      premios.splice(i, 1);
+      continue;
+    }
+    // Coleta
+    var dx = Math.abs(p.grupo.position.x - jogador.position.x);
+    var dy = Math.abs(p.grupo.position.y - jogador.position.y);
+    var dz = Math.abs(p.grupo.position.z);
+    if (!p.coletado && dx < 1.7 && dy < 1.7 && dz < 2.4) {
+      p.coletado = true;
+      if (p.tipo === 'estrela') {
+        estrelas++;
+        somEstrela();
+        mostrarPopup('⭐ +' + BONUS_ESTRELA);
+      } else {
+        moedas++;
+        somMoeda();
+      }
+      scene.remove(p.grupo);
+      premios.splice(i, 1);
+    }
+  }
+}
+
+// ---------------- Início ----------------
+carregarRanking();
+animar();
+</script>
+
+
+
+<style>#btn-voltar-inicio{position:fixed;left:16px;bottom:16px;z-index:60;background:rgba(15,23,42,.8);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:10px 18px;font-family:Inter,sans-serif;font-weight:700;font-size:15px;cursor:pointer;backdrop-filter:blur(10px);touch-action:manipulation}
+#btn-voltar-inicio:hover{background:rgba(255,255,255,.25)}
+@media (max-width:640px){#btn-voltar-inicio{left:10px;bottom:10px;padding:9px 15px;font-size:14px}}</style>
+<button id="btn-voltar-inicio" title="Sair do jogo e voltar ao site">⬅ Sair</button>
+<script>(function(){var b=document.getElementById('btn-voltar-inicio');
+['pointerdown','touchstart','mousedown'].forEach(function(ev){b.addEventListener(ev,function(e){e.stopPropagation();},{passive:true});});
+b.addEventListener('click',function(e){e.stopPropagation();location.href='../../';});})();</script>
+</body>
+</html>

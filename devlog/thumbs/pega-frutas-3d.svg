@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4aa8e0"/>
+      <stop offset="0.55" stop-color="#8fd3f4"/>
+      <stop offset="1" stop-color="#d8f3fd"/>
+    </linearGradient>
+    <linearGradient id="grama" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5fbf4e"/>
+      <stop offset="1" stop-color="#2f8f3a"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.38" r="0.6">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sombraFruta" cx="0.35" cy="0.3" r="0.95">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#ceu)"/>
+  <rect width="640" height="360" fill="url(#brilho)"/>
+
+  <!-- Sol e nuvens -->
+  <circle cx="566" cy="52" r="28" fill="#fff2b0"/>
+  <circle cx="566" cy="52" r="40" fill="#fff2b0" opacity="0.3"/>
+  <g fill="#ffffff" opacity="0.94">
+    <ellipse cx="96" cy="56" rx="50" ry="16"/>
+    <ellipse cx="124" cy="44" rx="34" ry="14"/>
+    <ellipse cx="452" cy="84" rx="42" ry="13"/>
+    <ellipse cx="474" cy="74" rx="28" ry="11"/>
+  </g>
+
+  <!-- Colinas e gramado -->
+  <path d="M0 252 Q150 208 320 240 Q500 272 640 232 L640 360 L0 360 Z" fill="#67c267"/>
+  <path d="M0 292 Q200 268 400 288 Q540 302 640 286 L640 360 L0 360 Z" fill="url(#grama)"/>
+
+  <!-- Árvores frutíferas -->
+  <g>
+    <rect x="52" y="196" width="14" height="76" rx="5" fill="#7a4a26"/>
+    <circle cx="59" cy="160" r="52" fill="#2f9e44"/>
+    <circle cx="24" cy="188" r="34" fill="#37b24d"/>
+    <circle cx="96" cy="186" r="36" fill="#37b24d"/>
+    <g>
+      <circle cx="38" cy="146" r="8" fill="#e8261c"/><circle cx="82" cy="132" r="8" fill="#ff8c1a"/>
+      <circle cx="64" cy="178" r="8" fill="#ffd92e"/><circle cx="26" cy="196" r="8" fill="#e8261c"/>
+      <circle cx="100" cy="196" r="8" fill="#ff8c1a"/><circle cx="58" cy="116" r="8" fill="#e8261c"/>
+    </g>
+    <rect x="572" y="196" width="14" height="76" rx="5" fill="#7a4a26"/>
+    <circle cx="579" cy="160" r="52" fill="#2f9e44"/>
+    <circle cx="544" cy="188" r="34" fill="#37b24d"/>
+    <circle cx="616" cy="186" r="36" fill="#37b24d"/>
+    <g>
+      <circle cx="556" cy="140" r="8" fill="#ff8c1a"/><circle cx="600" cy="128" r="8" fill="#e8261c"/>
+      <circle cx="582" cy="176" r="8" fill="#ffd92e"/><circle cx="544" cy="200" r="8" fill="#e8261c"/>
+      <circle cx="614" cy="198" r="8" fill="#ff8c1a"/>
+    </g>
+  </g>
+
+  <!-- Linhas de queda -->
+  <g stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.55">
+    <path d="M196 66 v26"/><path d="M300 40 v26"/><path d="M404 74 v26"/>
+    <path d="M492 128 v22"/><path d="M150 150 v22"/>
+  </g>
+
+  <!-- Maçã caindo -->
+  <g>
+    <circle cx="196" cy="118" r="27" fill="#e8261c"/>
+    <circle cx="196" cy="118" r="27" fill="url(#sombraFruta)"/>
+    <path d="M196 94 q2 -12 10 -16" stroke="#6b4423" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <ellipse cx="214" cy="88" rx="13" ry="6" fill="#2fae4e" transform="rotate(-24 214 88)"/>
+  </g>
+  <!-- Laranja caindo -->
+  <g>
+    <circle cx="300" cy="92" r="26" fill="#ff8c1a"/>
+    <circle cx="300" cy="92" r="26" fill="url(#sombraFruta)"/>
+    <ellipse cx="314" cy="66" rx="12" ry="6" fill="#2fae4e" transform="rotate(-24 314 66)"/>
+  </g>
+  <!-- Banana caindo -->
+  <g>
+    <path d="M382 108 Q404 146 444 138 Q410 158 378 126 Q370 114 382 108 Z" fill="#ffd92e"/>
+    <path d="M388 116 Q406 140 432 136" stroke="#e0b400" stroke-width="4" fill="none" stroke-linecap="round"/>
+  </g>
+  <!-- Uva caindo -->
+  <g fill="#7b2fbf">
+    <circle cx="150" cy="196" r="13"/><circle cx="172" cy="196" r="13"/>
+    <circle cx="161" cy="216" r="13"/><circle cx="150" cy="234" r="12"/>
+    <circle cx="172" cy="234" r="12"/><circle cx="161" cy="252" r="11"/>
+  </g>
+  <ellipse cx="176" cy="178" rx="13" ry="6" fill="#2fae4e" transform="rotate(-24 176 178)"/>
+  <!-- Bomba caindo -->
+  <g>
+    <circle cx="492" cy="186" r="27" fill="#23232b"/>
+    <circle cx="492" cy="186" r="27" fill="url(#sombraFruta)"/>
+    <rect x="480" y="152" width="24" height="14" rx="4" fill="#55555f"/>
+    <path d="M492 152 q4 -16 18 -18" stroke="#c9a86a" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <g stroke="#ffa51f" stroke-width="4" stroke-linecap="round">
+      <path d="M512 122 v-12"/><path d="M500 128 l-9 -9"/><path d="M524 128 l9 -9"/>
+    </g>
+    <circle cx="512" cy="132" r="6" fill="#ffb300"/>
+  </g>
+  <!-- Maçã dourada caindo -->
+  <g>
+    <circle cx="398" cy="196" r="24" fill="#ffc61a"/>
+    <circle cx="398" cy="196" r="24" fill="url(#sombraFruta)"/>
+    <path d="M398 174 q2 -11 9 -15" stroke="#6b4423" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <ellipse cx="414" cy="168" rx="12" ry="6" fill="#2fae4e" transform="rotate(-24 414 168)"/>
+    <g fill="#fff3b0">
+      <path d="M362 172 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3 Z"/>
+      <path d="M434 214 l2.4 6.4 6.4 2.4 -6.4 2.4 -2.4 6.4 -2.4 -6.4 -6.4 -2.4 6.4 -2.4 Z"/>
+    </g>
+  </g>
+
+  <!-- Cesta -->
+  <g>
+    <ellipse cx="320" cy="338" rx="96" ry="13" fill="#1e6b2a" opacity="0.45"/>
+    <path d="M238 272 L402 272 L380 338 Q320 350 260 338 Z" fill="#b5772e"/>
+    <g stroke="#8f5a20" stroke-width="6">
+      <path d="M246 296 L394 296"/><path d="M254 318 L386 318"/>
+    </g>
+    <g stroke="#9c6524" stroke-width="7">
+      <path d="M278 274 L286 340"/><path d="M320 274 L320 344"/><path d="M362 274 L354 340"/>
+    </g>
+    <circle cx="284" cy="262" r="20" fill="#e8261c"/>
+    <circle cx="322" cy="254" r="21" fill="#ff8c1a"/>
+    <circle cx="358" cy="263" r="19" fill="#ffd92e"/>
+    <ellipse cx="320" cy="272" rx="86" ry="15" fill="none" stroke="#8f5a20" stroke-width="11"/>
+  </g>
+
+  <!-- Título -->
+  <g font-family="Inter, Arial, sans-serif" font-weight="900" text-anchor="middle">
+    <text x="320" y="52" font-size="47" fill="#14532d" stroke="#ffffff" stroke-width="9" paint-order="stroke" letter-spacing="1">PEGA-FRUTAS 3D</text>
+  </g>
+</svg>

@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f8fd8"/>
+      <stop offset="0.55" stop-color="#8fd0f2"/>
+      <stop offset="1" stop-color="#fdf3d8"/>
+    </linearGradient>
+    <linearGradient id="asfalto" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a5058"/>
+      <stop offset="1" stop-color="#33373e"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.32" r="0.62">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#ceu)"/>
+  <rect width="640" height="360" fill="url(#brilho)"/>
+
+  <!-- Sol e nuvens -->
+  <circle cx="74" cy="48" r="25" fill="#fff2b0"/>
+  <circle cx="74" cy="48" r="38" fill="#fff2b0" opacity="0.3"/>
+  <g fill="#ffffff" opacity="0.92">
+    <ellipse cx="250" cy="46" rx="46" ry="14"/>
+    <ellipse cx="278" cy="36" rx="30" ry="12"/>
+    <ellipse cx="492" cy="62" rx="40" ry="12"/>
+    <ellipse cx="516" cy="53" rx="25" ry="10"/>
+  </g>
+
+  <!-- Prédios distantes -->
+  <g fill="#93b8d4">
+    <rect x="150" y="86" width="42" height="92"/>
+    <rect x="448" y="72" width="48" height="106"/>
+  </g>
+  <g fill="#7fa8c9">
+    <rect x="196" y="104" width="34" height="74"/>
+    <rect x="410" y="98" width="34" height="80"/>
+  </g>
+
+  <!-- Prédios das laterais com janelas -->
+  <g>
+    <path d="M0 360 L0 40 L118 78 L118 360 Z" fill="#a8c8e0"/>
+    <path d="M0 40 L118 78 L132 66 L14 28 Z" fill="#5d6d7e"/>
+    <g fill="#37506b">
+      <path d="M16 78 L44 86 L44 116 L16 108 Z"/><path d="M58 90 L86 98 L86 128 L58 120 Z"/>
+      <path d="M16 134 L44 142 L44 172 L16 164 Z"/><path d="M58 146 L86 154 L86 184 L58 176 Z"/>
+      <path d="M16 190 L44 198 L44 228 L16 220 Z"/><path d="M58 202 L86 210 L86 240 L58 232 Z"/>
+    </g>
+    <path d="M118 360 L118 78 L196 108 L176 360 Z" fill="#f2d8a0"/>
+    <path d="M118 78 L196 108 L206 98 L128 68 Z" fill="#8c4a3a"/>
+    <g fill="#5b7a94">
+      <path d="M132 122 L154 130 L152 154 L130 146 Z"/><path d="M164 134 L184 141 L182 164 L162 157 Z"/>
+      <path d="M130 172 L152 180 L150 204 L128 196 Z"/><path d="M162 184 L182 191 L180 214 L160 207 Z"/>
+    </g>
+    <path d="M640 360 L640 36 L522 76 L522 360 Z" fill="#e8b48c"/>
+    <path d="M640 36 L522 76 L508 64 L626 24 Z" fill="#74563f"/>
+    <g fill="#4a6b84">
+      <path d="M624 74 L596 82 L596 112 L624 104 Z"/><path d="M582 86 L554 94 L554 124 L582 116 Z"/>
+      <path d="M624 130 L596 138 L596 168 L624 160 Z"/><path d="M582 142 L554 150 L554 180 L582 172 Z"/>
+      <path d="M624 186 L596 194 L596 224 L624 216 Z"/><path d="M582 198 L554 206 L554 236 L582 228 Z"/>
+    </g>
+    <path d="M522 360 L522 76 L444 106 L464 360 Z" fill="#b5d3b0"/>
+    <path d="M522 76 L444 106 L434 96 L512 66 Z" fill="#4f6157"/>
+    <g fill="#3e5c50">
+      <path d="M508 120 L486 128 L488 152 L510 144 Z"/><path d="M476 132 L456 139 L458 162 L478 155 Z"/>
+      <path d="M510 170 L488 178 L490 202 L512 194 Z"/><path d="M478 182 L458 189 L460 212 L480 205 Z"/>
+    </g>
+  </g>
+
+  <!-- Toldos -->
+  <path d="M96 238 L168 252 L160 268 L88 254 Z" fill="#f26419"/>
+  <path d="M544 234 L472 248 L480 264 L552 250 Z" fill="#e63946"/>
+
+  <!-- Calçadas e meio-fio amarelo -->
+  <path d="M118 360 L196 176 L238 176 L196 360 Z" fill="#c9c3b6"/>
+  <path d="M522 360 L444 176 L402 176 L444 360 Z" fill="#c9c3b6"/>
+  <path d="M196 360 L238 176 L248 176 L214 360 Z" fill="#e8b93c"/>
+  <path d="M444 360 L402 176 L392 176 L426 360 Z" fill="#e8b93c"/>
+
+  <!-- Rua de asfalto com faixas -->
+  <path d="M214 360 L248 176 L392 176 L426 360 Z" fill="url(#asfalto)"/>
+  <path d="M258 360 L282 176 L288 176 L276 360 Z" fill="#f5f2e8"/>
+  <path d="M382 360 L358 176 L352 176 L364 360 Z" fill="#f5f2e8"/>
+  <g fill="#ffd94d">
+    <path d="M316 196 L324 196 L325 214 L315 214 Z"/>
+    <path d="M314 232 L326 232 L327 258 L313 258 Z"/>
+    <path d="M311 282 L329 282 L331 320 L309 320 Z"/>
+  </g>
+
+  <!-- Árvores e postes -->
+  <g>
+    <g transform="translate(158,238)"><rect x="-4" y="26" width="8" height="34" fill="#6b4a2f"/><circle cx="0" cy="6" r="30" fill="#2e8b57"/><circle cx="-20" cy="20" r="20" fill="#35a065"/><circle cx="20" cy="20" r="21" fill="#27794b"/></g>
+    <g transform="translate(482,238)"><rect x="-4" y="26" width="8" height="34" fill="#6b4a2f"/><circle cx="0" cy="6" r="30" fill="#2e8b57"/><circle cx="-20" cy="20" r="20" fill="#27794b"/><circle cx="20" cy="20" r="21" fill="#35a065"/></g>
+    <g transform="translate(216,196) scale(0.62)"><rect x="-4" y="26" width="8" height="34" fill="#6b4a2f"/><circle cx="0" cy="6" r="30" fill="#35a065"/><circle cx="-20" cy="20" r="20" fill="#2e8b57"/><circle cx="20" cy="20" r="21" fill="#27794b"/></g>
+    <g transform="translate(424,196) scale(0.62)"><rect x="-4" y="26" width="8" height="34" fill="#6b4a2f"/><circle cx="0" cy="6" r="30" fill="#35a065"/><circle cx="-20" cy="20" r="20" fill="#27794b"/><circle cx="20" cy="20" r="21" fill="#2e8b57"/></g>
+    <path d="M196 286 L196 206 L224 198" stroke="#3a4149" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <circle cx="228" cy="197" r="7" fill="#fff3c4"/>
+    <path d="M444 286 L444 206 L416 198" stroke="#3a4149" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <circle cx="412" cy="197" r="7" fill="#fff3c4"/>
+  </g>
+
+  <!-- Obstáculos: lixeira alta, cavalete e caixa -->
+  <g transform="translate(272,238)">
+    <path d="M-17 -34 L17 -34 L13 26 L-13 26 Z" fill="#2e7d4f"/>
+    <rect x="-19" y="-44" width="38" height="11" rx="4" fill="#3a4149"/>
+    <path d="M-15 -12 L15 -12 M-14 6 L14 6" stroke="#256b43" stroke-width="5"/>
+  </g>
+  <g transform="translate(392,262)">
+    <rect x="-38" y="-26" width="76" height="17" fill="#f26419"/>
+    <rect x="-23" y="-26" width="15" height="17" fill="#ffffff"/>
+    <rect x="8" y="-26" width="15" height="17" fill="#ffffff"/>
+    <path d="M-30 -9 L-38 22 M-30 -9 L-20 22 M30 -9 L38 22 M30 -9 L20 22" stroke="#8a929c" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(252,300)">
+    <rect x="-24" y="-34" width="48" height="42" fill="#b9834f"/>
+    <rect x="-26" y="-36" width="52" height="9" fill="#9a6c3c"/>
+    <rect x="-26" y="-2" width="52" height="9" fill="#9a6c3c"/>
+    <path d="M-20 -26 L20 4" stroke="#9a6c3c" stroke-width="7"/>
+  </g>
+
+  <!-- Moedas e estrela -->
+  <g>
+    <circle cx="344" cy="212" r="10" fill="#ffc93c" stroke="#e0a800" stroke-width="3"/>
+    <circle cx="352" cy="244" r="12" fill="#ffc93c" stroke="#e0a800" stroke-width="3"/>
+    <path d="M300 188 l4.5 10 11 1.2 -8.2 7.4 2.4 10.8 -9.7 -5.7 -9.7 5.7 2.4 -10.8 -8.2 -7.4 11 -1.2 Z" fill="#ffd94d" stroke="#e0a800" stroke-width="2"/>
+  </g>
+
+  <!-- Cone embaixo do ollie e sombra -->
+  <ellipse cx="322" cy="340" rx="52" ry="9" fill="#22262c" opacity="0.45"/>
+  <g transform="translate(322,316)">
+    <rect x="-21" y="16" width="42" height="7" rx="2" fill="#d94f16"/>
+    <path d="M0 -26 L17 17 L-17 17 Z" fill="#f26419"/>
+    <path d="M-9 2 L9 2 L13 12 L-13 12 Z" fill="#ffffff"/>
+  </g>
+
+  <!-- Skatista no ollie, de costas -->
+  <g transform="translate(320,238) rotate(-6)">
+    <rect x="-46" y="58" width="94" height="10" rx="5" fill="#2a9d8f" transform="rotate(3)"/>
+    <rect x="-10" y="56" width="22" height="10" fill="#ff9a3c" transform="rotate(3)"/>
+    <circle cx="-30" cy="72" r="7" fill="#f5f2e8"/>
+    <circle cx="30" cy="69" r="7" fill="#f5f2e8"/>
+    <path d="M-18 56 L-8 26 L8 32 L2 56 Z" fill="#2b3a67"/>
+    <path d="M14 54 L20 24 L34 30 L30 54 Z" fill="#2b3a67"/>
+    <rect x="-24" y="48" width="24" height="11" rx="3" fill="#e63946"/>
+    <rect x="12" y="46" width="24" height="11" rx="3" fill="#e63946"/>
+    <rect x="-24" y="56" width="24" height="5" fill="#f5f2e8"/>
+    <rect x="12" y="54" width="24" height="5" fill="#f5f2e8"/>
+    <path d="M-14 32 Q-18 -8 4 -16 Q30 -12 30 24 Q28 38 8 38 Q-12 38 -14 32 Z" fill="#ffd94d"/>
+    <rect x="-14" y="18" width="44" height="9" fill="#2a9d8f" transform="rotate(-3 8 22)"/>
+    <path d="M-12 -8 Q-42 -16 -56 -34" stroke="#ffd94d" stroke-width="13" fill="none" stroke-linecap="round"/>
+    <path d="M-50 -28 Q-58 -38 -60 -46" stroke="#a9744f" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M28 -6 Q54 -16 64 -34" stroke="#ffd94d" stroke-width="13" fill="none" stroke-linecap="round"/>
+    <path d="M58 -28 Q66 -38 68 -46" stroke="#a9744f" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <circle cx="-61" cy="-49" r="7.5" fill="#a9744f"/>
+    <circle cx="69" cy="-49" r="7.5" fill="#a9744f"/>
+    <circle cx="10" cy="-30" r="16" fill="#a9744f"/>
+    <path d="M-7 -32 A17 17 0 0 1 27 -32 L27 -27 L-7 -27 Z" fill="#e63946"/>
+    <path d="M-7 -34 L-26 -30 L-25 -24 L-6 -27 Z" fill="#c1273a"/>
+    <circle cx="10" cy="-48" r="5" fill="#ffd94d"/>
+  </g>
+
+  <!-- Linhas de movimento -->
+  <g stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.75">
+    <path d="M232 258 L262 258"/>
+    <path d="M220 282 L256 282"/>
+    <path d="M384 252 L414 252"/>
+    <path d="M392 276 L424 276"/>
+  </g>
+</svg>

@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="parede" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0e2434"/>
+      <stop offset="0.7" stop-color="#1d4258"/>
+      <stop offset="1" stop-color="#27536e"/>
+    </linearGradient>
+    <linearGradient id="mesa" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#17549e"/>
+      <stop offset="0.55" stop-color="#1b62b4"/>
+      <stop offset="1" stop-color="#1f6fc4"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.32" r="0.6">
+      <stop offset="0" stop-color="#aee6ff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#aee6ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bola" cx="0.35" cy="0.3" r="0.95">
+      <stop offset="0" stop-color="#ffd9a8"/>
+      <stop offset="0.45" stop-color="#ff8c1a"/>
+      <stop offset="1" stop-color="#d96a00"/>
+    </radialGradient>
+    <pattern id="malha" width="9" height="7" patternUnits="userSpaceOnUse">
+      <path d="M0 0 H9 M0 0 V7" fill="none" stroke="#eaf4ff" stroke-width="1.3" opacity="0.85"/>
+    </pattern>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#parede)"/>
+  <rect width="640" height="360" fill="url(#brilho)"/>
+  <rect x="0" y="86" width="640" height="6" fill="#37d67a" opacity="0.85"/>
+  <rect x="0" y="97" width="640" height="4" fill="#ffd94d" opacity="0.9"/>
+  <g fill="#ffffff" opacity="0.07">
+    <rect x="36" y="118" width="52" height="86"/>
+    <rect x="108" y="118" width="52" height="86"/>
+    <rect x="480" y="118" width="52" height="86"/>
+    <rect x="552" y="118" width="52" height="86"/>
+  </g>
+
+  <!-- Piso e tapete -->
+  <polygon points="0,360 640,360 640,238 0,238" fill="#22384a"/>
+  <polygon points="66,360 574,360 512,244 128,244" fill="#8f3840"/>
+
+  <!-- Adversário ao fundo -->
+  <g>
+    <rect x="428" y="196" width="17" height="52" rx="7" fill="#27354a"/>
+    <rect x="455" y="196" width="17" height="52" rx="7" fill="#27354a"/>
+    <path d="M418 142 Q450 128 482 142 L488 204 Q450 214 412 204 Z" fill="#1f9d63"/>
+    <rect x="414" y="186" width="72" height="9" fill="#ffffff"/>
+    <circle cx="450" cy="116" r="25" fill="#c98d64"/>
+    <path d="M425 112 A25 25 0 0 1 475 112 Z" fill="#ffd94d"/>
+    <rect x="442" y="106" width="42" height="6" rx="3" fill="#f2b90d" transform="rotate(6 463 109)"/>
+    <circle cx="441" cy="118" r="3" fill="#1a1a1a"/>
+    <circle cx="459" cy="118" r="3" fill="#1a1a1a"/>
+    <path d="M476 150 Q512 162 520 190" fill="none" stroke="#c98d64" stroke-width="15" stroke-linecap="round"/>
+  </g>
+  <!-- Raquete da IA -->
+  <g transform="rotate(18 528 196)">
+    <rect x="521" y="196" width="14" height="40" rx="6" fill="#b98a56"/>
+    <circle cx="528" cy="172" r="34" fill="#d9b380"/>
+    <circle cx="528" cy="172" r="31" fill="#c62f2f"/>
+  </g>
+
+  <!-- Mesa em perspectiva -->
+  <polygon points="118,338 522,338 452,208 188,208" fill="url(#mesa)"/>
+  <polygon points="118,338 522,338 452,208 188,208" fill="none" stroke="#ffffff" stroke-width="5"/>
+  <line x1="320" y1="208" x2="320" y2="338" stroke="#ffffff" stroke-width="3"/>
+  <polygon points="118,338 522,338 522,350 118,350" fill="#0f3a6e"/>
+  <rect x="168" y="346" width="12" height="14" fill="#39434e"/>
+  <rect x="460" y="346" width="12" height="14" fill="#39434e"/>
+
+  <!-- Rede -->
+  <polygon points="146,262 494,262 494,228 146,228" fill="url(#malha)"/>
+  <rect x="144" y="224" width="352" height="6" rx="3" fill="#ffffff"/>
+  <rect x="141" y="222" width="7" height="46" rx="3" fill="#222b34"/>
+  <rect x="492" y="222" width="7" height="46" rx="3" fill="#222b34"/>
+
+  <!-- Rastro e bola -->
+  <path d="M512 178 Q420 128 338 168 Q292 190 268 214" fill="none"
+        stroke="#ffc46b" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 13" opacity="0.9"/>
+  <ellipse cx="262" cy="246" rx="17" ry="5" fill="#04121f" opacity="0.35"/>
+  <circle cx="262" cy="226" r="17" fill="url(#bola)"/>
+  <g stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.85">
+    <line x1="228" y1="208" x2="240" y2="216"/>
+    <line x1="296" y1="208" x2="284" y2="216"/>
+  </g>
+
+  <!-- Raquete do jogador em primeiro plano -->
+  <g transform="rotate(-16 128 300)">
+    <rect x="118" y="296" width="20" height="62" rx="8" fill="#b98a56"/>
+    <rect x="116" y="348" width="24" height="9" rx="4" fill="#8a6238"/>
+    <circle cx="128" cy="252" r="52" fill="#d9b380"/>
+    <circle cx="128" cy="252" r="48" fill="#1d2126"/>
+    <circle cx="128" cy="252" r="48" fill="none" stroke="#3a4149" stroke-width="3"/>
+  </g>
+
+  <!-- Título -->
+  <text x="320" y="54" text-anchor="middle"
+        font-family="Inter, Arial, Helvetica, sans-serif"
+        font-size="46" font-weight="900" letter-spacing="1"
+        fill="#ffffff" stroke="#0b3548" stroke-width="8" paint-order="stroke">PINGUE-PONGUE 3D</text>
+</svg>

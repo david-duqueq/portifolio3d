@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Corrida de Cavalos 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; }
+  body { font-family:'Inter', system-ui, sans-serif; background:#8fd3f2; color:#fff; }
+  #cena { position:fixed; inset:0; }
+  #cena canvas { display:block; touch-action:none; }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:none; align-items:stretch; justify-content:center; gap:8px; flex-wrap:wrap;
+    padding:10px 12px 4px; pointer-events:none;
+  }
+  body.jogando #hud { display:flex; }
+  .hud-caixa {
+    background:rgba(43,26,10,.8); border:1px solid rgba(255,255,255,.24);
+    border-radius:14px; padding:7px 14px; text-align:center; min-width:82px;
+  }
+  .hud-caixa .rotulo { font-size:10px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; color:#ffd9a0; }
+  .hud-caixa .valor { font-size:23px; font-weight:900; line-height:1.15; white-space:nowrap; }
+  #hud-posicao { color:#ffd94d; }
+  #hud-score { color:#ffd94d; }
+  #folego-fundo { height:6px; background:rgba(255,255,255,.22); border-radius:99px; margin-top:5px; overflow:hidden; width:96px; }
+  #folego-barra { height:100%; width:100%; background:#4be38a; border-radius:99px; transition:width .15s; }
+  #folego-barra.baixo { background:#ff5252; }
+
+  /* progresso da corrida */
+  #progresso {
+    position:fixed; top:86px; left:50%; transform:translateX(-50%); z-index:10;
+    width:min(560px, 88vw); display:none; pointer-events:none;
+  }
+  body.jogando #progresso { display:block; }
+  #progresso-trilho {
+    position:relative; height:10px; border-radius:99px;
+    background:rgba(43,26,10,.65); border:1px solid rgba(255,255,255,.3);
+  }
+  #progresso-trilho .chegada { position:absolute; right:-2px; top:-7px; font-size:15px; }
+  .prog-ponto {
+    position:absolute; top:50%; width:13px; height:13px; border-radius:50%;
+    transform:translate(-50%,-50%); border:2px solid rgba(255,255,255,.85);
+  }
+  .prog-ponto.eu { width:19px; height:19px; border:3px solid #ffd94d; z-index:2;
+    box-shadow:0 0 10px rgba(255,217,77,.9); }
+
+  /* ---------- Mensagens ---------- */
+  #prompt {
+    position:fixed; left:50%; top:24%; transform:translate(-50%,-50%) scale(.9);
+    z-index:14; pointer-events:none; text-align:center; opacity:0;
+    font-size:clamp(26px,6.5vw,50px); max-width:96vw; font-weight:900;
+    text-shadow:0 3px 14px rgba(0,0,0,.65); white-space:nowrap;
+    transition:opacity .18s, transform .18s;
+  }
+  #prompt.mostrar { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #prompt.bom { color:#5df08d; }
+  #prompt.ruim { color:#ff9a8a; }
+  #prompt small { display:block; font-size:clamp(13px,3vw,19px); font-weight:700; color:#fff7e8; margin-top:2px; }
+
+  #dica {
+    position:fixed; left:50%; bottom:118px; transform:translateX(-50%);
+    z-index:12; pointer-events:none; text-align:center; display:none;
+    font-size:clamp(12px,3.2vw,16px); font-weight:800; white-space:nowrap;
+    background:rgba(43,26,10,.7); padding:7px 16px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.28); text-shadow:0 2px 6px rgba(0,0,0,.6);
+  }
+  body.jogando #dica { display:block; }
+
+  /* ---------- Controles: ritmo alternado + salto ---------- */
+  #controles {
+    position:fixed; left:0; right:0; bottom:0; z-index:20; display:none;
+    align-items:flex-end; justify-content:center; gap:14px;
+    padding:0 12px 14px; pointer-events:none;
+  }
+  body.jogando #controles { display:flex; }
+  body.entre #controles, body.entre #dica, body.entre #progresso, body.entre #hud { display:none; }
+  .btn-ritmo {
+    pointer-events:auto; width:86px; height:86px; border-radius:50%; cursor:pointer;
+    border:3px solid rgba(255,255,255,.4); color:#fff; font-family:inherit;
+    background:radial-gradient(circle at 35% 30%, rgba(150,95,45,.95), rgba(84,50,20,.95));
+    font-size:30px; font-weight:900; line-height:1; touch-action:manipulation;
+    box-shadow:0 8px 22px rgba(0,0,0,.45); user-select:none; -webkit-user-select:none;
+  }
+  .btn-ritmo small { display:block; font-size:10px; letter-spacing:.1em; margin-top:3px; color:#ffe2b8; }
+  .btn-ritmo.esperado {
+    border-color:#ffd94d;
+    background:radial-gradient(circle at 35% 30%, #ffc94d, #e08a1f);
+    box-shadow:0 0 26px rgba(255,201,77,.95), 0 8px 22px rgba(0,0,0,.45);
+  }
+  #btn-pular {
+    pointer-events:auto; width:96px; height:96px; border-radius:50%; cursor:pointer;
+    border:3px solid rgba(255,255,255,.45); color:#fff; font-family:inherit;
+    background:radial-gradient(circle at 35% 30%, #4be38a, #1d9e57);
+    font-size:30px; font-weight:900; line-height:1; touch-action:manipulation;
+    box-shadow:0 8px 22px rgba(0,0,0,.45); user-select:none; -webkit-user-select:none;
+    margin-left:8px;
+  }
+  #btn-pular small { display:block; font-size:11px; letter-spacing:.12em; margin-top:3px; }
+  #btn-pular.alerta { border-color:#ffd94d; box-shadow:0 0 28px rgba(75,227,138,.95), 0 8px 22px rgba(0,0,0,.45); }
+  #feedback-ritmo {
+    position:fixed; left:50%; bottom:126px; transform:translateX(-50%);
+    z-index:15; pointer-events:none; font-size:clamp(17px,4.4vw,25px); font-weight:900;
+    text-shadow:0 2px 10px rgba(0,0,0,.7); opacity:0; white-space:nowrap;
+  }
+  #feedback-ritmo.perfeito { color:#ffd94d; }
+  #feedback-ritmo.bom { color:#5df08d; }
+  #feedback-ritmo.ruim { color:#ff9a8a; }
+
+  /* ---------- Telas (início / entre corridas / fim) ---------- */
+  .tela {
+    position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+    padding:14px; background:radial-gradient(ellipse at center, rgba(43,26,10,.08), rgba(43,26,10,.45));
+  }
+  .tela.oculta { display:none; }
+  .painel {
+    width:min(480px, 100%); max-height:calc(100vh - 28px); overflow-y:auto;
+    background:rgba(52,32,12,.93); border:1px solid rgba(255,255,255,.18);
+    border-radius:22px; padding:24px 24px 20px; text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,.5); backdrop-filter:blur(8px);
+  }
+  .painel h1 { font-size:clamp(25px, 6.2vw, 35px); font-weight:900; letter-spacing:-.01em; white-space:nowrap; }
+  .painel h2 { font-size:clamp(24px, 6vw, 32px); font-weight:900; }
+  .como-jogar { color:#ffe9c9; font-size:15px; line-height:1.55; margin:10px 0 12px; }
+  .regras { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:0 0 14px; }
+  .regras span { background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.18);
+    border-radius:999px; padding:4px 11px; font-size:13px; font-weight:700; }
+  .regras b { color:#ffd94d; }
+  .botao {
+    display:block; width:100%; border:none; cursor:pointer; font-family:inherit;
+    font-size:19px; font-weight:900; padding:15px 20px; border-radius:15px;
+    background:linear-gradient(180deg,#f5a623,#e07b1f); color:#fff;
+    box-shadow:0 8px 22px rgba(224,123,31,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .08s, filter .15s;
+  }
+  .botao:hover { filter:brightness(1.1); }
+  .botao:active { transform:scale(.97); }
+  .botao.secundario {
+    background:rgba(255,255,255,.1); box-shadow:none; border:1px solid rgba(255,255,255,.25);
+    font-size:16px; padding:12px 20px; margin-top:10px;
+  }
+  .botao:disabled { opacity:.45; cursor:default; filter:none; transform:none; }
+
+  /* escolha do cavalo */
+  #cavalos-escolha { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin:4px 0 15px; }
+  .cartao-cavalo {
+    cursor:pointer; border:2px solid rgba(255,255,255,.22); border-radius:15px;
+    background:rgba(255,255,255,.07); padding:10px 8px 9px; color:#fff; font-family:inherit;
+    display:flex; align-items:center; gap:10px; text-align:left; transition:border-color .12s, background .12s;
+  }
+  .cartao-cavalo .amostra {
+    width:38px; height:38px; border-radius:50%; flex:none; font-size:21px;
+    display:flex; align-items:center; justify-content:center;
+    border:3px solid rgba(255,255,255,.65);
+  }
+  .cartao-cavalo .nome-cavalo { font-size:16px; font-weight:900; line-height:1.15; }
+  .cartao-cavalo .traco { font-size:12px; font-weight:700; color:#ffd9a0; }
+  .cartao-cavalo.selecionado { border-color:#ffd94d; background:rgba(255,217,77,.16);
+    box-shadow:0 0 16px rgba(255,217,77,.4); }
+  .rotulo-escolha { font-size:12px; font-weight:800; letter-spacing:.14em; text-transform:uppercase;
+    color:#ffd94d; margin-bottom:8px; }
+
+  .ranking { margin-top:18px; text-align:left; }
+  .ranking h3 { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#ffd94d; text-align:center; margin-bottom:8px; }
+  .ranking ol { list-style:none; }
+  .ranking li { display:flex; align-items:center; gap:10px; padding:6px 12px; border-radius:10px; font-size:15px; font-weight:600; }
+  .ranking li:nth-child(odd) { background:rgba(255,255,255,.06); }
+  .ranking .pos { width:26px; text-align:center; font-weight:900; color:#ffd9a0; }
+  .ranking li:nth-child(1) .pos { color:#ffd94d; }
+  .ranking li:nth-child(2) .pos { color:#e8edf5; }
+  .ranking li:nth-child(3) .pos { color:#f0a35e; }
+  .ranking .nome { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.04em; }
+  .ranking .pontos { font-weight:900; color:#ffd94d; }
+  .ranking .vazio { text-align:center; color:#ffd9a0; font-size:14px; padding:8px 0; }
+
+  .estatisticas { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin:16px 0 6px; }
+  .estatisticas .caixa { background:rgba(255,255,255,.07); border-radius:14px; padding:12px 8px; }
+  .estatisticas .rotulo { font-size:10px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; color:#ffd9a0; }
+  .estatisticas .valor { font-size:24px; font-weight:900; margin-top:2px; }
+  #placar-final { font-size:clamp(17px,4.8vw,23px); font-weight:900; margin-top:8px; color:#ffe9c9; }
+  #score-final { font-size:56px; font-weight:900; color:#ffd94d; line-height:1.05; text-shadow:0 4px 24px rgba(255,180,0,.35); }
+  .rotulo-score { font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:#ffd9a0; margin-top:14px; }
+  #campo-nome {
+    width:100%; margin:16px 0 10px; padding:14px; border-radius:14px; text-align:center;
+    border:2px solid rgba(255,255,255,.25); background:rgba(0,0,0,.35); color:#fff;
+    font-family:inherit; font-size:19px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; outline:none;
+  }
+  #campo-nome:focus { border-color:#ffd94d; }
+  #msg-salvar { min-height:20px; font-size:14px; color:#4be38a; font-weight:700; margin-top:8px; }
+  #detalhe-corrida { color:#ffe9c9; font-size:16px; line-height:1.6; margin:12px 0 18px; }
+  #detalhe-corrida b { color:#ffd94d; }
+
+  #btn-som {
+    position:fixed; right:12px; top:12px; z-index:40; width:48px; height:48px;
+    border-radius:50%; border:1px solid rgba(255,255,255,.35); cursor:pointer;
+    background:rgba(52,32,12,.72); font-size:22px; line-height:1; backdrop-filter:blur(6px);
+  }
+
+  @media (max-height:500px) { #prompt { top:37%; } }
+  @media (max-width:560px) {
+    .hud-caixa { min-width:0; padding:6px 9px; border-radius:11px; }
+    .hud-caixa .valor { font-size:17px; }
+    .hud-caixa .rotulo { font-size:8.5px; }
+    #hud { gap:6px; padding:8px 56px 2px; }
+    #folego-fundo { width:62px; }
+    #progresso { top:150px; }
+    .painel { padding:19px 16px 15px; }
+    #prompt { top:27%; }
+    #dica { bottom:112px; }
+    .btn-ritmo { width:74px; height:74px; font-size:26px; }
+    #btn-pular { width:84px; height:84px; font-size:26px; }
+    #controles { gap:8px; padding:0 10px 12px 106px; justify-content:flex-end; }
+    #feedback-ritmo { bottom:152px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cena"></div>
+<div id="prompt"></div>
+<div id="feedback-ritmo"></div>
+<div id="dica">🐾 Toque alternando no ritmo do galope!</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-caixa">
+    <div class="rotulo">Corrida</div>
+    <div class="valor" id="hud-corrida">1/3</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Posição</div>
+    <div class="valor" id="hud-posicao">6º</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Tempo</div>
+    <div class="valor" id="hud-tempo">0.0</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Fôlego</div>
+    <div id="folego-fundo"><div id="folego-barra"></div></div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Ranking</div>
+    <div class="valor" id="hud-score">0</div>
+  </div>
+</div>
+<div id="progresso"><div id="progresso-trilho"><span class="chegada">🏁</span></div></div>
+
+<!-- Controles -->
+<div id="controles">
+  <button class="btn-ritmo" id="btn-ritmo-esq">🐾<small>ESQ · ←</small></button>
+  <button class="btn-ritmo" id="btn-ritmo-dir">🐾<small>DIR · →</small></button>
+  <button id="btn-pular">⬆<small>PULAR</small></button>
+</div>
+
+<button id="btn-som" title="Ligar/desligar som">🔊</button>
+
+<!-- Tela inicial -->
+<div class="tela" id="tela-inicio">
+  <div class="painel">
+    <h1>🏇 Corrida de Cavalos 3D</h1>
+    <p class="como-jogar">Escolha seu cavalo e vença <b>3 corridas</b> contra 5 rivais!
+      Toque <b>alternando esquerda e direita no ritmo</b> do galope (botão dourado = sua vez;
+      no teclado, <b>← →</b> ou <b>A D</b>) para acelerar sem cansar o cavalo.
+      Nos obstáculos, aperte <b>PULAR</b> (ou <b>espaço</b>) na hora certa!</p>
+    <div class="rotulo-escolha">Escolha seu cavalo</div>
+    <div id="cavalos-escolha"></div>
+    <div class="regras">
+      <span>🏆 1º lugar = <b>1000</b></span><span>Salto perfeito = <b>50</b></span>
+      <span>Ritmo perfeito = <b>5</b></span><span><b>3 corridas</b></span>
+    </div>
+    <button class="botao" id="btn-jogar">▶ Correr!</button>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-inicio"><li class="vazio">Carregando…</li></ol>
+    </div>
+  </div>
+</div>
+
+<!-- Entre corridas -->
+<div class="tela oculta" id="tela-corrida">
+  <div class="painel">
+    <h2 id="titulo-corrida">🏁 Fim da corrida 1!</h2>
+    <div id="detalhe-corrida"></div>
+    <button class="botao" id="btn-proxima">▶ Próxima corrida</button>
+  </div>
+</div>
+
+<!-- Tela de fim de jogo -->
+<div class="tela oculta" id="tela-fim">
+  <div class="painel">
+    <h2 id="titulo-fim">🏆 Fim das corridas!</h2>
+    <div id="placar-final"></div>
+    <div class="rotulo-score">Sua pontuação</div>
+    <div id="score-final">0</div>
+    <div class="estatisticas">
+      <div class="caixa"><div class="rotulo">Vitórias</div><div class="valor" id="fim-vitorias">0</div></div>
+      <div class="caixa"><div class="rotulo">Saltos perfeitos</div><div class="valor" id="fim-saltos">0</div></div>
+      <div class="caixa"><div class="rotulo">Ritmo perfeito</div><div class="valor" id="fim-ritmo">0</div></div>
+    </div>
+    <input id="campo-nome" type="text" maxlength="12" placeholder="SEU NOME" autocomplete="off">
+    <button class="botao" id="btn-salvar">💾 Salvar no ranking</button>
+    <div id="msg-salvar"></div>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-fim"><li class="vazio">Carregando…</li></ol>
+    </div>
+    <button class="botao" id="btn-denovo" style="margin-top:18px">🔁 Correr de novo</button>
+    <button class="botao secundario" id="btn-sair-fim">⬅ Sair</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   Corrida de Cavalos 3D — jogo de navegador em arquivo único
+   3 corridas contra 5 cavalos da IA. Toque alternado no ritmo
+   do galope (batida a cada 0,8s) acelera; errar o lado ou o
+   ritmo cansa o cavalo (fôlego). Obstáculos: pule no timing.
+   Score: posição (1000/700/500/350/250/150 por corrida) +
+   bônus de tempo (até 300/corrida) + saltos (perfeito 50,
+   bom 20; 19 obstáculos no total) + ritmo (perfeito 5, bom 2,
+   teto 400 no jogo). Máximo teórico do código:
+   3x1000 + 3x300 + 19x50 + 400 = 5250. Cap sugerido p/ o
+   Firebase: 5500.
+   ============================================================ */
+
+// ---------- Configuração ----------
+var URL_RANKING = 'https://david-duque-default-rtdb.firebaseio.com/board-cavalos.json';
+var CHAVE_LOCAL = 'cavalos3d_board_local';
+var CHAVE_NOME = 'cavalos3d_nome';
+
+var CORRIDAS = [
+  { distancia: 280, obstaculos: [55, 105, 155, 205, 245], tempoPar: 23.0, iaMin: 12.5, iaMax: 13.5 },
+  { distancia: 320, obstaculos: [50, 95, 140, 185, 230, 275], tempoPar: 26.5, iaMin: 13.1, iaMax: 14.15 },
+  { distancia: 360, obstaculos: [45, 85, 125, 165, 205, 245, 285, 325], tempoPar: 30.0, iaMin: 13.7, iaMax: 14.85 }
+];
+var PONTOS_POSICAO = [1000, 700, 500, 350, 250, 150];
+var BATIDA = 0.8;              // segundos entre batidas do galope
+var LANES_X = [-5, -3, -1, 1, 3, 5];
+
+// cavalos escolhíveis (4 primeiros) + reservas p/ a IA
+var CAVALOS = [
+  { nome: 'Relâmpago', cor: 0x33333a, crina: 0x141418, seda: 0xffd94d, traco: '⚡ + velocidade', tipo: 'velocidade' },
+  { nome: 'Chocolate', cor: 0x7a4a26, crina: 0x3d2412, seda: 0x2ecc71, traco: '💨 + fôlego', tipo: 'folego' },
+  { nome: 'Estrela',   cor: 0xe9e4d8, crina: 0x9a938a, seda: 0x3d8bff, traco: '⬆ + salto', tipo: 'salto' },
+  { nome: 'Fogo',      cor: 0xa34d24, crina: 0x5a2a12, seda: 0xff5252, traco: '⚖ equilibrado', tipo: 'equilibrio' },
+  { nome: 'Ventania',  cor: 0x8a8f96, crina: 0x4a4e54, seda: 0x9b59ff, traco: '', tipo: '' },
+  { nome: 'Cometa',    cor: 0x5a3a22, crina: 0x2a1a0e, seda: 0xff8a3d, traco: '', tipo: '' },
+  { nome: 'Aurora',    cor: 0xc9a06a, crina: 0x8a6a3d, seda: 0xff6ab0, traco: '', tipo: '' },
+  { nome: 'Brisa',     cor: 0x4a3220, crina: 0x1f140a, seda: 0x2ad4c4, traco: '', tipo: '' }
+];
+
+// ---------- Estado ----------
+var estado = 'parado';   // parado | contagem | correndo | entre | fim
+var jogando = false;
+var cavaloEscolhido = 0;
+var corridaAtual = 1;    // 1..3
+var score = 0;
+var scoreBase = 0;       // pontos das corridas já encerradas
+var pontosCorrida = 0;   // saltos + ritmo da corrida atual
+var ritmoPontosTotal = 0;
+var vitorias = 0, saltosPerfeitos = 0, saltosBons = 0, ritmosPerfeitos = 0;
+var colocacoes = [];
+var tempoCorrida = 0, tempoEstado = 0, tempoTotal = 0;
+var posicaoAtual = 6;
+var salvo = false;
+var promptAte = 0, feedbackAte = 0;
+var contagemUltimo = -1;
+var tremor = 0;
+
+// jogador e rivais: {def, grupo, partes, lane, dist, vel, y, vy, noAr, fase, ...}
+var jogador = null;
+var rivais = [];
+var todos = [];
+var obstaculos = [];     // {dist, grupo, barras:[mesh por lane], caiu:[]}
+
+// ritmo
+var proximaBatida = 0;   // tempoCorrida da próxima batida
+var ladoEsperado = 'esq';
+var batidasConsumidas = {};
+var ultimoToque = -9;
+
+function el(id) { return document.getElementById(id); }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function aleatorio(a, b) { return a + Math.random() * (b - a); }
+function ordinal(n) { return n + 'º'; }
+
+// ---------- Áudio (WebAudio, sem arquivos) ----------
+var audioCtx = null, somLigado = true;
+function iniciarAudio() {
+  if (!audioCtx) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function tom(freqIni, freqFim, dur, tipo, volume, atraso) {
+  if (!audioCtx || !somLigado) return;
+  var t = audioCtx.currentTime + (atraso || 0);
+  var osc = audioCtx.createOscillator(), ganho = audioCtx.createGain();
+  osc.type = tipo || 'sine';
+  osc.frequency.setValueAtTime(freqIni, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(freqFim, 1), t + dur);
+  ganho.gain.setValueAtTime(volume || 0.16, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(ganho); ganho.connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + dur + 0.02);
+}
+function ruidoSom(dur, freqIni, freqFim, volume, atraso) {
+  if (!audioCtx || !somLigado) return;
+  var t = audioCtx.currentTime + (atraso || 0);
+  var buffer = audioCtx.createBuffer(1, Math.max(1, audioCtx.sampleRate * dur), audioCtx.sampleRate);
+  var dados = buffer.getChannelData(0);
+  for (var i = 0; i < dados.length; i++) dados[i] = (Math.random() * 2 - 1) * (1 - i / dados.length);
+  var fonte = audioCtx.createBufferSource(); fonte.buffer = buffer;
+  var filtro = audioCtx.createBiquadFilter(); filtro.type = 'bandpass'; filtro.Q.value = 1.1;
+  filtro.frequency.setValueAtTime(freqIni, t);
+  filtro.frequency.exponentialRampToValueAtTime(freqFim, t + dur);
+  var ganho = audioCtx.createGain();
+  ganho.gain.setValueAtTime(volume, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  fonte.connect(filtro); filtro.connect(ganho); ganho.connect(audioCtx.destination);
+  fonte.start(t);
+}
+function somCasco(perfeito) {
+  ruidoSom(0.07, perfeito ? 900 : 600, 240, perfeito ? 0.2 : 0.13);
+  tom(perfeito ? 180 : 140, 80, 0.08, 'sine', 0.12);
+  if (perfeito) tom(1318, 1318, 0.09, 'triangle', 0.08, 0.02);
+}
+function somErro() { tom(220, 150, 0.16, 'square', 0.06); }
+function somSalto() { ruidoSom(0.28, 500, 1600, 0.12); }
+function somBateu() { ruidoSom(0.2, 700, 180, 0.3); tom(120, 55, 0.22, 'triangle', 0.25); }
+function somContagem(final) { tom(final ? 1046 : 659, final ? 1046 : 659, final ? 0.4 : 0.16, 'square', 0.07); }
+function somTorcida() { ruidoSom(1.6, 900, 1400, 0.16); ruidoSom(1.2, 600, 1000, 0.1, 0.25); }
+function somFim(venceu) {
+  somTorcida();
+  if (venceu) {
+    tom(523, 523, 0.18, 'triangle', 0.2, 0.3);
+    tom(659, 659, 0.18, 'triangle', 0.2, 0.46);
+    tom(784, 784, 0.2, 'triangle', 0.22, 0.62);
+    tom(1046, 1046, 0.5, 'triangle', 0.22, 0.8);
+  } else {
+    tom(440, 440, 0.2, 'triangle', 0.18, 0.3);
+    tom(349, 349, 0.2, 'triangle', 0.18, 0.5);
+    tom(262, 220, 0.5, 'triangle', 0.18, 0.7);
+  }
+}
+
+// ---------- Cena 3D ----------
+var cena = new THREE.Scene();
+cena.background = new THREE.Color(0x8fd3f2);
+cena.fog = new THREE.Fog(0x8fd3f2, 55, 190);
+
+var camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 400);
+camera.position.set(9, 4.5, 12);
+camera.lookAt(0, 1.2, -4);
+
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+el('cena').appendChild(renderer.domElement);
+
+cena.add(new THREE.HemisphereLight(0xd8f0ff, 0x9ac47a, 0.85));
+var luzPrincipal = new THREE.DirectionalLight(0xfff3d6, 0.95);
+luzPrincipal.position.set(14, 22, 10);
+luzPrincipal.castShadow = true;
+luzPrincipal.shadow.mapSize.set(1024, 1024);
+luzPrincipal.shadow.camera.left = -22; luzPrincipal.shadow.camera.right = 22;
+luzPrincipal.shadow.camera.top = 22; luzPrincipal.shadow.camera.bottom = -22;
+luzPrincipal.shadow.camera.far = 70;
+cena.add(luzPrincipal); cena.add(luzPrincipal.target);
+var luzFundo = new THREE.DirectionalLight(0xbfe0ff, 0.3);
+luzFundo.position.set(-10, 12, -14);
+cena.add(luzFundo);
+
+function material(cor) { return new THREE.MeshLambertMaterial({ color: cor }); }
+function caixa(larg, alt, prof, cor, x, y, z, pai) {
+  var m = new THREE.Mesh(new THREE.BoxGeometry(larg, alt, prof), material(cor));
+  m.position.set(x, y, z);
+  m.receiveShadow = true;
+  (pai || cena).add(m);
+  return m;
+}
+function cilindro(rTopo, rBase, alt, cor, x, y, z, pai, seg) {
+  var m = new THREE.Mesh(new THREE.CylinderGeometry(rTopo, rBase, alt, seg || 12), material(cor));
+  m.position.set(x, y, z);
+  m.receiveShadow = true;
+  (pai || cena).add(m);
+  return m;
+}
+function esfera(r, cor, x, y, z, pai) {
+  var m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), material(cor));
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  (pai || cena).add(m);
+  return m;
+}
+function texturaCanvas(larg, alt, desenhar) {
+  var cv = document.createElement('canvas'); cv.width = larg; cv.height = alt;
+  desenhar(cv.getContext('2d'), larg, alt);
+  var tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+// ---------- Pista, cercas, arquibancada, natureza ----------
+var COMPRIMENTO = 460;   // z de +30 até -430
+var grupoChegada = null, grupoArquibancada = null;
+
+(function ambiente() {
+  // grama
+  var texGrama = texturaCanvas(256, 256, function (g) {
+    g.fillStyle = '#5da84e'; g.fillRect(0, 0, 256, 256);
+    for (var i = 0; i < 6000; i++) {
+      g.fillStyle = Math.random() < 0.5 ? 'rgba(62,138,52,.6)' : 'rgba(133,196,98,.55)';
+      g.fillRect(Math.random() * 256, Math.random() * 256, 2, 3);
+    }
+  });
+  texGrama.repeat.set(24, 90);
+  var grama = new THREE.Mesh(new THREE.PlaneGeometry(150, COMPRIMENTO + 120),
+    new THREE.MeshLambertMaterial({ map: texGrama }));
+  grama.rotation.x = -Math.PI / 2;
+  grama.position.set(0, -0.04, -200);
+  grama.receiveShadow = true;
+  cena.add(grama);
+
+  // pista de terra com raias (canvas: x em [-7,7], repete no comprimento)
+  var texPista = texturaCanvas(512, 256, function (g) {
+    g.fillStyle = '#b98a5a'; g.fillRect(0, 0, 512, 256);
+    for (var i = 0; i < 7000; i++) {
+      g.fillStyle = Math.random() < 0.5 ? 'rgba(150,105,62,.55)' : 'rgba(216,175,125,.5)';
+      g.fillRect(Math.random() * 512, Math.random() * 256, 3, 2);
+    }
+    // faixas das raias levemente alternadas
+    for (var l = 0; l < 6; l++) {
+      if (l % 2 === 0) { g.fillStyle = 'rgba(255,240,210,.07)'; g.fillRect(l * 512 / 6, 0, 512 / 6, 256); }
+    }
+    g.fillStyle = 'rgba(255,255,255,.9)';
+    for (var k = 0; k <= 6; k++) g.fillRect(k * 512 / 6 - 2, 0, 4, 256);
+  });
+  texPista.repeat.set(1, 46);
+  var pista = new THREE.Mesh(new THREE.PlaneGeometry(14, COMPRIMENTO),
+    new THREE.MeshLambertMaterial({ map: texPista }));
+  pista.rotation.x = -Math.PI / 2;
+  pista.position.set(0, 0, 30 - COMPRIMENTO / 2);
+  pista.receiveShadow = true;
+  cena.add(pista);
+
+  // linha de largada xadrez
+  var texXadrez = texturaCanvas(256, 32, function (g) {
+    for (var i = 0; i < 16; i++) for (var j = 0; j < 2; j++) {
+      g.fillStyle = (i + j) % 2 ? '#1a1a1a' : '#ffffff';
+      g.fillRect(i * 16, j * 16, 16, 16);
+    }
+  });
+  var largada = new THREE.Mesh(new THREE.PlaneGeometry(14, 1.4),
+    new THREE.MeshLambertMaterial({ map: texXadrez }));
+  largada.rotation.x = -Math.PI / 2; largada.position.set(0, 0.02, 0);
+  cena.add(largada);
+
+  // cercas brancas dos dois lados
+  var matCerca = material(0xf4f1e8);
+  var postes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 1.15, 0.16), matCerca, 114);
+  var matriz = new THREE.Matrix4();
+  var idxPoste = 0;
+  [-7.6, 7.6].forEach(function (x) {
+    for (var z = 24; z >= -424; z -= 8) {
+      matriz.makeTranslation(x, 0.57, z);
+      postes.setMatrixAt(idxPoste++, matriz);
+    }
+    [0.62, 1.05].forEach(function (y) {
+      var trilho = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.13, COMPRIMENTO), matCerca);
+      trilho.position.set(x, y, 30 - COMPRIMENTO / 2);
+      cena.add(trilho);
+    });
+  });
+  postes.count = idxPoste;
+  cena.add(postes);
+
+  // árvores instanciadas (tronco + copa com cor por instância)
+  var troncos = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.16, 0.24, 1.4, 8), material(0x6a4526), 110);
+  var copas = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(1, 12, 10), material(0xffffff), 150);
+  copas.castShadow = true;
+  var idxCopa = 0;
+  var quat = new THREE.Quaternion();
+  for (var i = 0; i < 110; i++) {
+    var lado = Math.random() < 0.5 ? -1 : 1;
+    var tx = lado * aleatorio(12, 42), tz = aleatorio(-430, 35);
+    var alt = aleatorio(2.6, 4.6);
+    matriz.makeTranslation(tx, 0.7, tz);
+    troncos.setMatrixAt(i, matriz);
+    var raio = aleatorio(1.2, 2.0);
+    matriz.compose(new THREE.Vector3(tx, 1.4 + alt * 0.55, tz), quat,
+      new THREE.Vector3(raio, raio * 1.25, raio));
+    copas.setMatrixAt(idxCopa, matriz);
+    copas.setColorAt(idxCopa, new THREE.Color([0x3e8a34, 0x4da344, 0x357a2e][i % 3]));
+    idxCopa++;
+    if (i % 3 === 0) {
+      var raioA = aleatorio(0.5, 0.9);
+      matriz.compose(new THREE.Vector3(tx + aleatorio(-2, 2), 0.5, tz + aleatorio(-2, 2)),
+        quat, new THREE.Vector3(raioA, raioA, raioA));
+      copas.setMatrixAt(idxCopa, matriz);
+      copas.setColorAt(idxCopa, new THREE.Color(0x4da344));
+      idxCopa++;
+    }
+  }
+  copas.count = idxCopa;
+  cena.add(troncos); cena.add(copas);
+  // morros ao fundo + nuvens + sol
+  [[-70, -330, 55], [75, -260, 48], [-80, -120, 42], [85, -420, 60]].forEach(function (m) {
+    var morro = new THREE.Mesh(new THREE.ConeGeometry(m[2], m[2] * 0.42, 20), material(0x6db35e));
+    morro.position.set(m[0], 0, m[1]);
+    cena.add(morro);
+  });
+  for (var n = 0; n < 16; n++) {
+    var nuvem = new THREE.Group();
+    var nx = aleatorio(-70, 70), ny = aleatorio(24, 38), nz = aleatorio(-420, 30);
+    for (var b = 0; b < 4; b++) {
+      var bolha = esfera(aleatorio(2, 3.6), 0xffffff, b * 2.6 - 4, aleatorio(-0.4, 0.5), 0, nuvem);
+      bolha.scale.y = 0.55; bolha.castShadow = false;
+    }
+    nuvem.position.set(nx, ny, nz);
+    cena.add(nuvem);
+  }
+  var sol = esfera(4, 0xfff2b0, 55, 42, -180);
+  sol.castShadow = false;
+
+  // portão de largada
+  var portao = new THREE.Group();
+  [-7.6, 7.6].forEach(function (x) { caixa(0.4, 4.4, 0.4, 0x8a5a2e, x, 2.2, 0, portao); });
+  caixa(15.6, 0.9, 0.35, 0xe07b1f, 0, 4.2, 0, portao);
+  for (var f = 0; f < 9; f++) {
+    var bandeirinha = caixa(0.7, 0.9, 0.05, [0xff5252, 0xffd94d, 0x3d8bff, 0x2ecc71][f % 4],
+      -6.4 + f * 1.6, 3.3, 0, portao);
+    bandeirinha.rotation.z = (f % 2 ? 1 : -1) * 0.12;
+  }
+  portao.position.z = 2.5;
+  cena.add(portao);
+
+  // chegada (arco + linha) — reposicionado a cada corrida
+  grupoChegada = new THREE.Group();
+  [-7.6, 7.6].forEach(function (x) { caixa(0.45, 5.2, 0.45, 0x2b2b30, x, 2.6, 0, grupoChegada); });
+  caixa(15.8, 1.1, 0.4, 0xffd94d, 0, 5.0, 0, grupoChegada);
+  var linhaChegada = new THREE.Mesh(new THREE.PlaneGeometry(14, 1.6),
+    new THREE.MeshLambertMaterial({ map: texXadrez }));
+  linhaChegada.rotation.x = -Math.PI / 2; linhaChegada.position.y = 0.02;
+  grupoChegada.add(linhaChegada);
+  cena.add(grupoChegada);
+
+  // arquibancada com torcida — reposicionada perto da chegada
+  grupoArquibancada = new THREE.Group();
+  [-1, 1].forEach(function (lado) {
+    var base = new THREE.Group();
+    for (var degrau = 0; degrau < 5; degrau++) {
+      caixa(6.5, 0.7, 34, degrau % 2 ? 0xd8d3c8 : 0xcac3b4,
+        lado * (12.5 + degrau * 1.15), 0.35 + degrau * 0.72, 0, base);
+    }
+    caixa(7.5, 0.25, 35, 0xe07b1f, lado * 15.2, 5.6, 0, base);       // cobertura
+    [-16, 16].forEach(function (z) {
+      caixa(0.3, 5.6, 0.3, 0x8a8f96, lado * 11.8, 2.8, z, base);
+      caixa(0.3, 5.6, 0.3, 0x8a8f96, lado * 18.4, 2.8, z, base);
+    });
+    var coresTorcida = [0xff5252, 0xffd94d, 0x3d8bff, 0x2ecc71, 0xff8a3d, 0xffffff, 0xff6ab0];
+    var corpos = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.42, 0.62, 0.42), material(0xffffff), 150);
+    var cabecas = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(0.17, 8, 6), material(0xe8b88a), 150);
+    for (var t = 0; t < 150; t++) {
+      var d = Math.floor(Math.random() * 5);
+      var px = lado * (12.5 + d * 1.15) + aleatorio(-0.25, 0.25);
+      var py = 1.0 + d * 0.72, pz = aleatorio(-16, 16);
+      matriz.makeTranslation(px, py, pz);
+      corpos.setMatrixAt(t, matriz);
+      corpos.setColorAt(t, new THREE.Color(coresTorcida[t % coresTorcida.length]));
+      matriz.makeTranslation(px, py + 0.48, pz);
+      cabecas.setMatrixAt(t, matriz);
+    }
+    base.add(corpos); base.add(cabecas);
+    grupoArquibancada.add(base);
+  });
+  cena.add(grupoArquibancada);
+})();
+
+// ---------- Cavalo procedural (corpo, pernas articuladas, jóquei) ----------
+function criarCavalo(def) {
+  var g = new THREE.Group();
+  var corpo = new THREE.Group();
+  g.add(corpo);
+  var matCorpo = material(def.cor), matCrina = material(def.crina), matSeda = material(def.seda);
+
+  var tronco = new THREE.Mesh(new THREE.SphereGeometry(0.62, 18, 14), matCorpo);
+  tronco.scale.set(0.78, 0.85, 1.85);
+  tronco.position.y = 1.28;
+  tronco.castShadow = true;
+  corpo.add(tronco);
+  var peito = esfera(0.5, def.cor, 0, 1.3, -0.85, corpo); peito.scale.set(0.85, 0.95, 1);
+  var garupa = esfera(0.52, def.cor, 0, 1.34, 0.85, corpo); garupa.scale.set(0.88, 0.95, 1);
+
+  // pescoço + cabeça (grupo que balança no galope) — frente = -z
+  var pescoco = new THREE.Group();
+  pescoco.position.set(0, 1.55, -0.95);
+  corpo.add(pescoco);
+  var pescocoMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, 1.05, 12), matCorpo);
+  pescocoMesh.position.set(0, 0.38, -0.22);
+  pescocoMesh.rotation.x = 0.62;
+  pescocoMesh.castShadow = true;
+  pescoco.add(pescocoMesh);
+  var cabeca = new THREE.Group();
+  cabeca.position.set(0, 0.78, -0.62);
+  pescoco.add(cabeca);
+  var cranio = caixa(0.34, 0.42, 0.85, def.cor, 0, 0, -0.18, cabeca);
+  cranio.rotation.x = 0.5; cranio.castShadow = true;
+  var focinho = caixa(0.26, 0.3, 0.42, def.cor, 0, -0.24, -0.52, cabeca);
+  focinho.rotation.x = 0.5;
+  caixa(0.28, 0.12, 0.2, 0x2b2b30, 0, -0.4, -0.66, cabeca);          // boca/narinas
+  [-0.13, 0.13].forEach(function (x) {
+    var orelha = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.3, 8), matCorpo);
+    orelha.position.set(x, 0.32, 0.12);
+    orelha.rotation.x = -0.25;
+    cabeca.add(orelha);
+    esfera(0.055, 0x141418, x * 1.35, 0.08, -0.3, cabeca);          // olho
+  });
+  // crina ao longo do pescoço
+  for (var m = 0; m < 5; m++) {
+    var tufo = caixa(0.12, 0.42, 0.3, def.crina, 0, 0.72 - m * 0.17, -0.28 + m * 0.19, pescoco);
+    tufo.rotation.x = 0.62;
+  }
+  caixa(0.14, 0.3, 0.34, def.crina, 0, 0.3, -0.05, cabeca);         // topete
+
+  // rabo
+  var rabo = new THREE.Group();
+  rabo.position.set(0, 1.55, 1.28);
+  corpo.add(rabo);
+  var raboMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.2, 1.05, 10), matCrina);
+  raboMesh.position.set(0, -0.45, 0.18);
+  raboMesh.rotation.x = -0.35;
+  raboMesh.castShadow = true;
+  rabo.add(raboMesh);
+
+  // pernas: quadril/ombro -> joelho -> casco
+  var pernas = [];
+  [[-0.3, -0.78], [0.3, -0.78], [-0.32, 0.82], [0.32, 0.82]].forEach(function (p) {
+    var quadril = new THREE.Group();
+    quadril.position.set(p[0], 1.12, p[1]);
+    corpo.add(quadril);
+    var coxa = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.1, 0.62, 10), matCorpo);
+    coxa.position.y = -0.3; coxa.castShadow = true;
+    quadril.add(coxa);
+    var joelho = new THREE.Group();
+    joelho.position.y = -0.6;
+    quadril.add(joelho);
+    var canela = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.065, 0.55, 10), matCorpo);
+    canela.position.y = -0.26; canela.castShadow = true;
+    joelho.add(canela);
+    caixa(0.15, 0.11, 0.2, 0x2b2b30, 0, -0.55, -0.03, joelho);      // casco
+    pernas.push({ quadril: quadril, joelho: joelho });
+  });
+
+  // manta + sela
+  caixa(0.95, 0.1, 0.95, def.seda, 0, 1.72, 0.05, corpo);
+  caixa(0.6, 0.16, 0.62, 0x5a3a22, 0, 1.82, 0.05, corpo);
+
+  // jóquei inclinado
+  var joquei = new THREE.Group();
+  joquei.position.set(0, 1.9, 0.05);
+  corpo.add(joquei);
+  var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.16, 0.72, 12), matSeda);
+  torso.position.set(0, 0.36, -0.16);
+  torso.rotation.x = 0.72;
+  torso.castShadow = true;
+  joquei.add(torso);
+  esfera(0.2, 0xc98a5e, 0, 0.78, -0.38, joquei);                    // cabeça
+  var capacete = esfera(0.215, def.seda, 0, 0.85, -0.37, joquei);
+  capacete.scale.y = 0.72;
+  caixa(0.34, 0.05, 0.3, def.seda, 0, 0.8, -0.58, joquei);          // aba
+  [-1, 1].forEach(function (lado) {
+    var braco = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.052, 0.62, 8), matSeda);
+    braco.position.set(lado * 0.23, 0.4, -0.4);
+    braco.rotation.x = 1.3; braco.rotation.z = -lado * 0.18;
+    joquei.add(braco);
+    var pernaJ = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.66, 8), material(0xf4f1e8));
+    pernaJ.position.set(lado * 0.48, -0.18, -0.05);
+    pernaJ.rotation.z = lado * 0.5; pernaJ.rotation.x = -0.35;
+    joquei.add(pernaJ);
+    caixa(0.13, 0.3, 0.16, 0x2b2b30, lado * 0.62, -0.48, 0.02, joquei);  // bota
+  });
+
+  cena.add(g);
+  return { grupo: g, corpo: corpo, pescoco: pescoco, rabo: rabo, pernas: pernas, joquei: joquei };
+}
+
+var DESLOC_PERNA = [0, 0.45, 3.0, 3.45];   // galope: dianteiras juntas, traseiras juntas
+function animarCavalo(c, dt) {
+  var v = c.vel;
+  c.fase += dt * (2.2 + v * 0.62);
+  var galope = clamp(v / 9, 0, 1);
+  var p = c.partes;
+  if (c.noAr) {
+    // salto: dianteiras dobradas, traseiras esticadas p/ trás
+    p.pernas[0].quadril.rotation.x = -0.9; p.pernas[1].quadril.rotation.x = -0.75;
+    p.pernas[0].joelho.rotation.x = 1.5; p.pernas[1].joelho.rotation.x = 1.35;
+    p.pernas[2].quadril.rotation.x = 0.85; p.pernas[3].quadril.rotation.x = 0.7;
+    p.pernas[2].joelho.rotation.x = 0.35; p.pernas[3].joelho.rotation.x = 0.45;
+    p.corpo.rotation.x = clamp(-c.vy * 0.045, -0.3, 0.32);
+    p.corpo.position.y = 0;
+    p.pescoco.rotation.x = -0.18;
+  } else if (v > 0.4) {
+    for (var i = 0; i < 4; i++) {
+      var f = c.fase + DESLOC_PERNA[i];
+      p.pernas[i].quadril.rotation.x = Math.sin(f) * 0.88 * galope;
+      p.pernas[i].joelho.rotation.x = Math.max(0, Math.sin(f - 0.9)) * 1.05 * galope +
+        Math.max(0, -Math.sin(f)) * 0.18 * galope;
+    }
+    p.corpo.position.y = Math.abs(Math.sin(c.fase + 0.6)) * 0.13 * galope;
+    p.corpo.rotation.x = Math.sin(c.fase + 0.6) * 0.07 * galope;
+    p.pescoco.rotation.x = Math.sin(c.fase + 1.2) * 0.14 * galope;
+  } else {
+    // parado: respiração e rabo balançando
+    for (var j = 0; j < 4; j++) {
+      p.pernas[j].quadril.rotation.x *= 0.9;
+      p.pernas[j].joelho.rotation.x *= 0.9;
+    }
+    p.corpo.position.y = Math.sin(tempoTotal * 1.6 + c.fase) * 0.015;
+    p.corpo.rotation.x *= 0.9;
+    p.pescoco.rotation.x = Math.sin(tempoTotal * 0.9 + c.fase) * 0.06;
+  }
+  p.rabo.rotation.z = Math.sin(tempoTotal * 2.4 + c.fase * 0.7) * 0.22;
+  p.rabo.rotation.x = clamp(v * 0.02, 0, 0.35);
+  p.joquei.position.y = 1.9 + (c.noAr ? 0.1 : Math.abs(Math.sin(c.fase + 0.9)) * 0.07 * galope);
+  p.grupo.position.set(LANES_X[c.lane], c.y, -c.dist);
+}
+
+// ---------- Poeira e confete ----------
+var poeiras = [];
+var texPoeira = texturaCanvas(64, 64, function (g) {
+  var grad = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+  grad.addColorStop(0, 'rgba(216,180,130,.85)');
+  grad.addColorStop(1, 'rgba(216,180,130,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+});
+for (var pi = 0; pi < 60; pi++) {
+  var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texPoeira, transparent: true, opacity: 0, depthWrite: false }));
+  sp.visible = false;
+  cena.add(sp);
+  poeiras.push({ sp: sp, idade: 9, vida: 0.7 });
+}
+var poeiraIdx = 0;
+function soltarPoeira(x, y, z) {
+  var p = poeiras[poeiraIdx++ % poeiras.length];
+  p.sp.position.set(x + aleatorio(-0.4, 0.4), y + aleatorio(0, 0.3), z + aleatorio(-0.6, 0.9));
+  p.idade = 0; p.vida = aleatorio(0.5, 0.9);
+  p.sp.visible = true;
+}
+function atualizarPoeira(dt) {
+  poeiras.forEach(function (p) {
+    if (p.idade > p.vida) { p.sp.visible = false; return; }
+    p.idade += dt;
+    var k = p.idade / p.vida;
+    var s = 0.7 + k * 2.2;
+    p.sp.scale.set(s, s * 0.7, 1);
+    p.sp.material.opacity = 0.5 * (1 - k);
+    p.sp.position.y += dt * 0.8;
+    p.sp.position.z += dt * 2.2;
+  });
+}
+
+var confetes = [];
+for (var ci = 0; ci < 130; ci++) {
+  var cf = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.24),
+    new THREE.MeshBasicMaterial({ color: [0xff5252, 0xffd94d, 0x3d8bff, 0x2ecc71, 0xff6ab0][ci % 5], side: THREE.DoubleSide }));
+  cf.visible = false;
+  cena.add(cf);
+  confetes.push({ m: cf, vx: 0, vy: 0, vz: 0, rx: 0, rz: 0, idade: 9 });
+}
+function soltarConfete(x, y, z, qtd) {
+  var soltos = 0;
+  confetes.forEach(function (c) {
+    if (soltos >= qtd || c.idade < 2.6) return;
+    soltos++;
+    c.m.position.set(x + aleatorio(-2.5, 2.5), y + aleatorio(0, 1.6), z + aleatorio(-2, 2));
+    c.vx = aleatorio(-1.6, 1.6); c.vy = aleatorio(2.2, 5); c.vz = aleatorio(-1.6, 1.6);
+    c.rx = aleatorio(-7, 7); c.rz = aleatorio(-7, 7);
+    c.idade = 0; c.m.visible = true;
+  });
+}
+function atualizarConfetes(dt) {
+  confetes.forEach(function (c) {
+    if (c.idade > 2.8) { c.m.visible = false; return; }
+    c.idade += dt;
+    c.vy -= 5.5 * dt;
+    c.m.position.x += c.vx * dt;
+    c.m.position.y += c.vy * dt;
+    c.m.position.z += c.vz * dt;
+    if (c.m.position.y < 0.06) c.m.position.y = 0.06;
+    c.m.rotation.x += c.rx * dt;
+    c.m.rotation.z += c.rz * dt;
+  });
+}
+
+// ---------- Elenco da corrida ----------
+function montarElenco() {
+  todos.forEach(function (c) { cena.remove(c.partes.grupo); });
+  todos = []; rivais = [];
+  var defJogador = CAVALOS[cavaloEscolhido];
+  var outros = CAVALOS.filter(function (d) { return d !== defJogador; });
+  // embaralha os rivais
+  for (var i = outros.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = outros[i]; outros[i] = outros[j]; outros[j] = tmp;
+  }
+  var laneJogador = 2;
+  var idxRival = 0;
+  for (var lane = 0; lane < 6; lane++) {
+    var ehJogador = lane === laneJogador;
+    var def = ehJogador ? defJogador : outros[idxRival++];
+    var c = {
+      def: def, partes: criarCavalo(def), lane: lane, ehJogador: ehJogador,
+      dist: 0, vel: 0, y: 0, vy: 0, noAr: false, fase: aleatorio(0, 6),
+      folego: 100, cansado: false, terminou: false, tempoFim: 0,
+      velAlvoIA: 13, variacaoIA: aleatorio(0, 6), lentoAte: 0, proxObstaculo: 0,
+      poeiraAcc: 0
+    };
+    todos.push(c);
+    if (ehJogador) jogador = c; else rivais.push(c);
+  }
+  montarProgresso();
+}
+
+function montarProgresso() {
+  var trilho = el('progresso-trilho');
+  trilho.querySelectorAll('.prog-ponto').forEach(function (p) { p.remove(); });
+  todos.forEach(function (c) {
+    var ponto = document.createElement('div');
+    ponto.className = 'prog-ponto' + (c.ehJogador ? ' eu' : '');
+    ponto.style.background = '#' + c.def.seda.toString(16).padStart(6, '0');
+    ponto.style.left = '0%';
+    trilho.appendChild(ponto);
+    c.pontoProgresso = ponto;
+  });
+}
+
+// ---------- Obstáculos ----------
+var grupoObstaculos = null;
+function montarObstaculos(corrida) {
+  if (grupoObstaculos) cena.remove(grupoObstaculos);
+  grupoObstaculos = new THREE.Group();
+  cena.add(grupoObstaculos);
+  obstaculos = [];
+  var texListra = texturaCanvas(128, 32, function (g) {
+    for (var i = 0; i < 8; i++) {
+      g.fillStyle = i % 2 ? '#ffffff' : '#e03a2f';
+      g.fillRect(i * 16, 0, 16, 32);
+    }
+  });
+  corrida.obstaculos.forEach(function (dist) {
+    var ob = { dist: dist, barras: [], grupos: [], caiu: [false, false, false, false, false, false] };
+    LANES_X.forEach(function (x) {
+      var g = new THREE.Group();
+      g.position.set(x, 0, -dist);
+      [-0.85, 0.85].forEach(function (px) {
+        caixa(0.12, 1.0, 0.12, 0xf4f1e8, px, 0.5, 0, g);
+        caixa(0.5, 0.1, 0.7, 0xf4f1e8, px, 0.05, 0, g);
+      });
+      var barra = new THREE.Group();
+      barra.position.y = 0.88;
+      var tabua = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.34, 0.09),
+        new THREE.MeshLambertMaterial({ map: texListra }));
+      tabua.castShadow = true;
+      barra.add(tabua);
+      caixa(1.85, 0.16, 0.22, 0x3e8a34, 0, 0.24, 0, barra);   // sebe verde em cima
+      g.add(barra);
+      grupoObstaculos.add(g);
+      ob.barras.push(barra);
+      ob.grupos.push(g);
+    });
+    obstaculos.push(ob);
+  });
+}
+
+// ---------- Mensagens ----------
+function mostrarPrompt(html, classe, duracao) {
+  var p = el('prompt');
+  p.innerHTML = html;
+  p.className = 'mostrar ' + (classe || '');
+  promptAte = tempoTotal + (duracao || 1.4);
+}
+function esconderPrompt() { el('prompt').className = ''; }
+function mostrarFeedback(texto, classe) {
+  var f = el('feedback-ritmo');
+  f.textContent = texto;
+  f.className = classe;
+  f.style.opacity = 1;
+  feedbackAte = tempoTotal + 0.55;
+}
+
+// ---------- Corrida ----------
+function prepararCorrida() {
+  var corrida = CORRIDAS[corridaAtual - 1];
+  montarObstaculos(corrida);
+  grupoChegada.position.z = -corrida.distancia;
+  grupoArquibancada.position.z = -corrida.distancia + 6;
+  todos.forEach(function (c) {
+    c.dist = 0; c.vel = 0; c.y = 0; c.vy = 0; c.noAr = false;
+    c.folego = 100; c.cansado = false; c.terminou = false; c.tempoFim = 0;
+    c.proxObstaculo = 0; c.lentoAte = 0;
+    if (!c.ehJogador) {
+      c.velAlvoIA = aleatorio(corrida.iaMin, corrida.iaMax);
+      c.variacaoIA = aleatorio(0, 6);
+      // quais obstáculos a IA vai derrubar (12% cada)
+      c.errosIA = corrida.obstaculos.map(function () { return Math.random() < 0.12; });
+    }
+    animarCavalo(c, 0);
+  });
+  tempoCorrida = 0;
+  pontosCorrida = 0;
+  posicaoAtual = 6;
+  proximaBatida = BATIDA;
+  ladoEsperado = 'esq';
+  batidasConsumidas = {};
+  ultimoToque = -9;
+  atualizarBotoesRitmo();
+  atualizarHUD();
+}
+
+function iniciarJogo() {
+  iniciarAudio();
+  score = 0; scoreBase = 0; ritmoPontosTotal = 0;
+  vitorias = 0; saltosPerfeitos = 0; saltosBons = 0; ritmosPerfeitos = 0;
+  colocacoes = [];
+  corridaAtual = 1;
+  salvo = false;
+  montarElenco();
+  el('tela-inicio').classList.add('oculta');
+  el('tela-fim').classList.add('oculta');
+  el('tela-corrida').classList.add('oculta');
+  document.body.classList.add('jogando');
+  jogando = true;
+  comecarContagem();
+}
+
+function comecarContagem() {
+  document.body.classList.remove('entre');
+  prepararCorrida();
+  estado = 'contagem';
+  tempoEstado = 0;
+  contagemUltimo = -1;
+  el('dica').textContent = '🏇 Corrida ' + corridaAtual + ' de 3 — prepare-se!';
+}
+
+function largar() {
+  estado = 'correndo';
+  tempoCorrida = 0;
+  proximaBatida = BATIDA;
+  ladoEsperado = 'esq';
+  batidasConsumidas = {};
+  todos.forEach(function (c) { c.vel = aleatorio(5.5, 6.8); });
+  jogador.vel = 6.2;
+  mostrarPrompt('🏇 JÁ!', 'bom', 0.9);
+  somContagem(true);
+  el('dica').textContent = '🐾 Toque alternando no ritmo do galope!';
+}
+
+function encerrarCorrida() {
+  var corrida = CORRIDAS[corridaAtual - 1];
+  var colocacao = 1 + rivais.filter(function (r) { return r.terminou; }).length;
+  colocacoes.push(colocacao);
+  if (colocacao === 1) vitorias++;
+  var pontosPos = PONTOS_POSICAO[colocacao - 1];
+  var bonusTempo = clamp(Math.round((corrida.tempoPar - tempoCorrida) * 40), 0, 300);
+  scoreBase += pontosPos + bonusTempo + pontosCorrida;
+  score = scoreBase;
+  somFim(colocacao === 1);
+  if (colocacao <= 2) {
+    soltarConfete(LANES_X[jogador.lane], 3.2, -jogador.dist - 2, 110);
+  }
+  atualizarHUD();
+
+  if (corridaAtual >= 3) { encerrarJogo(); return; }
+  estado = 'entre';
+  document.body.classList.add('entre');
+  el('titulo-corrida').textContent =
+    (colocacao === 1 ? '🥇 Vitória na corrida ' : '🏁 Fim da corrida ') + corridaAtual + '!';
+  el('detalhe-corrida').innerHTML =
+    'Você chegou em <b>' + ordinal(colocacao) + ' lugar</b> com ' + jogador.def.nome +
+    ' em <b>' + tempoCorrida.toFixed(1) + 's</b>.<br>' +
+    'Posição <b>+' + pontosPos + '</b> · tempo <b>+' + bonusTempo + '</b> · saltos e ritmo <b>+' +
+    pontosCorrida + '</b><br>Total até agora: <b>' + score + ' pontos</b><br>' +
+    'A próxima corrida é mais longa e os rivais, mais rápidos!';
+  el('btn-proxima').textContent = '▶ Corrida ' + (corridaAtual + 1) + ' de 3';
+  el('tela-corrida').classList.remove('oculta');
+}
+
+function encerrarJogo() {
+  estado = 'fim';
+  jogando = false;
+  document.body.classList.remove('jogando');
+  esconderPrompt();
+  var ultima = colocacoes[colocacoes.length - 1];
+  el('titulo-fim').textContent =
+    vitorias >= 2 ? '🏆 Campeão das pistas!' :
+    ultima === 1 ? '🥇 Vitória na corrida final!' : '🏇 Fim das corridas!';
+  el('placar-final').textContent = 'Suas colocações: ' +
+    colocacoes.map(ordinal).join(' · ') + ' — com ' + jogador.def.nome;
+  el('score-final').textContent = score;
+  el('fim-vitorias').textContent = vitorias;
+  el('fim-saltos').textContent = saltosPerfeitos;
+  el('fim-ritmo').textContent = ritmosPerfeitos;
+  try { el('campo-nome').value = localStorage.getItem(CHAVE_NOME) || ''; } catch (e) { el('campo-nome').value = ''; }
+  el('btn-salvar').disabled = false;
+  el('msg-salvar').textContent = '';
+  el('tela-fim').classList.remove('oculta');
+  carregarRanking(el('ranking-fim'));
+}
+
+// ---------- Ritmo do galope ----------
+function atualizarBotoesRitmo() {
+  el('btn-ritmo-esq').classList.toggle('esperado', ladoEsperado === 'esq' && estado === 'correndo');
+  el('btn-ritmo-dir').classList.toggle('esperado', ladoEsperado === 'dir' && estado === 'correndo');
+}
+
+function tocarRitmo(lado) {
+  if (estado !== 'correndo') return;
+  iniciarAudio();
+  var agora = tempoCorrida;
+  if (agora - ultimoToque < 0.26) return;   // anti-spam
+  ultimoToque = agora;
+
+  // batida mais próxima (número ímpar = esquerda, par = direita)
+  var numeroProxima = Math.round(proximaBatida / BATIDA);
+  var dtProxima = proximaBatida - agora;
+  var dtAnterior = agora - (proximaBatida - BATIDA);
+  var usarProxima = dtProxima <= dtAnterior;
+  var numero = usarProxima ? numeroProxima : numeroProxima - 1;
+  var erro = usarProxima ? dtProxima : dtAnterior;
+  var ladoDaBatida = numero % 2 === 1 ? 'esq' : 'dir';
+  var jaConsumida = !!batidasConsumidas[numero];
+
+  var traco = jogador.def.tipo;
+  if (lado !== ladoDaBatida || jaConsumida) {
+    jogador.folego = clamp(jogador.folego - 7, 0, 100);
+    jogador.vel = Math.max(6, jogador.vel - 0.35);
+    mostrarFeedback('Lado errado! 🐾', 'ruim');
+    somErro();
+    return;
+  }
+  if (erro <= 0.16) {
+    batidasConsumidas[numero] = true;
+    jogador.vel += 1.3 * (traco === 'velocidade' ? 1.06 : 1);
+    jogador.folego = clamp(jogador.folego + (traco === 'folego' ? 2.6 : 1.6), 0, 100);
+    ritmosPerfeitos++;
+    somarRitmo(5);
+    mostrarFeedback('PERFEITO! ⭐', 'perfeito');
+    somCasco(true);
+  } else if (erro <= 0.32) {
+    batidasConsumidas[numero] = true;
+    jogador.vel += 0.85 * (traco === 'velocidade' ? 1.06 : 1);
+    somarRitmo(2);
+    mostrarFeedback('Bom! 👍', 'bom');
+    somCasco(false);
+  } else {
+    jogador.folego = clamp(jogador.folego - 5, 0, 100);
+    mostrarFeedback('Fora do ritmo…', 'ruim');
+    somErro();
+  }
+}
+
+function somarRitmo(pontos) {
+  var ganho = Math.min(pontos, Math.max(0, 400 - ritmoPontosTotal));
+  ritmoPontosTotal += ganho;
+  pontosCorrida += ganho;
+  score = scoreBase + pontosCorrida;
+}
+
+// ---------- Salto ----------
+function pular() {
+  if (estado !== 'correndo' || jogador.noAr) return;
+  iniciarAudio();
+  jogador.noAr = true;
+  jogador.vy = jogador.def.tipo === 'salto' ? 5.6 : 5.25;
+  somSalto();
+}
+
+function atravessouObstaculo(c, ob) {
+  // chamado quando o cavalo cruza a linha do obstáculo
+  if (c.ehJogador) {
+    var perfeitoLimite = c.def.tipo === 'salto' ? 0.92 : 1.0;
+    if (c.y >= perfeitoLimite) {
+      saltosPerfeitos++;
+      pontosCorrida += 50;
+      score = scoreBase + pontosCorrida;
+      mostrarPrompt('⭐ Salto perfeito! +50', 'bom', 1.1);
+      tom(988, 988, 0.12, 'triangle', 0.16);
+      tom(1318, 1318, 0.18, 'triangle', 0.16, 0.1);
+    } else if (c.y >= 0.52) {
+      saltosBons++;
+      pontosCorrida += 20;
+      score = scoreBase + pontosCorrida;
+      mostrarFeedback('Salto bom! +20', 'bom');
+      somCasco(false);
+    } else {
+      baterObstaculo(c, ob);
+    }
+  } else if (c.y < 0.52) {
+    baterObstaculo(c, ob);
+  }
+}
+
+function baterObstaculo(c, ob) {
+  ob.caiu[c.lane] = true;
+  c.vel *= 0.52;
+  c.lentoAte = tempoCorrida + 0.9;
+  if (c.ehJogador) {
+    c.folego = clamp(c.folego - 10, 0, 100);
+    tremor = 0.35;
+    mostrarPrompt('💥 Bateu no obstáculo!', 'ruim', 1.2);
+    somBateu();
+  }
+}
+
+// ---------- Atualização da corrida ----------
+function atualizarCorrida(dt) {
+  var corrida = CORRIDAS[corridaAtual - 1];
+
+  if (estado === 'contagem') {
+    tempoEstado += dt;
+    var n = Math.floor(tempoEstado / 0.55);
+    if (n !== contagemUltimo && n < 3) {
+      contagemUltimo = n;
+      mostrarPrompt(String(3 - n) + '…', '', 0.55);
+      somContagem(false);
+    }
+    if (tempoEstado >= 1.65) largar();
+    return;
+  }
+  if (estado !== 'correndo') return;
+
+  tempoCorrida += dt;
+
+  // batidas do ritmo
+  while (tempoCorrida >= proximaBatida) {
+    proximaBatida += BATIDA;
+    ladoEsperado = ladoEsperado === 'esq' ? 'dir' : 'esq';
+    atualizarBotoesRitmo();
+  }
+
+  // --- jogador: velocidade, fôlego ---
+  var j = jogador;
+  var velBase = 11.5;
+  j.vel += -(j.vel - velBase) * 0.45 * dt;
+  if (j.vel > 13.2) {
+    j.folego -= (j.vel - 13.2) * (j.def.tipo === 'folego' ? 0.85 : 1.15) * dt;
+  } else if (j.vel < 12.4) {
+    j.folego += 3.2 * dt;
+  }
+  j.folego = clamp(j.folego, 0, 100);
+  if (j.folego <= 0 && !j.cansado) {
+    j.cansado = true;
+    mostrarPrompt('😮‍💨 Cavalo cansado!', 'ruim', 1.3);
+    el('dica').textContent = '😮‍💨 Diminua o ritmo p/ recuperar o fôlego!';
+  }
+  if (j.cansado) {
+    if (j.vel > 11.6) j.vel = Math.max(11.6, j.vel - 2.4 * dt);
+    if (j.folego > 35) {
+      j.cansado = false;
+      el('dica').textContent = '🐾 Toque alternando no ritmo do galope!';
+    }
+  }
+  j.vel = clamp(j.vel, 0, 16.2);
+
+  // --- rivais IA ---
+  rivais.forEach(function (r) {
+    if (r.terminou) { r.vel = Math.max(6, r.vel - 3 * dt); }
+    else {
+      var alvo = r.velAlvoIA + Math.sin(tempoCorrida * 0.45 + r.variacaoIA) * 0.35;
+      if (tempoCorrida < r.lentoAte) alvo *= 0.62;
+      // leve borracha: quem está muito atrás aperta, quem disparou alivia
+      var dif = j.dist - r.dist;
+      alvo += clamp(dif * 0.012, -0.35, 0.45);
+      r.vel += clamp(alvo - r.vel, -2.2 * dt, 1.5 * dt);
+    }
+    // IA pula os obstáculos
+    var ob = obstaculos[r.proxObstaculo];
+    if (ob && !r.noAr && !r.terminou) {
+      var falta = ob.dist - r.dist;
+      var gatilho = 7.6 + (r.variacaoIA % 1.6);
+      if (falta > 0 && falta < gatilho) {
+        r.noAr = true;
+        r.vy = r.errosIA[r.proxObstaculo] ? 3.1 : aleatorio(5.0, 5.5);
+      }
+    }
+  });
+
+  // --- movimento, salto, obstáculos, chegada ---
+  todos.forEach(function (c) {
+    var distAntes = c.dist;
+    c.dist += c.vel * dt;
+    if (c.noAr) {
+      c.vy -= 11 * dt;
+      c.y += c.vy * dt;
+      if (c.y <= 0) {
+        c.y = 0; c.vy = 0; c.noAr = false;
+        if (c.ehJogador) somCasco(false);
+        soltarPoeira(LANES_X[c.lane], 0.15, -c.dist);
+      }
+    }
+    var ob = obstaculos[c.proxObstaculo];
+    if (ob && distAntes < ob.dist && c.dist >= ob.dist) {
+      atravessouObstaculo(c, ob);
+      c.proxObstaculo++;
+    }
+    if (!c.terminou && c.dist >= corrida.distancia) {
+      c.terminou = true;
+      c.tempoFim = tempoCorrida;
+      if (!c.ehJogador) mostrarFeedback(c.def.nome + ' chegou!', 'ruim');
+    }
+    // poeira dos cascos
+    c.poeiraAcc += dt * c.vel;
+    if (c.vel > 11 && !c.noAr && c.poeiraAcc > 3.4) {
+      c.poeiraAcc = 0;
+      soltarPoeira(LANES_X[c.lane], 0.12, -c.dist + 1);
+    }
+  });
+
+  // barreiras derrubadas caem
+  obstaculos.forEach(function (ob) {
+    ob.barras.forEach(function (barra, lane) {
+      if (ob.caiu[lane] && barra.rotation.x < 1.25) {
+        barra.rotation.x = Math.min(1.25, barra.rotation.x + dt * 5);
+        barra.position.y = Math.max(0.25, barra.position.y - dt * 2.4);
+      }
+    });
+  });
+
+  // posição ao vivo
+  var ordenados = todos.slice().sort(function (a, b) {
+    if (a.terminou && b.terminou) return a.tempoFim - b.tempoFim;
+    if (a.terminou) return -1;
+    if (b.terminou) return 1;
+    return b.dist - a.dist;
+  });
+  posicaoAtual = ordenados.indexOf(jogador) + 1;
+
+  // aviso de obstáculo chegando
+  var proxOb = obstaculos[jogador.proxObstaculo];
+  var faltaOb = proxOb ? proxOb.dist - jogador.dist : 999;
+  el('btn-pular').classList.toggle('alerta', faltaOb > 0 && faltaOb < 17 && !jogador.noAr);
+  if (faltaOb > 11 && faltaOb < 16.5 && !jogador.noAr) {
+    el('dica').textContent = '⬆ Obstáculo! Prepare o salto…';
+  } else if (!jogador.cansado && faltaOb >= 16.5) {
+    el('dica').textContent = '🐾 Toque alternando no ritmo do galope!';
+  }
+
+  atualizarHUD();
+
+  if (jogador.terminou) encerrarCorrida();
+}
+
+function atualizarHUD() {
+  var corrida = CORRIDAS[corridaAtual - 1];
+  el('hud-corrida').textContent = corridaAtual + '/3';
+  el('hud-posicao').textContent = ordinal(posicaoAtual);
+  el('hud-tempo').textContent = tempoCorrida.toFixed(1);
+  el('hud-score').textContent = score;
+  var barra = el('folego-barra');
+  var folego = jogador ? jogador.folego : 100;
+  barra.style.width = folego + '%';
+  barra.classList.toggle('baixo', folego < 30);
+  todos.forEach(function (c) {
+    if (c.pontoProgresso) {
+      c.pontoProgresso.style.left = clamp(c.dist / corrida.distancia * 100, 0, 100) + '%';
+    }
+  });
+  // pulso do botão esperado conforme a batida se aproxima
+  if (estado === 'correndo') {
+    var falta = clamp((proximaBatida - tempoCorrida) / BATIDA, 0, 1);
+    var escala = 1 + (1 - falta) * 0.16;
+    var btn = el(ladoEsperado === 'esq' ? 'btn-ritmo-esq' : 'btn-ritmo-dir');
+    var outro = el(ladoEsperado === 'esq' ? 'btn-ritmo-dir' : 'btn-ritmo-esq');
+    btn.style.transform = 'scale(' + escala.toFixed(3) + ')';
+    outro.style.transform = 'scale(1)';
+  }
+}
+
+// ---------- Ranking (Firebase com fallback local) ----------
+function lerLocal() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_LOCAL)) || []; }
+  catch (e) { return []; }
+}
+function gravarLocal(lista) {
+  try { localStorage.setItem(CHAVE_LOCAL, JSON.stringify(lista.slice(0, 50))); } catch (e) {}
+}
+function ordenar(lista) {
+  return lista
+    .filter(function (e) { return e && typeof e.s === 'number' && e.n; })
+    .sort(function (a, b) { return b.s - a.s; })
+    .slice(0, 10);
+}
+function mostrarRanking(ol, lista) {
+  ol.innerHTML = '';
+  if (!lista.length) {
+    var vazio = document.createElement('li');
+    vazio.className = 'vazio';
+    vazio.textContent = 'Nenhuma pontuação ainda. Seja o primeiro!';
+    ol.appendChild(vazio);
+    return;
+  }
+  lista.forEach(function (entrada, i) {
+    var li = document.createElement('li');
+    var pos = document.createElement('span'); pos.className = 'pos'; pos.textContent = (i + 1) + 'º';
+    var nome = document.createElement('span'); nome.className = 'nome';
+    nome.textContent = String(entrada.n).slice(0, 12);
+    var pontos = document.createElement('span'); pontos.className = 'pontos';
+    pontos.textContent = entrada.s;
+    li.appendChild(pos); li.appendChild(nome); li.appendChild(pontos);
+    ol.appendChild(li);
+  });
+}
+function carregarRanking(ol) {
+  fetch(URL_RANKING + '?orderBy="s"&limitToLast=10')
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (dados) {
+      var lista = dados ? Object.keys(dados).map(function (k) { return dados[k]; }) : [];
+      mostrarRanking(ol, ordenar(lista));
+    })
+    .catch(function () { mostrarRanking(ol, ordenar(lerLocal())); });
+}
+function salvarRanking() {
+  if (salvo) return;
+  var nome = (el('campo-nome').value || '').trim().toUpperCase().slice(0, 12) || 'JOGADOR';
+  el('campo-nome').value = nome;
+  try { localStorage.setItem(CHAVE_NOME, nome); } catch (e) {}
+  salvo = true;
+  el('btn-salvar').disabled = true;
+  el('msg-salvar').textContent = 'Salvando…';
+
+  var entrada = { n: nome, s: score, d: Date.now() };
+  fetch(URL_RANKING, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entrada)
+  })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function () {
+      el('msg-salvar').textContent = '✅ Pontuação salva no ranking!';
+      carregarRanking(el('ranking-fim'));
+      carregarRanking(el('ranking-inicio'));
+    })
+    .catch(function () {
+      // Board ainda bloqueado pelas regras: guarda no aparelho, sem erro visível
+      var lista = lerLocal();
+      lista.push(entrada);
+      lista.sort(function (a, b) { return b.s - a.s; });
+      gravarLocal(lista);
+      el('msg-salvar').textContent = '✅ Pontuação salva neste aparelho!';
+      mostrarRanking(el('ranking-fim'), ordenar(lerLocal()));
+      mostrarRanking(el('ranking-inicio'), ordenar(lerLocal()));
+    });
+}
+
+// ---------- Escolha do cavalo ----------
+function montarEscolha() {
+  var caixaEscolha = el('cavalos-escolha');
+  caixaEscolha.innerHTML = '';
+  for (var i = 0; i < 4; i++) {
+    (function (idx) {
+      var def = CAVALOS[idx];
+      var btn = document.createElement('button');
+      btn.className = 'cartao-cavalo' + (idx === cavaloEscolhido ? ' selecionado' : '');
+      btn.id = 'cartao-cavalo-' + idx;
+      var corHex = '#' + def.cor.toString(16).padStart(6, '0');
+      var sedaHex = '#' + def.seda.toString(16).padStart(6, '0');
+      btn.innerHTML =
+        '<span class="amostra" style="background:' + corHex + ';border-color:' + sedaHex + '">🐴</span>' +
+        '<span><span class="nome-cavalo">' + def.nome + '</span><br>' +
+        '<span class="traco">' + def.traco + '</span></span>';
+      btn.addEventListener('click', function () {
+        iniciarAudio();
+        cavaloEscolhido = idx;
+        montarEscolha();
+        montarElenco();
+        prepararCorrida();
+        somCasco(true);
+      });
+      caixaEscolha.appendChild(btn);
+    })(i);
+  }
+}
+
+// ---------- Entrada: toque, mouse e teclado ----------
+function ligarBotao(id, acao) {
+  var b = el(id);
+  b.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    acao();
+  });
+  b.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+}
+ligarBotao('btn-ritmo-esq', function () { tocarRitmo('esq'); });
+ligarBotao('btn-ritmo-dir', function () { tocarRitmo('dir'); });
+ligarBotao('btn-pular', pular);
+// tocar na pista também conta como ritmo do lado tocado
+renderer.domElement.addEventListener('pointerdown', function (e) {
+  if (estado !== 'correndo') return;
+  tocarRitmo(e.clientX < innerWidth / 2 ? 'esq' : 'dir');
+});
+renderer.domElement.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+
+addEventListener('keydown', function (e) {
+  if (document.activeElement === el('campo-nome')) return;
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space'].indexOf(e.code) >= 0) e.preventDefault();
+  if (e.repeat) return;
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') tocarRitmo('esq');
+  else if (e.code === 'ArrowRight' || e.code === 'KeyD') tocarRitmo('dir');
+  else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') pular();
+});
+
+// ---------- Botões ----------
+el('btn-jogar').addEventListener('click', iniciarJogo);
+el('btn-denovo').addEventListener('click', iniciarJogo);
+el('btn-proxima').addEventListener('click', function () {
+  iniciarAudio();
+  corridaAtual++;
+  el('tela-corrida').classList.add('oculta');
+  comecarContagem();
+});
+el('btn-som').addEventListener('click', function () {
+  somLigado = !somLigado;
+  this.textContent = somLigado ? '🔊' : '🔇';
+  if (somLigado) iniciarAudio();
+});
+el('btn-salvar').addEventListener('click', salvarRanking);
+el('btn-sair-fim').addEventListener('click', function () { location.href = '../../'; });
+el('campo-nome').addEventListener('keydown', function (e) { if (e.key === 'Enter') salvarRanking(); });
+
+// ---------- Câmera e loop ----------
+var camPos = new THREE.Vector3(10, 4.6, 11);
+function atualizarCamera(dt) {
+  var alvo, olhar;
+  var retrato = camera.aspect < 0.85;
+  if (estado === 'parado' || estado === 'fim') {
+    // vista lateral do portão de largada / chegada
+    var baseZ = estado === 'fim' && jogador ? -jogador.dist : 0;
+    var t = tempoTotal * 0.14;
+    alvo = new THREE.Vector3(Math.sin(t) * 4 + 9.5, 3.6, baseZ + 8.5);
+    olhar = new THREE.Vector3(0, 1.3, baseZ - 3);
+  } else {
+    var jz = jogador ? -jogador.dist : 0;
+    var jx = jogador ? LANES_X[jogador.lane] : 0;
+    if (retrato) {
+      alvo = new THREE.Vector3(jx + 10.5, 6.2, jz + 7.0);
+      olhar = new THREE.Vector3(jx - 1.2, 0.9, jz - 2.5);
+    } else {
+      alvo = new THREE.Vector3(jx + 12.0, 5.6, jz + 6.0);
+      olhar = new THREE.Vector3(jx - 1.5, 0.9, jz - 2.0);
+    }
+  }
+  var k = 1 - Math.exp(-dt * (estado === 'correndo' ? 7 : 2.2));
+  camPos.lerp(alvo, k);
+  camera.position.copy(camPos);
+  if (tremor > 0) {
+    tremor -= dt;
+    camera.position.x += (Math.random() - 0.5) * tremor * 0.7;
+    camera.position.y += (Math.random() - 0.5) * tremor * 0.7;
+  }
+  camera.lookAt(olhar);
+  // luz e sombra acompanham o jogador
+  var focoZ = jogador ? -jogador.dist : 0;
+  luzPrincipal.position.set(14, 22, focoZ + 10);
+  luzPrincipal.target.position.set(0, 0, focoZ - 4);
+}
+
+var relogio = new THREE.Clock();
+function animar() {
+  requestAnimationFrame(animar);
+  var dt = Math.min(relogio.getDelta(), 0.05);
+  tempoTotal += dt;
+
+  if (promptAte && tempoTotal > promptAte) { esconderPrompt(); promptAte = 0; }
+  if (feedbackAte && tempoTotal > feedbackAte) {
+    el('feedback-ritmo').style.opacity = 0;
+    feedbackAte = 0;
+  }
+
+  atualizarCorrida(dt);
+  if (jogador) {
+    obstaculos.forEach(function (ob) {
+      var visivel = Math.abs(ob.dist - jogador.dist) < 75;
+      ob.grupos.forEach(function (g) { g.visible = visivel; });
+    });
+  }
+  todos.forEach(function (c) { animarCavalo(c, dt); });
+  atualizarPoeira(dt);
+  atualizarConfetes(dt);
+  atualizarCamera(dt);
+  renderer.render(cena, camera);
+}
+
+function ajustarTela() {
+  camera.aspect = innerWidth / innerHeight;
+  camera.fov = camera.aspect < 0.85 ? 66 : camera.aspect < 1.25 ? 60 : 54;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+}
+addEventListener('resize', ajustarTela);
+
+// ---------- Começo ----------
+montarEscolha();
+montarElenco();
+prepararCorrida();
+ajustarTela();
+atualizarHUD();
+carregarRanking(el('ranking-inicio'));
+animar();
+</script>
+
+<style>#btn-voltar-inicio{position:fixed;left:16px;bottom:16px;z-index:60;background:rgba(52,32,12,.82);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:10px 18px;font-family:Inter,sans-serif;font-weight:700;font-size:15px;cursor:pointer;backdrop-filter:blur(10px);touch-action:manipulation}
+#btn-voltar-inicio:hover{background:rgba(255,255,255,.25)}
+@media (max-width:640px){#btn-voltar-inicio{left:10px;bottom:10px;padding:9px 15px;font-size:14px}}</style>
+<button id="btn-voltar-inicio" title="Sair do jogo e voltar ao site">⬅ Sair</button>
+<script>(function(){var b=document.getElementById('btn-voltar-inicio');
+['pointerdown','touchstart','mousedown'].forEach(function(ev){b.addEventListener(ev,function(e){e.stopPropagation();},{passive:true});});
+b.addEventListener('click',function(e){e.stopPropagation();location.href='../../';});})();</script>
+</body>
+</html>

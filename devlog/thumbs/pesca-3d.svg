@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2e6db0"/>
+      <stop offset="0.55" stop-color="#7ec3e8"/>
+      <stop offset="1" stop-color="#cdeefb"/>
+    </linearGradient>
+    <linearGradient id="agua" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3aa7cf"/>
+      <stop offset="1" stop-color="#14607f"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.4" r="0.55">
+      <stop offset="0" stop-color="#aee6ff" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#aee6ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="boia" cx="0.35" cy="0.3" r="0.9">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.6"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#ceu)"/>
+  <rect width="640" height="360" fill="url(#brilho)"/>
+
+  <!-- Sol e nuvens -->
+  <circle cx="556" cy="58" r="30" fill="#fff2b0"/>
+  <circle cx="556" cy="58" r="42" fill="#fff2b0" opacity="0.3"/>
+  <g fill="#ffffff" opacity="0.92">
+    <ellipse cx="110" cy="62" rx="52" ry="17"/>
+    <ellipse cx="140" cy="50" rx="36" ry="15"/>
+    <ellipse cx="448" cy="88" rx="44" ry="14"/>
+    <ellipse cx="472" cy="78" rx="30" ry="12"/>
+  </g>
+
+  <!-- Margem distante com árvores -->
+  <path d="M0 168 Q160 140 330 158 Q500 176 640 152 L640 196 L0 196 Z" fill="#3f9152"/>
+  <g fill="#2e7d3b">
+    <path d="M52 168 L74 104 L96 168 Z"/>
+    <path d="M104 172 L122 118 L140 172 Z"/>
+    <path d="M492 166 L514 102 L536 166 Z"/>
+    <path d="M544 170 L562 120 L580 170 Z"/>
+  </g>
+  <g fill="#37934a">
+    <circle cx="196" cy="138" r="30"/>
+    <circle cx="430" cy="142" r="26"/>
+    <circle cx="316" cy="146" r="22"/>
+  </g>
+  <g fill="#6b4a2b">
+    <rect x="70" y="162" width="8" height="16"/>
+    <rect x="510" y="160" width="8" height="16"/>
+    <rect x="192" y="160" width="8" height="16"/>
+    <rect x="426" y="160" width="8" height="16"/>
+  </g>
+
+  <!-- Lago -->
+  <path d="M0 188 L640 188 L640 360 L0 360 Z" fill="url(#agua)"/>
+  <g stroke="#cdeefb" stroke-width="3" stroke-linecap="round" opacity="0.5" fill="none">
+    <path d="M60 226 q22 -7 44 0"/>
+    <path d="M430 216 q22 -7 44 0"/>
+    <path d="M120 292 q26 -8 52 0"/>
+    <path d="M500 300 q26 -8 52 0"/>
+    <path d="M250 206 q18 -6 36 0"/>
+  </g>
+
+  <!-- Sombra de peixe dourado sob a superfície -->
+  <g opacity="0.85">
+    <ellipse cx="238" cy="272" rx="58" ry="17" fill="#b8860b"/>
+    <path d="M292 272 L332 250 L332 294 Z" fill="#b8860b"/>
+    <ellipse cx="238" cy="272" rx="58" ry="17" fill="#ffcf3f" opacity="0.35"/>
+  </g>
+  <!-- Sombra de peixe comum -->
+  <g opacity="0.5">
+    <ellipse cx="452" cy="252" rx="42" ry="12" fill="#0d3d52"/>
+    <path d="M412 252 L384 236 L384 268 Z" fill="#0d3d52"/>
+  </g>
+
+  <!-- Píer -->
+  <polygon points="196,360 444,360 392,300 248,300" fill="#9a6b3f"/>
+  <g stroke="#6e4c2a" stroke-width="4">
+    <line x1="238" y1="322" x2="402" y2="322"/>
+    <line x1="220" y1="342" x2="420" y2="342"/>
+    <line x1="292" y1="300" x2="282" y2="360"/>
+    <line x1="348" y1="300" x2="358" y2="360"/>
+  </g>
+  <rect x="246" y="292" width="13" height="34" rx="4" fill="#6e4c2a"/>
+  <rect x="381" y="292" width="13" height="34" rx="4" fill="#6e4c2a"/>
+
+  <!-- Vara entortada + linha + boia -->
+  <path d="M404 352 Q428 268 392 196 Q372 156 322 148" fill="none"
+        stroke="#1a4a7a" stroke-width="8" stroke-linecap="round"/>
+  <path d="M404 352 Q416 316 410 288" fill="none" stroke="#8a5a2e" stroke-width="13" stroke-linecap="round"/>
+  <circle cx="422" cy="306" r="12" fill="#c9a227"/>
+  <path d="M322 148 Q306 196 312 240" fill="none" stroke="#ffffff" stroke-width="2.5" opacity="0.9"/>
+  <ellipse cx="312" cy="262" rx="34" ry="9" fill="none" stroke="#e8f7ff" stroke-width="3" opacity="0.75"/>
+  <ellipse cx="312" cy="262" rx="56" ry="14" fill="none" stroke="#e8f7ff" stroke-width="2.5" opacity="0.45"/>
+  <circle cx="312" cy="252" r="14" fill="#f8f9fa"/>
+  <path d="M298 252 A14 14 0 0 1 326 252 Z" fill="#e03131"/>
+  <circle cx="312" cy="252" r="14" fill="url(#boia)"/>
+  <line x1="312" y1="240" x2="312" y2="222" stroke="#ffd94d" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Respingos -->
+  <g fill="#eaf7ff">
+    <circle cx="288" cy="238" r="4"/>
+    <circle cx="336" cy="234" r="3.5"/>
+    <circle cx="322" cy="222" r="3"/>
+    <circle cx="300" cy="224" r="2.6"/>
+  </g>
+
+  <!-- Juncos -->
+  <g stroke="#3e8e4f" stroke-width="5" stroke-linecap="round">
+    <path d="M40 330 Q36 286 30 258"/>
+    <path d="M56 332 Q56 290 62 264"/>
+    <path d="M72 330 Q76 296 84 274"/>
+    <path d="M596 332 Q592 288 586 260"/>
+    <path d="M612 334 Q612 292 618 266"/>
+  </g>
+  <g fill="#7a4a21">
+    <rect x="25" y="238" width="10" height="26" rx="5"/>
+    <rect x="581" y="240" width="10" height="26" rx="5"/>
+  </g>
+
+  <!-- Título -->
+  <text x="320" y="66" text-anchor="middle"
+        font-family="Inter, Arial, Helvetica, sans-serif"
+        font-size="52" font-weight="900" letter-spacing="2"
+        fill="#ffffff" stroke="#0b3548" stroke-width="8" paint-order="stroke">PESCA 3D</text>
+</svg>

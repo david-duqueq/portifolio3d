@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Cobra 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; }
+  body { font-family:'Inter', system-ui, sans-serif; background:#0e2a1a; color:#fff; }
+  #cena { position:fixed; inset:0; }
+  #cena canvas { display:block; touch-action:none; }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:none; align-items:stretch; justify-content:center; gap:8px; flex-wrap:wrap;
+    padding:10px 12px; pointer-events:none;
+  }
+  body.jogando #hud { display:flex; }
+  .hud-caixa {
+    background:rgba(6,26,14,.68); border:1px solid rgba(255,255,255,.22);
+    border-radius:14px; padding:7px 14px; text-align:center; min-width:78px;
+    backdrop-filter:blur(6px);
+  }
+  .hud-caixa .rotulo { font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#b9e3c3; }
+  .hud-caixa .valor { font-size:24px; font-weight:900; line-height:1.15; }
+  #hud-score { color:#ffd94d; }
+  #hud-frutas { color:#ff9db1; }
+  #hud-tamanho { color:#8affc1; }
+  #hud-nivel { color:#a5d8ff; }
+
+  #dica {
+    position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:9;
+    display:none; pointer-events:none; white-space:nowrap;
+    background:rgba(6,26,14,.55); border:1px solid rgba(255,255,255,.2);
+    border-radius:999px; padding:7px 16px; font-size:13px; font-weight:700; color:#d8f3df;
+    backdrop-filter:blur(6px);
+  }
+  body.jogando #dica { display:block; }
+
+  /* ---------- Aviso central ---------- */
+  #aviso {
+    position:fixed; left:50%; top:24%; transform:translate(-50%,-50%) scale(.9);
+    z-index:14; pointer-events:none; text-align:center; opacity:0; width:94vw;
+    font-size:clamp(26px,6vw,44px); font-weight:900; letter-spacing:.01em;
+    text-shadow:0 3px 14px rgba(0,0,0,.65); transition:opacity .25s, transform .25s;
+  }
+  #aviso.mostrar { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #aviso small { display:block; font-size:clamp(13px,3vw,18px); font-weight:700; color:#e7f5e9; margin-top:2px; }
+
+  .flutuante {
+    position:fixed; z-index:15; pointer-events:none; font-weight:900;
+    transform:translate(-50%,-50%); text-shadow:0 2px 8px rgba(0,0,0,.85);
+    animation:sobe 1.1s ease-out forwards; white-space:nowrap;
+  }
+  @keyframes sobe {
+    0% { opacity:0; transform:translate(-50%,-30%) scale(.6); }
+    16% { opacity:1; transform:translate(-50%,-60%) scale(1.18); }
+    100% { opacity:0; transform:translate(-50%,-210%) scale(1); }
+  }
+
+  /* ---------- Telas (início / fim) ---------- */
+  .tela {
+    position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+    padding:14px; background:radial-gradient(ellipse at center, rgba(6,24,12,.16), rgba(6,24,12,.6));
+  }
+  .tela.oculta { display:none; }
+  .painel {
+    width:min(460px, 100%); max-height:calc(100vh - 28px); overflow-y:auto;
+    background:rgba(10,28,16,.92); border:1px solid rgba(255,255,255,.18);
+    border-radius:22px; padding:26px 26px 22px; text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,.55); backdrop-filter:blur(8px);
+  }
+  .painel h1 { font-size:clamp(30px, 7vw, 42px); font-weight:900; letter-spacing:-.01em; }
+  .painel h2 { font-size:clamp(24px, 6vw, 32px); font-weight:900; }
+  .como-jogar { color:#d3ecd9; font-size:15px; line-height:1.55; margin:10px 0 18px; }
+  .legenda-frutas { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin:0 0 18px; }
+  .legenda-frutas span {
+    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16);
+    border-radius:999px; padding:6px 12px; font-size:13px; font-weight:800;
+  }
+  .botao {
+    display:block; width:100%; border:none; cursor:pointer; font-family:inherit;
+    font-size:19px; font-weight:900; padding:15px 20px; border-radius:15px;
+    background:linear-gradient(180deg,#3ecf6e,#1e9e4a); color:#fff;
+    box-shadow:0 8px 22px rgba(30,158,74,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .08s, filter .15s;
+  }
+  .botao:hover { filter:brightness(1.1); }
+  .botao:active { transform:scale(.97); }
+  .botao.secundario {
+    background:rgba(255,255,255,.1); box-shadow:none; border:1px solid rgba(255,255,255,.25);
+    font-size:16px; padding:12px 20px; margin-top:10px;
+  }
+  .botao:disabled { opacity:.45; cursor:default; filter:none; transform:none; }
+
+  .ranking { margin-top:20px; text-align:left; }
+  .ranking h3 { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#ffd94d; text-align:center; margin-bottom:8px; }
+  .ranking ol { list-style:none; }
+  .ranking li { display:flex; align-items:center; gap:10px; padding:6px 12px; border-radius:10px; font-size:15px; font-weight:600; }
+  .ranking li:nth-child(odd) { background:rgba(255,255,255,.06); }
+  .ranking .pos { width:26px; text-align:center; font-weight:900; color:#b9e3c3; }
+  .ranking li:nth-child(1) .pos { color:#ffd94d; }
+  .ranking li:nth-child(2) .pos { color:#e8edf5; }
+  .ranking li:nth-child(3) .pos { color:#f0a35e; }
+  .ranking .nome { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.04em; }
+  .ranking .pontos { font-weight:900; color:#ffd94d; }
+  .ranking .vazio { text-align:center; color:#b9e3c3; font-size:14px; padding:8px 0; }
+
+  .estatisticas { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin:18px 0 6px; }
+  .estatisticas .caixa { background:rgba(255,255,255,.07); border-radius:14px; padding:12px 8px; }
+  .estatisticas .rotulo { font-size:10px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; color:#b9e3c3; }
+  .estatisticas .valor { font-size:26px; font-weight:900; margin-top:2px; }
+  #score-final { font-size:56px; font-weight:900; color:#ffd94d; line-height:1.05; text-shadow:0 4px 24px rgba(255,180,0,.35); }
+  .rotulo-score { font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:#b9e3c3; margin-top:14px; }
+  #campo-nome {
+    width:100%; margin:16px 0 10px; padding:14px; border-radius:14px; text-align:center;
+    border:2px solid rgba(255,255,255,.25); background:rgba(0,0,0,.35); color:#fff;
+    font-family:inherit; font-size:19px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; outline:none;
+  }
+  #campo-nome:focus { border-color:#ffd94d; }
+  #msg-salvar { min-height:20px; font-size:14px; color:#37d67a; font-weight:700; margin-top:8px; }
+
+  #btn-som {
+    position:fixed; left:12px; bottom:64px; z-index:40; width:48px; height:48px;
+    border-radius:50%; border:1px solid rgba(255,255,255,.35); cursor:pointer;
+    background:rgba(10,20,14,.72); font-size:22px; line-height:1; backdrop-filter:blur(6px);
+  }
+
+  @media (max-width:560px) {
+    .hud-caixa { min-width:0; padding:6px 9px; border-radius:11px; }
+    .hud-caixa .valor { font-size:18px; }
+    .hud-caixa .rotulo { font-size:8.5px; }
+    #hud { gap:6px; padding:8px; }
+    .painel { padding:20px 18px 16px; }
+    #btn-som { bottom:60px; }
+    #dica { left:auto; right:10px; transform:none; bottom:14px; font-size:12px; }
+    .dica-desktop { display:none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cena"></div>
+<div id="aviso"></div>
+
+<!-- HUD da partida -->
+<div id="hud">
+  <div class="hud-caixa">
+    <div class="rotulo">Pontos</div>
+    <div class="valor" id="hud-score">0</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Frutas</div>
+    <div class="valor" id="hud-frutas">🍎 0</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Tamanho</div>
+    <div class="valor" id="hud-tamanho">4</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Velocidade</div>
+    <div class="valor" id="hud-nivel">1</div>
+  </div>
+</div>
+
+<div id="dica">👆 Deslize para virar<span class="dica-desktop"> · setas / WASD no computador</span></div>
+
+<button id="btn-som" title="Ligar/desligar som">🔊</button>
+
+<!-- Tela inicial -->
+<div class="tela" id="tela-inicio">
+  <div class="painel">
+    <h1>🐍 Cobra 3D</h1>
+    <p class="como-jogar">Coma as frutas para crescer e pontuar — mas a cobra fica
+      <b>cada vez mais rápida</b>! Deslize o dedo (ou use <b>setas / WASD</b>) para virar.
+      Bater na <b>parede</b> ou no <b>próprio corpo</b> encerra a partida.
+      De vez em quando surge uma <b>maçã dourada</b>: corra, ela some rápido!</p>
+    <div class="legenda-frutas">
+      <span>🍎 Maçã +10</span>
+      <span>🍊 Laranja +20</span>
+      <span>🍉 Melancia +50</span>
+      <span>✨ Dourada +100</span>
+    </div>
+    <button class="botao" id="btn-jogar">▶ Jogar</button>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-inicio"><li class="vazio">Carregando…</li></ol>
+    </div>
+  </div>
+</div>
+
+<!-- Tela de fim de jogo -->
+<div class="tela oculta" id="tela-fim">
+  <div class="painel">
+    <h2 id="fim-titulo">💥 Bateu!</h2>
+    <div class="rotulo-score">Sua pontuação</div>
+    <div id="score-final">0</div>
+    <div class="estatisticas">
+      <div class="caixa"><div class="rotulo">Frutas</div><div class="valor" id="fim-frutas">0</div></div>
+      <div class="caixa"><div class="rotulo">Tamanho</div><div class="valor" id="fim-tamanho">4</div></div>
+      <div class="caixa"><div class="rotulo">Tempo</div><div class="valor" id="fim-tempo">0s</div></div>
+    </div>
+    <input id="campo-nome" type="text" maxlength="12" placeholder="SEU NOME" autocomplete="off">
+    <button class="botao" id="btn-salvar">💾 Salvar no ranking</button>
+    <div id="msg-salvar"></div>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-fim"><li class="vazio">Carregando…</li></ol>
+    </div>
+    <button class="botao" id="btn-denovo" style="margin-top:18px">🔁 Jogar de novo</button>
+    <button class="botao secundario" id="btn-sair-fim">⬅ Sair</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   Cobra 3D — jogo de navegador em arquivo único
+   Arena 19×19 com paredes. Frutas: maçã +10 (cresce 1),
+   laranja +20 (cresce 2), melancia +50 (cresce 3) e, a cada
+   8 frutas, maçã dourada bônus +100 por 7 segundos.
+   Velocidade: 6,5 casas/s + 0,18 por fruta (máx. 13).
+   Score: média ~18,5/fruta; encher a arena (361 casas)
+   renderia ~6.500 + bônus dourados ~4.000 — máximo plausível
+   ~10.500; cap sugerido p/ regra do Firebase: 20.000.
+   ============================================================ */
+
+// ---------- Configuração ----------
+var GRADE = 19;                 // casas por lado da arena
+var CELULA = 1;                 // tamanho da casa (m)
+var VELOCIDADE_INICIAL = 6.5;   // casas por segundo
+var VELOCIDADE_MAXIMA = 13;
+var GANHO_VELOCIDADE = 0.18;    // por fruta comida
+var TAMANHO_INICIAL = 4;
+var FRUTAS_PARA_BONUS = 8;
+var TEMPO_BONUS = 7;            // segundos da maçã dourada
+var TIPOS_FRUTA = [
+  { id: 'maca',     nome: 'Maçã',     emoji: '🍎', pontos: 10, cresce: 1, peso: 0.60 },
+  { id: 'laranja',  nome: 'Laranja',  emoji: '🍊', pontos: 20, cresce: 2, peso: 0.25 },
+  { id: 'melancia', nome: 'Melancia', emoji: '🍉', pontos: 50, cresce: 3, peso: 0.15 }
+];
+var URL_RANKING = 'https://david-duque-default-rtdb.firebaseio.com/board-cobra.json';
+var CHAVE_LOCAL = 'cobra3d_board_local';
+var CHAVE_NOME = 'cobra3d_nome';
+var CHAVE_RECORDE = 'cobra3d_recorde';
+
+function el(id) { return document.getElementById(id); }
+function casaParaMundo(t) { return (t - (GRADE - 1) / 2) * CELULA; }
+
+// ---------- Estado da partida ----------
+var jogando = false;            // partida em andamento (HUD visível)
+var noMenu = true;              // tela inicial aberta (câmera orbitando devagar)
+var morta = false;              // animação de batida antes da tela de fim
+var score = 0;
+var frutasComidas = 0;
+var tempoPartida = 0;
+var salvo = false;
+var motivoFim = '';
+
+var cobra = [];                 // [{x,z}] em casas; cobra[0] é a cabeça
+var cobraAnterior = [];         // posições do passo anterior (interpolação)
+var direcao = { x: 1, z: 0 };
+var filaDirecoes = [];          // viradas enfileiradas (curvas rápidas)
+var crescerPendente = 0;
+var acumulador = 0;             // tempo desde o último passo
+var fruta = null;               // {x, z, tipo, grupo}
+var bonus = null;               // {x, z, grupo, restante}
+var confetes = [];
+var tremida = 0;                // shake da câmera ao bater
+
+function velocidadeAtual() {
+  return Math.min(VELOCIDADE_INICIAL + frutasComidas * GANHO_VELOCIDADE, VELOCIDADE_MAXIMA);
+}
+function nivelVelocidade() {
+  return 1 + Math.floor((velocidadeAtual() - VELOCIDADE_INICIAL) / 0.9);
+}
+
+// ---------- Áudio (WebAudio, sem arquivos) ----------
+var audioCtx = null, somLigado = true;
+function iniciarAudio() {
+  if (!audioCtx) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) { try { audioCtx = new AC(); } catch (e) { audioCtx = null; } }
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function tom(freqIni, freqFim, dur, tipo, volume, atraso) {
+  if (!audioCtx || !somLigado) return;
+  var t = audioCtx.currentTime + (atraso || 0);
+  var osc = audioCtx.createOscillator(), ganho = audioCtx.createGain();
+  osc.type = tipo || 'sine';
+  osc.frequency.setValueAtTime(freqIni, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(freqFim, 1), t + dur);
+  ganho.gain.setValueAtTime(volume || 0.16, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(ganho); ganho.connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + dur + 0.02);
+}
+function somComer() {
+  var base = 520 + Math.min(frutasComidas, 30) * 14;
+  tom(base, base * 1.7, 0.14, 'triangle', 0.2);
+  tom(base * 2, base * 2.4, 0.1, 'sine', 0.1, 0.05);
+}
+function somBonusSurge() { [1046, 1318, 1568].forEach(function (f, i) { tom(f, f, 0.16, 'sine', 0.14, i * 0.07); }); }
+function somBonus() {
+  [880, 1108, 1318, 1760, 2217].forEach(function (f, i) { tom(f, f, 0.2, 'triangle', 0.17, i * 0.06); });
+}
+function somMarco() {
+  [659, 784, 1046].forEach(function (f, i) { tom(f, f, 0.2, 'triangle', 0.16, i * 0.09); });
+}
+function somBater() {
+  tom(220, 55, 0.55, 'sawtooth', 0.2);
+  tom(110, 40, 0.6, 'square', 0.12, 0.04);
+  [392, 330, 262].forEach(function (f, i) { tom(f, f, 0.28, 'triangle', 0.15, 0.35 + i * 0.16); });
+}
+
+// ---------- Cena 3D ----------
+var cena = new THREE.Scene();
+cena.background = new THREE.Color(0x14301f);
+cena.fog = new THREE.Fog(0x14301f, 55, 130);
+
+var camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 300);
+camera.position.set(0, 24, 16);
+
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;   // sombras estáticas (desempenho)
+el('cena').appendChild(renderer.domElement);
+
+cena.add(new THREE.AmbientLight(0xd6ecff, 0.66));
+var sol = new THREE.DirectionalLight(0xfff2d8, 1.0);
+sol.position.set(16, 30, 10);
+sol.castShadow = true;
+sol.shadow.mapSize.set(1024, 1024);
+sol.shadow.camera.left = -17; sol.shadow.camera.right = 17;
+sol.shadow.camera.top = 17; sol.shadow.camera.bottom = -17;
+sol.shadow.camera.far = 90;
+cena.add(sol); cena.add(sol.target);
+
+// Céu de fim de tarde com gradiente + sol baixo + nuvens
+(function ceu() {
+  var cv = document.createElement('canvas'); cv.width = 4; cv.height = 256;
+  var g = cv.getContext('2d');
+  var grad = g.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, '#2a6db0'); grad.addColorStop(0.55, '#7db8dd'); grad.addColorStop(1, '#f6d9a8');
+  g.fillStyle = grad; g.fillRect(0, 0, 4, 256);
+  var cupula = new THREE.Mesh(
+    new THREE.SphereGeometry(180, 24, 14),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), side: THREE.BackSide, fog: false })
+  );
+  cupula.position.y = 2;
+  cena.add(cupula);
+
+  var solMesh = new THREE.Mesh(new THREE.CircleGeometry(9, 32),
+    new THREE.MeshBasicMaterial({ color: 0xfff3c4, fog: false }));
+  solMesh.position.set(-70, 46, -130);
+  solMesh.lookAt(0, 6, 0);
+  cena.add(solMesh);
+  var halo = new THREE.Mesh(new THREE.CircleGeometry(15, 32),
+    new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.22, fog: false }));
+  halo.position.copy(solMesh.position).multiplyScalar(0.99);
+  halo.lookAt(0, 6, 0);
+  cena.add(halo);
+
+  var matNuvem = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 });
+  for (var i = 0; i < 9; i++) {
+    var nuvem = new THREE.Group();
+    var bolas = 3 + Math.floor(Math.random() * 3);
+    for (var j = 0; j < bolas; j++) {
+      var bola = new THREE.Mesh(new THREE.SphereGeometry(2.2 + Math.random() * 2.4, 12, 9), matNuvem);
+      bola.position.set(j * 2.6 - bolas * 1.3, Math.random() * 0.9, Math.random() * 1.6);
+      bola.scale.y = 0.55;
+      nuvem.add(bola);
+    }
+    var ang = Math.random() * Math.PI * 2;
+    nuvem.position.set(Math.cos(ang) * 95, 34 + Math.random() * 22, Math.sin(ang) * 95 - 30);
+    cena.add(nuvem);
+  }
+})();
+
+// Grama ao redor da arena
+(function grama() {
+  var cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+  var g = cv.getContext('2d');
+  g.fillStyle = '#2c7a3f'; g.fillRect(0, 0, 256, 256);
+  for (var i = 0; i < 2600; i++) {
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(10,60,20,.35)' : 'rgba(160,240,170,.18)';
+    g.fillRect(Math.random() * 256, Math.random() * 256, 2, 4);
+  }
+  var tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(30, 30);
+  var chao = new THREE.Mesh(new THREE.PlaneGeometry(260, 260),
+    new THREE.MeshLambertMaterial({ map: tex }));
+  chao.rotation.x = -Math.PI / 2;
+  chao.position.y = -0.34;
+  chao.receiveShadow = true;
+  cena.add(chao);
+})();
+
+// Texturas geradas (xadrez da arena, cerca viva, melancia)
+function texturaXadrez() {
+  var cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+  var g = cv.getContext('2d');
+  g.fillStyle = '#57a047'; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64);
+  g.fillStyle = '#4c8f3e'; g.fillRect(64, 0, 64, 64); g.fillRect(0, 64, 64, 64);
+  for (var i = 0; i < 900; i++) {
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(16,70,26,.22)' : 'rgba(190,245,180,.14)';
+    g.fillRect(Math.random() * 128, Math.random() * 128, 2, 3);
+  }
+  var tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(GRADE / 2, GRADE / 2);
+  return tex;
+}
+function texturaCerca() {
+  var cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+  var g = cv.getContext('2d');
+  g.fillStyle = '#1d5c33'; g.fillRect(0, 0, 128, 128);
+  var cores = ['#2e7d46', '#256b3a', '#37934f', '#17452a', '#45a85e'];
+  for (var i = 0; i < 900; i++) {
+    g.fillStyle = cores[Math.floor(Math.random() * cores.length)];
+    var x = Math.random() * 128, y = Math.random() * 128, r = 2.5 + Math.random() * 5;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  var tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+function texturaMelancia() {
+  var cv = document.createElement('canvas'); cv.width = 128; cv.height = 64;
+  var g = cv.getContext('2d');
+  g.fillStyle = '#2e9e4f'; g.fillRect(0, 0, 128, 64);
+  g.fillStyle = '#176b31';
+  for (var x = 0; x < 128; x += 21) {
+    g.beginPath();
+    g.moveTo(x, 0);
+    g.quadraticCurveTo(x + 9, 32, x, 64);
+    g.lineTo(x + 8, 64);
+    g.quadraticCurveTo(x + 17, 32, x + 8, 0);
+    g.closePath(); g.fill();
+  }
+  return new THREE.CanvasTexture(cv);
+}
+
+// Arena: piso xadrez elevado + paredes de cerca viva + árvores e flores fora
+(function montarArena() {
+  var lado = GRADE * CELULA;
+  var piso = new THREE.Mesh(new THREE.BoxGeometry(lado, 0.34, lado),
+    new THREE.MeshLambertMaterial({ map: texturaXadrez() }));
+  piso.position.y = -0.17;
+  piso.receiveShadow = true;
+  cena.add(piso);
+  var borda = new THREE.Mesh(new THREE.BoxGeometry(lado + 0.7, 0.3, lado + 0.7),
+    new THREE.MeshLambertMaterial({ color: 0x8a6b46 }));
+  borda.position.y = -0.36;
+  cena.add(borda);
+
+  var matCerca = new THREE.MeshLambertMaterial({ map: texturaCerca() });
+  var matTopo = new THREE.MeshLambertMaterial({ map: texturaCerca(), color: 0xc4ecd0 });
+  var geoParede = new THREE.BoxGeometry(CELULA, 0.92, CELULA);
+  var geoTopo = new THREE.BoxGeometry(CELULA * 1.04, 0.18, CELULA * 1.04);
+  var posicoes = [];
+  var t;
+  for (t = -1; t <= GRADE; t++) {
+    posicoes.push([t, -1]); posicoes.push([t, GRADE]);
+    if (t >= 0 && t < GRADE) { posicoes.push([-1, t]); posicoes.push([GRADE, t]); }
+  }
+  var instParedes = new THREE.InstancedMesh(geoParede, matCerca, posicoes.length);
+  var instTopos = new THREE.InstancedMesh(geoTopo, matTopo, posicoes.length);
+  var matriz = new THREE.Matrix4();
+  posicoes.forEach(function (p, i) {
+    matriz.makeTranslation(casaParaMundo(p[0]), 0.46, casaParaMundo(p[1]));
+    instParedes.setMatrixAt(i, matriz);
+    matriz.makeTranslation(casaParaMundo(p[0]), 0.98, casaParaMundo(p[1]));
+    instTopos.setMatrixAt(i, matriz);
+  });
+  instParedes.castShadow = true; instParedes.receiveShadow = true;
+  instTopos.castShadow = true;
+  cena.add(instParedes);
+  cena.add(instTopos);
+
+  // Arbustos floridos nos cantos
+  var matArbusto = new THREE.MeshLambertMaterial({ color: 0x2e8a4c });
+  var coresFlor = [0xff6b9d, 0xffd94d, 0xffffff, 0xc77dff];
+  [[-1, -1], [GRADE, -1], [-1, GRADE], [GRADE, GRADE]].forEach(function (canto) {
+    var arbusto = new THREE.Mesh(new THREE.SphereGeometry(0.78, 14, 11), matArbusto);
+    arbusto.position.set(casaParaMundo(canto[0]), 1.25, casaParaMundo(canto[1]));
+    arbusto.castShadow = true;
+    cena.add(arbusto);
+    for (var i = 0; i < 9; i++) {
+      var flor = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6),
+        new THREE.MeshLambertMaterial({ color: coresFlor[i % coresFlor.length] }));
+      var a = Math.random() * Math.PI * 2, e = Math.random() * 0.9;
+      flor.position.set(
+        arbusto.position.x + Math.cos(a) * Math.cos(e) * 0.74,
+        arbusto.position.y + Math.sin(e) * 0.72,
+        arbusto.position.z + Math.sin(a) * Math.cos(e) * 0.74);
+      cena.add(flor);
+    }
+  });
+
+  // Árvores ao redor
+  var matTronco = new THREE.MeshLambertMaterial({ color: 0x6b4a2b });
+  var matCopa = new THREE.MeshLambertMaterial({ color: 0x2e8a4c });
+  var matCopa2 = new THREE.MeshLambertMaterial({ color: 0x3fae5f });
+  for (var a = 0; a < 30; a++) {
+    var ang = (a / 30) * Math.PI * 2 + Math.random() * 0.18;
+    var raio = lado / 2 + 6 + Math.random() * 9;
+    var s = 0.9 + Math.random() * 1.0;
+    var arvore = new THREE.Group();
+    var tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.17 * s, 0.26 * s, 1.8 * s, 8), matTronco);
+    tronco.position.y = 0.9 * s - 0.34; tronco.castShadow = true; arvore.add(tronco);
+    var copa1 = new THREE.Mesh(new THREE.SphereGeometry(1.5 * s, 14, 11), Math.random() < 0.5 ? matCopa : matCopa2);
+    copa1.position.y = (1.8 + 1.15) * s - 0.34; copa1.castShadow = true; arvore.add(copa1);
+    var copa2 = new THREE.Mesh(new THREE.SphereGeometry(1.0 * s, 12, 9), matCopa2);
+    copa2.position.set(0.7 * s, (1.8 + 1.9) * s - 0.34, 0.3 * s); copa2.castShadow = true; arvore.add(copa2);
+    arvore.position.set(Math.cos(ang) * raio, 0, Math.sin(ang) * raio);
+    cena.add(arvore);
+  }
+
+  // Flores espalhadas na grama
+  for (var f = 0; f < 70; f++) {
+    var fx = (Math.random() * 2 - 1) * (lado / 2 + 13);
+    var fz = (Math.random() * 2 - 1) * (lado / 2 + 13);
+    if (Math.abs(fx) < lado / 2 + 1.6 && Math.abs(fz) < lado / 2 + 1.6) continue;
+    var florzinha = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6),
+      new THREE.MeshLambertMaterial({ color: coresFlor[f % coresFlor.length] }));
+    florzinha.position.set(fx, -0.18, fz);
+    cena.add(florzinha);
+  }
+  renderer.shadowMap.needsUpdate = true;
+})();
+
+// ---------- Cobra (cabeça com olhos/língua + corpo segmentado) ----------
+var segmentos = [];   // pool cresce conforme a cobra (desempenho)
+var matCorpoA = new THREE.MeshLambertMaterial({ color: 0x37b24d });
+var matCorpoB = new THREE.MeshLambertMaterial({ color: 0x2b9348 });
+var matBarriga = new THREE.MeshLambertMaterial({ color: 0xd8f3a5 });
+var geoSegmento = new THREE.SphereGeometry(0.46, 16, 12);
+function garantirSegmentos(n) {
+  while (segmentos.length < n) {
+    var si = segmentos.length;
+  var seg = new THREE.Group();
+  var bola = new THREE.Mesh(geoSegmento, si % 2 === 0 ? matCorpoA : matCorpoB);
+  bola.scale.set(1, 0.82, 1);
+  seg.add(bola);
+  var sombraSeg = new THREE.Mesh(new THREE.CircleGeometry(0.44, 16),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false }));
+  sombraSeg.rotation.x = -Math.PI / 2;
+  sombraSeg.position.y = -0.4;
+  seg.add(sombraSeg);
+  var barriga = new THREE.Mesh(geoSegmento, matBarriga);
+  barriga.scale.set(0.78, 0.5, 0.78);
+  barriga.position.y = -0.17;
+  seg.add(barriga);
+    seg.visible = false;
+    cena.add(seg);
+    segmentos.push(seg);
+  }
+}
+
+var cabecaGrupo = new THREE.Group();
+var lingua;
+(function montarCabeca() {
+  var matCabeca = new THREE.MeshLambertMaterial({ color: 0x2f9e44 });
+  var cranio = new THREE.Mesh(new THREE.SphereGeometry(0.52, 20, 15), matCabeca);
+  cranio.scale.set(0.94, 0.8, 1.12);
+  cabecaGrupo.add(cranio);
+  var sombraCab = new THREE.Mesh(new THREE.CircleGeometry(0.5, 18),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.24, depthWrite: false }));
+  sombraCab.rotation.x = -Math.PI / 2;
+  sombraCab.position.y = -0.48;
+  cabecaGrupo.add(sombraCab);
+  var focinho = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12),
+    new THREE.MeshLambertMaterial({ color: 0x40c057 }));
+  focinho.scale.set(0.9, 0.68, 1);
+  focinho.position.set(0, -0.1, 0.42);
+  cabecaGrupo.add(focinho);
+  var queixo = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), matBarriga);
+  queixo.scale.set(0.85, 0.5, 1);
+  queixo.position.set(0, -0.3, 0.34);
+  cabecaGrupo.add(queixo);
+  // Olhos grandes com brilho (frente = +Z local)
+  [-1, 1].forEach(function (lado) {
+    var branco = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 11),
+      new THREE.MeshLambertMaterial({ color: 0xffffff }));
+    branco.position.set(lado * 0.27, 0.3, 0.3);
+    cabecaGrupo.add(branco);
+    var pupila = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 9),
+      new THREE.MeshLambertMaterial({ color: 0x14261a }));
+    pupila.position.set(lado * 0.27, 0.34, 0.44);
+    cabecaGrupo.add(pupila);
+    var brilho = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    brilho.position.set(lado * 0.24, 0.42, 0.5);
+    cabecaGrupo.add(brilho);
+    var bochecha = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8),
+      new THREE.MeshLambertMaterial({ color: 0xffa8b8 }));
+    bochecha.scale.set(1, 0.6, 0.5);
+    bochecha.position.set(lado * 0.42, -0.08, 0.34);
+    cabecaGrupo.add(bochecha);
+  });
+  // Língua bifurcada (aparece de tempos em tempos)
+  lingua = new THREE.Group();
+  var matLingua = new THREE.MeshLambertMaterial({ color: 0xe03131 });
+  var base = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.03, 0.34), matLingua);
+  base.position.z = 0.17;
+  lingua.add(base);
+  [-1, 1].forEach(function (lado) {
+    var ponta = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.2), matLingua);
+    ponta.position.set(lado * 0.06, 0, 0.42);
+    ponta.rotation.y = lado * 0.4;
+    lingua.add(ponta);
+  });
+  lingua.position.set(0, -0.14, 0.68);
+  lingua.visible = false;
+  cabecaGrupo.add(lingua);
+  cena.add(cabecaGrupo);
+})();
+var anguloCabeca = Math.PI / 2;
+
+// ---------- Frutas 3D ----------
+var matCaule = new THREE.MeshLambertMaterial({ color: 0x6b4a2b });
+var matFolha = new THREE.MeshLambertMaterial({ color: 0x2b9348 });
+function montarFrutaVisual(tipoId) {
+  var grupo = new THREE.Group();
+  if (tipoId === 'maca' || tipoId === 'dourada') {
+    var cor = tipoId === 'dourada'
+      ? new THREE.MeshLambertMaterial({ color: 0xffc21f, emissive: 0xa87900, emissiveIntensity: 0.75 })
+      : new THREE.MeshLambertMaterial({ color: 0xe03131 });
+    var corpo = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 14), cor);
+    corpo.scale.y = 0.92;
+    grupo.add(corpo);
+    var caule = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.3, 8), matCaule);
+    caule.position.y = 0.42; caule.rotation.z = 0.25;
+    grupo.add(caule);
+    var folha = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 7), matFolha);
+    folha.scale.set(1.25, 0.32, 0.6);
+    folha.position.set(0.2, 0.5, 0); folha.rotation.z = -0.35;
+    grupo.add(folha);
+    var brilho = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 }));
+    brilho.position.set(-0.16, 0.16, 0.28);
+    grupo.add(brilho);
+  } else if (tipoId === 'laranja') {
+    var corpoL = new THREE.Mesh(new THREE.SphereGeometry(0.38, 18, 14),
+      new THREE.MeshLambertMaterial({ color: 0xf76707 }));
+    grupo.add(corpoL);
+    var folhaL = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 7), matFolha);
+    folhaL.scale.set(1.25, 0.32, 0.6);
+    folhaL.position.set(0.14, 0.42, 0); folhaL.rotation.z = -0.3;
+    grupo.add(folhaL);
+    var umbigo = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.06, 10), matCaule);
+    umbigo.position.y = 0.38;
+    grupo.add(umbigo);
+  } else { // melancia
+    var corpoM = new THREE.Mesh(new THREE.SphereGeometry(0.44, 20, 15),
+      new THREE.MeshLambertMaterial({ map: texturaMelancia() }));
+    corpoM.scale.set(0.92, 0.88, 1.18);
+    grupo.add(corpoM);
+    var cauleM = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.055, 0.26, 8), matCaule);
+    cauleM.position.set(0, 0.3, 0.48); cauleM.rotation.x = 0.9;
+    grupo.add(cauleM);
+  }
+  // Anel pulsante no chão para destacar a fruta
+  var anel = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.54, 28),
+    new THREE.MeshBasicMaterial({ color: tipoId === 'dourada' ? 0xffd94d : 0xffffff,
+      transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
+  anel.rotation.x = -Math.PI / 2;
+  anel.position.y = -0.4;
+  var sombraFruta = new THREE.Mesh(new THREE.CircleGeometry(0.4, 18),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2, depthWrite: false }));
+  sombraFruta.rotation.x = -Math.PI / 2;
+  sombraFruta.position.y = -0.43;
+  grupo.add(sombraFruta);
+  anel.name = 'anel';
+  grupo.add(anel);
+  return grupo;
+}
+
+function casaLivre() {
+  var ocupadas = {};
+  cobra.forEach(function (p) { ocupadas[p.x + ',' + p.z] = true; });
+  if (fruta) ocupadas[fruta.x + ',' + fruta.z] = true;
+  if (bonus) ocupadas[bonus.x + ',' + bonus.z] = true;
+  var livres = [];
+  for (var z = 0; z < GRADE; z++)
+    for (var x = 0; x < GRADE; x++)
+      if (!ocupadas[x + ',' + z]) livres.push({ x: x, z: z });
+  if (!livres.length) return null;
+  return livres[Math.floor(Math.random() * livres.length)];
+}
+
+function sortearTipoFruta() {
+  var r = Math.random(), acumulado = 0;
+  for (var i = 0; i < TIPOS_FRUTA.length; i++) {
+    acumulado += TIPOS_FRUTA[i].peso;
+    if (r < acumulado) return TIPOS_FRUTA[i];
+  }
+  return TIPOS_FRUTA[0];
+}
+
+function colocarFruta() {
+  if (fruta) { cena.remove(fruta.grupo); fruta = null; }
+  var casa = casaLivre();
+  if (!casa) return;
+  var tipo = sortearTipoFruta();
+  var grupo = montarFrutaVisual(tipo.id);
+  grupo.position.set(casaParaMundo(casa.x), 0.46, casaParaMundo(casa.z));
+  cena.add(grupo);
+  fruta = { x: casa.x, z: casa.z, tipo: tipo, grupo: grupo };
+}
+
+function colocarBonus() {
+  if (bonus) return;
+  var casa = casaLivre();
+  if (!casa) return;
+  var grupo = montarFrutaVisual('dourada');
+  grupo.position.set(casaParaMundo(casa.x), 0.46, casaParaMundo(casa.z));
+  cena.add(grupo);
+  bonus = { x: casa.x, z: casa.z, grupo: grupo, restante: TEMPO_BONUS };
+  somBonusSurge();
+  mostrarAviso('✨ Maçã dourada!', 'Vale +100 — corra, ela some em ' + TEMPO_BONUS + 's!', 1600);
+}
+
+function removerBonus() {
+  if (bonus) { cena.remove(bonus.grupo); bonus = null; }
+}
+
+// ---------- Entrada: teclado + deslize (swipe/arrastar) ----------
+function enfileirarDirecao(dx, dz) {
+  if (!jogando || morta) return;
+  var ultima = filaDirecoes.length ? filaDirecoes[filaDirecoes.length - 1] : direcao;
+  if (dx === ultima.x && dz === ultima.z) return;          // já vai para lá
+  if (dx === -ultima.x && dz === -ultima.z) return;        // não pode dar meia-volta
+  if (filaDirecoes.length < 3) filaDirecoes.push({ x: dx, z: dz });
+}
+addEventListener('keydown', function (e) {
+  var k = e.key.toLowerCase();
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].indexOf(k) >= 0) e.preventDefault();
+  if (k === 'arrowup' || k === 'w') enfileirarDirecao(0, -1);
+  else if (k === 'arrowdown' || k === 's') enfileirarDirecao(0, 1);
+  else if (k === 'arrowleft' || k === 'a') enfileirarDirecao(-1, 0);
+  else if (k === 'arrowright' || k === 'd') enfileirarDirecao(1, 0);
+});
+
+// Deslize em qualquer lugar da arena (toque ou mouse)
+(function montarSwipe() {
+  var inicio = null;
+  var LIMIAR = 24;
+  function comecar(x, y) { inicio = { x: x, y: y }; }
+  function mover(x, y) {
+    if (!inicio) return;
+    var dx = x - inicio.x, dy = y - inicio.y;
+    if (Math.abs(dx) < LIMIAR && Math.abs(dy) < LIMIAR) return;
+    if (Math.abs(dx) > Math.abs(dy)) enfileirarDirecao(dx > 0 ? 1 : -1, 0);
+    else enfileirarDirecao(0, dy > 0 ? 1 : -1);
+    inicio = { x: x, y: y };   // permite virar de novo sem soltar o dedo
+  }
+  var alvo = el('cena');
+  alvo.addEventListener('pointerdown', function (e) { comecar(e.clientX, e.clientY); });
+  alvo.addEventListener('pointermove', function (e) { if (e.buttons || e.pointerType === 'touch') mover(e.clientX, e.clientY); });
+  alvo.addEventListener('pointerup', function () { inicio = null; });
+  alvo.addEventListener('pointercancel', function () { inicio = null; });
+  alvo.addEventListener('touchstart', function (e) {
+    e.preventDefault();
+    var t = e.changedTouches[0]; comecar(t.clientX, t.clientY);
+  }, { passive: false });
+  alvo.addEventListener('touchmove', function (e) {
+    e.preventDefault();
+    var t = e.changedTouches[0]; mover(t.clientX, t.clientY);
+  }, { passive: false });
+  alvo.addEventListener('touchend', function (e) { e.preventDefault(); inicio = null; }, { passive: false });
+})();
+
+// ---------- HUD, aviso, textos flutuantes ----------
+function atualizarHUD() {
+  el('hud-score').textContent = score;
+  el('hud-frutas').textContent = '🍎 ' + frutasComidas;
+  el('hud-tamanho').textContent = cobra.length;
+  el('hud-nivel').textContent = nivelVelocidade();
+}
+
+var avisoTimer = null;
+function mostrarAviso(texto, sub, duracao) {
+  var aviso = el('aviso');
+  aviso.innerHTML = '';
+  aviso.appendChild(document.createTextNode(texto));
+  if (sub) {
+    var small = document.createElement('small');
+    small.textContent = sub;
+    aviso.appendChild(small);
+  }
+  aviso.classList.add('mostrar');
+  if (avisoTimer) clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(function () { aviso.classList.remove('mostrar'); }, duracao || 1800);
+}
+
+function flutuante(texto, x, y, z, cor, tamanho) {
+  var v = new THREE.Vector3(x, y, z).project(camera);
+  var div = document.createElement('div');
+  div.className = 'flutuante';
+  div.textContent = texto;
+  div.style.left = ((v.x * 0.5 + 0.5) * innerWidth) + 'px';
+  div.style.top = ((-v.y * 0.5 + 0.5) * innerHeight) + 'px';
+  div.style.color = cor || '#ffd94d';
+  div.style.fontSize = (tamanho || 26) + 'px';
+  document.body.appendChild(div);
+  setTimeout(function () { div.remove(); }, 1150);
+}
+
+// ---------- Confetes ----------
+function soltarConfetes(x, y, z) {
+  var cores = [0xffd94d, 0x37d67a, 0xff6b9d, 0x4dabf7, 0xffffff];
+  for (var i = 0; i < 46; i++) {
+    var m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.15, 0.02),
+      new THREE.MeshBasicMaterial({ color: cores[i % cores.length], side: THREE.DoubleSide }));
+    m.position.set(x, y, z);
+    cena.add(m);
+    confetes.push({
+      mesh: m, vida: 0,
+      vx: (Math.random() * 2 - 1) * 3.2,
+      vy: 4 + Math.random() * 3.2,
+      vz: (Math.random() * 2 - 1) * 3.2,
+      rx: Math.random() * 9, rz: Math.random() * 9
+    });
+  }
+}
+
+// ---------- Fluxo da partida ----------
+function prepararCobra() {
+  var cx = Math.floor(GRADE / 2), cz = Math.floor(GRADE / 2);
+  cobra = [];
+  for (var i = 0; i < TAMANHO_INICIAL; i++) cobra.push({ x: cx - i, z: cz });
+  cobraAnterior = cobra.map(function (p) { return { x: p.x, z: p.z }; });
+  direcao = { x: 1, z: 0 };
+  filaDirecoes = [];
+  crescerPendente = 0;
+  acumulador = 0;
+  anguloCabeca = Math.PI / 2;
+}
+
+function iniciarPartida() {
+  iniciarAudio();
+  score = 0; frutasComidas = 0; tempoPartida = 0;
+  salvo = false; morta = false; tremida = 0;
+  prepararCobra();
+  removerBonus();
+  colocarFruta();
+  jogando = true; noMenu = false;
+  document.body.classList.add('jogando');
+  el('tela-inicio').classList.add('oculta');
+  el('tela-fim').classList.add('oculta');
+  atualizarHUD();
+  mostrarAviso('🐍 Valendo!', 'Coma as frutas e não bata!', 1500);
+}
+
+function bater(motivo) {
+  morta = true;
+  motivoFim = motivo;
+  tremida = 0.55;
+  somBater();
+  mostrarAviso(motivo === 'parede' ? '💥 Bateu na parede!' : '💥 Bateu no próprio corpo!', '', 1300);
+  setTimeout(encerrarPartida, 1400);
+}
+
+function encerrarPartida() {
+  jogando = false;
+  document.body.classList.remove('jogando');
+  var recorde = 0;
+  try { recorde = parseInt(localStorage.getItem(CHAVE_RECORDE) || '0', 10) || 0; } catch (e) {}
+  var novoRecorde = score > recorde;
+  if (novoRecorde) { try { localStorage.setItem(CHAVE_RECORDE, String(score)); } catch (e) {} }
+  el('fim-titulo').textContent = novoRecorde && score > 0
+    ? '🏆 Novo recorde!'
+    : (motivoFim === 'parede' ? '💥 Bateu na parede!' : '💥 Bateu no próprio corpo!');
+  el('score-final').textContent = score;
+  el('fim-frutas').textContent = frutasComidas;
+  el('fim-tamanho').textContent = cobra.length;
+  el('fim-tempo').textContent = Math.round(tempoPartida) + 's';
+  var campo = el('campo-nome');
+  try { campo.value = localStorage.getItem(CHAVE_NOME) || ''; } catch (e) { campo.value = ''; }
+  el('btn-salvar').disabled = false;
+  el('msg-salvar').textContent = '';
+  el('tela-fim').classList.remove('oculta');
+  carregarRanking(el('ranking-fim'));
+}
+
+// Um passo da cobra na grade
+function passoCobra() {
+  if (filaDirecoes.length) direcao = filaDirecoes.shift();
+  cobraAnterior = cobra.map(function (p) { return { x: p.x, z: p.z }; });
+  var novaCabeca = { x: cobra[0].x + direcao.x, z: cobra[0].z + direcao.z };
+
+  if (novaCabeca.x < 0 || novaCabeca.z < 0 || novaCabeca.x >= GRADE || novaCabeca.z >= GRADE) {
+    bater('parede');
+    return;
+  }
+  // Corpo: a ponta do rabo libera a casa, salvo quando está crescendo
+  var limiteCorpo = crescerPendente > 0 ? cobra.length : cobra.length - 1;
+  for (var i = 0; i < limiteCorpo; i++) {
+    if (cobra[i].x === novaCabeca.x && cobra[i].z === novaCabeca.z) {
+      bater('corpo');
+      return;
+    }
+  }
+
+  cobra.unshift(novaCabeca);
+  if (crescerPendente > 0) {
+    crescerPendente--;
+    cobraAnterior.push({ x: cobraAnterior[cobraAnterior.length - 1].x,
+                         z: cobraAnterior[cobraAnterior.length - 1].z });
+  } else {
+    cobra.pop();
+  }
+
+  // Comeu a fruta?
+  if (fruta && novaCabeca.x === fruta.x && novaCabeca.z === fruta.z) {
+    var tipo = fruta.tipo;
+    score += tipo.pontos;
+    frutasComidas++;
+    crescerPendente += tipo.cresce;
+    somComer();
+    flutuante(tipo.emoji + ' +' + tipo.pontos,
+      casaParaMundo(novaCabeca.x), 1.3, casaParaMundo(novaCabeca.z),
+      tipo.id === 'melancia' ? '#ff9db1' : '#ffd94d', tipo.id === 'melancia' ? 32 : 26);
+    colocarFruta();
+    if (frutasComidas % FRUTAS_PARA_BONUS === 0) colocarBonus();
+    else if (frutasComidas % 10 === 0) {
+      somMarco();
+      mostrarAviso('🔥 ' + frutasComidas + ' frutas!', 'A cobra está mais rápida!', 1400);
+    }
+    atualizarHUD();
+  }
+  // Comeu a maçã dourada?
+  if (bonus && novaCabeca.x === bonus.x && novaCabeca.z === bonus.z) {
+    score += 100;
+    crescerPendente += 2;
+    somBonus();
+    soltarConfetes(casaParaMundo(novaCabeca.x), 1, casaParaMundo(novaCabeca.z));
+    flutuante('✨ +100', casaParaMundo(novaCabeca.x), 1.5, casaParaMundo(novaCabeca.z), '#ffd94d', 36);
+    removerBonus();
+    atualizarHUD();
+  }
+}
+
+// ---------- Ranking (Firebase com fallback local) ----------
+function lerLocal() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_LOCAL)) || []; }
+  catch (e) { return []; }
+}
+function gravarLocal(lista) {
+  try { localStorage.setItem(CHAVE_LOCAL, JSON.stringify(lista.slice(0, 50))); } catch (e) {}
+}
+function ordenar(lista) {
+  return lista
+    .filter(function (e) { return e && typeof e.s === 'number' && e.n; })
+    .sort(function (a, b) { return b.s - a.s; })
+    .slice(0, 10);
+}
+function mostrarRanking(ol, lista) {
+  ol.innerHTML = '';
+  if (!lista.length) {
+    var vazio = document.createElement('li');
+    vazio.className = 'vazio';
+    vazio.textContent = 'Nenhuma pontuação ainda. Seja o primeiro!';
+    ol.appendChild(vazio);
+    return;
+  }
+  lista.forEach(function (entrada, i) {
+    var li = document.createElement('li');
+    var pos = document.createElement('span'); pos.className = 'pos'; pos.textContent = (i + 1) + 'º';
+    var nome = document.createElement('span'); nome.className = 'nome';
+    nome.textContent = String(entrada.n).slice(0, 12);
+    var pontos = document.createElement('span'); pontos.className = 'pontos';
+    pontos.textContent = entrada.s;
+    li.appendChild(pos); li.appendChild(nome); li.appendChild(pontos);
+    ol.appendChild(li);
+  });
+}
+function carregarRanking(ol) {
+  fetch(URL_RANKING + '?orderBy="s"&limitToLast=10')
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (dados) {
+      var lista = dados ? Object.keys(dados).map(function (k) { return dados[k]; }) : [];
+      mostrarRanking(ol, ordenar(lista));
+    })
+    .catch(function () { mostrarRanking(ol, ordenar(lerLocal())); });
+}
+function salvarRanking() {
+  if (salvo) return;
+  var nome = (el('campo-nome').value || '').trim().toUpperCase().slice(0, 12) || 'JOGADOR';
+  el('campo-nome').value = nome;
+  try { localStorage.setItem(CHAVE_NOME, nome); } catch (e) {}
+  salvo = true;
+  el('btn-salvar').disabled = true;
+  el('msg-salvar').textContent = 'Salvando…';
+
+  var entrada = { n: nome, s: score, d: Date.now() };
+  fetch(URL_RANKING, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entrada)
+  })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function () {
+      el('msg-salvar').textContent = '✅ Pontuação salva no ranking!';
+      carregarRanking(el('ranking-fim'));
+      carregarRanking(el('ranking-inicio'));
+    })
+    .catch(function () {
+      // Board ainda bloqueado pelas regras: guarda no aparelho, sem erro visível
+      var lista = lerLocal();
+      lista.push(entrada);
+      lista.sort(function (a, b) { return b.s - a.s; });
+      gravarLocal(lista);
+      el('msg-salvar').textContent = '✅ Pontuação salva neste aparelho!';
+      mostrarRanking(el('ranking-fim'), ordenar(lerLocal()));
+      mostrarRanking(el('ranking-inicio'), ordenar(lerLocal()));
+    });
+}
+
+// ---------- Botões ----------
+el('btn-jogar').addEventListener('click', iniciarPartida);
+el('btn-som').addEventListener('click', function () {
+  somLigado = !somLigado;
+  this.textContent = somLigado ? '🔊' : '🔇';
+  if (somLigado) iniciarAudio();
+});
+el('btn-denovo').addEventListener('click', iniciarPartida);
+el('btn-salvar').addEventListener('click', salvarRanking);
+el('btn-sair-fim').addEventListener('click', function () { location.href = '../../'; });
+el('campo-nome').addEventListener('keydown', function (e) { if (e.key === 'Enter') salvarRanking(); });
+
+// ---------- Desenho da cobra (interpolação entre passos) ----------
+function desenharCobra(alpha, tempo) {
+  var n = cobra.length;
+  garantirSegmentos(n);
+  for (var i = 0; i < segmentos.length; i++) {
+    var seg = segmentos[i];
+    if (i >= n) { seg.visible = false; continue; }
+    var atual = cobra[i];
+    var anterior = cobraAnterior[Math.min(i, cobraAnterior.length - 1)] || atual;
+    var x = casaParaMundo(anterior.x + (atual.x - anterior.x) * alpha);
+    var z = casaParaMundo(anterior.z + (atual.z - anterior.z) * alpha);
+    // Ondulação leve do corpo ao deslizar
+    var onda = jogando && !morta ? Math.sin(tempo * 9 - i * 0.85) * 0.035 : 0;
+    seg.position.set(x, 0.42 + onda, z);
+    // Afina em direção ao rabo
+    var fracao = n > 1 ? i / (n - 1) : 0;
+    var escala = 1 - fracao * 0.45;
+    if (i === n - 1 && n > 4) escala *= 0.72;      // pontinha do rabo
+    seg.scale.set(escala, escala, escala);
+    seg.visible = i > 0;                            // cabeça é o grupo próprio
+    if (morta) seg.rotation.z = Math.sin(tempo * 22 + i) * 0.14;
+    else seg.rotation.z = 0;
+  }
+  // Cabeça
+  var cab = cobra[0], cabAnt = cobraAnterior[0] || cab;
+  var hx = casaParaMundo(cabAnt.x + (cab.x - cabAnt.x) * alpha);
+  var hz = casaParaMundo(cabAnt.z + (cab.z - cabAnt.z) * alpha);
+  cabecaGrupo.position.set(hx, 0.5 + (jogando && !morta ? Math.sin(tempo * 9) * 0.03 : 0), hz);
+  var anguloAlvo = Math.atan2(direcao.x, direcao.z);
+  var diferenca = anguloAlvo - anguloCabeca;
+  while (diferenca > Math.PI) diferenca -= Math.PI * 2;
+  while (diferenca < -Math.PI) diferenca += Math.PI * 2;
+  anguloCabeca += diferenca * 0.35;
+  cabecaGrupo.rotation.y = anguloCabeca;
+  cabecaGrupo.rotation.z = morta ? Math.sin(tempo * 22) * 0.18 : 0;
+  // Língua aparece de tempos em tempos
+  lingua.visible = jogando && !morta && (tempo % 2.6) < 0.45;
+}
+
+// ---------- Loop principal ----------
+var relogio = new THREE.Clock();
+var tempoTotal = 0;
+var camAlvoPos = new THREE.Vector3(0, 24, 16);
+
+function ajustarCamera() {
+  var aspecto = innerWidth / innerHeight;
+  camera.aspect = aspecto;
+  camera.fov = aspecto < 0.7 ? 70 : aspecto < 1.1 ? 58 : 50;
+  camera.updateProjectionMatrix();
+  // Distância para a arena inteira caber na largura
+  var meiaLargura = GRADE / 2 + 1.6;
+  var tanH = Math.tan(camera.fov * Math.PI / 360) * aspecto;
+  var distancia = meiaLargura / Math.max(tanH, 0.2);
+  distancia = Math.max(21, Math.min(distancia, 34));
+  camAlvoPos.set(0, distancia * 0.92, distancia * 0.6);
+}
+addEventListener('resize', function () {
+  renderer.setSize(innerWidth, innerHeight);
+  ajustarCamera();
+});
+
+function animar() {
+  requestAnimationFrame(animar);
+  var dt = Math.min(relogio.getDelta(), 0.05);
+  tempoTotal += dt;
+
+  // Passos da cobra
+  var alpha = 1;
+  if (jogando && !morta) {
+    tempoPartida += dt;
+    var intervalo = 1 / velocidadeAtual();
+    acumulador += dt;
+    var guarda = 0;
+    while (acumulador >= intervalo && jogando && !morta && guarda < 6) {
+      acumulador -= intervalo;
+      passoCobra();
+      guarda++;
+    }
+    if (acumulador > intervalo) acumulador = intervalo;
+    alpha = Math.min(acumulador / intervalo, 1);
+    // Maçã dourada expira
+    if (bonus) {
+      bonus.restante -= dt;
+      if (bonus.restante <= 0) {
+        flutuante('💨 Sumiu!', casaParaMundo(bonus.x), 1.3, casaParaMundo(bonus.z), '#ffffff', 22);
+        removerBonus();
+      }
+    }
+  } else if (noMenu) {
+    // No menu a cobra desliza sozinha em círculo para enfeitar
+    var intervaloMenu = 1 / 5;
+    acumulador += dt;
+    if (acumulador >= intervaloMenu) {
+      acumulador = 0;
+      var cab = cobra[0];
+      var alvoX = GRADE / 2 + Math.cos(tempoTotal * 0.35) * 5.5;
+      var alvoZ = GRADE / 2 + Math.sin(tempoTotal * 0.35) * 5.5;
+      var dx = alvoX - cab.x, dz = alvoZ - cab.z;
+      var opcoes = [{ x: 1, z: 0 }, { x: -1, z: 0 }, { x: 0, z: 1 }, { x: 0, z: -1 }]
+        .filter(function (d) { return !(d.x === -direcao.x && d.z === -direcao.z); })
+        .sort(function (a, b) {
+          return (Math.abs(cab.x + a.x - alvoX) + Math.abs(cab.z + a.z - alvoZ)) -
+                 (Math.abs(cab.x + b.x - alvoX) + Math.abs(cab.z + b.z - alvoZ));
+        });
+      for (var oi = 0; oi < opcoes.length; oi++) {
+        var nx = cab.x + opcoes[oi].x, nz = cab.z + opcoes[oi].z;
+        var bate = nx < 1 || nz < 1 || nx >= GRADE - 1 || nz >= GRADE - 1 ||
+          cobra.some(function (p) { return p.x === nx && p.z === nz; });
+        if (!bate) { direcao = opcoes[oi]; break; }
+      }
+      cobraAnterior = cobra.map(function (p) { return { x: p.x, z: p.z }; });
+      cobra.unshift({ x: cab.x + direcao.x, z: cab.z + direcao.z });
+      cobra.pop();
+      // Fruta do menu: se a cobra passar por cima, troca de lugar
+      if (fruta && cobra[0].x === fruta.x && cobra[0].z === fruta.z) colocarFruta();
+    }
+    alpha = Math.min(acumulador / intervaloMenu, 1);
+  }
+
+  desenharCobra(alpha, tempoTotal);
+
+  // Frutas girando e flutuando
+  [fruta, bonus].forEach(function (item, idx) {
+    if (!item) return;
+    item.grupo.rotation.y = tempoTotal * 2.2 + idx * 2;
+    item.grupo.position.y = 0.46 + Math.sin(tempoTotal * 3 + idx * 1.7) * 0.08;
+    var anel = item.grupo.getObjectByName('anel');
+    if (anel) {
+      var pulso = 1 + Math.sin(tempoTotal * 4.5) * 0.14;
+      anel.scale.set(pulso, pulso, 1);
+      if (idx === 1 && bonus) anel.material.opacity = 0.25 + 0.45 * (bonus.restante / TEMPO_BONUS);
+    }
+  });
+
+  // Confetes caindo
+  for (var i = confetes.length - 1; i >= 0; i--) {
+    var c = confetes[i];
+    c.vida += dt;
+    c.vy -= 7.5 * dt;
+    c.mesh.position.x += c.vx * dt;
+    c.mesh.position.y += c.vy * dt;
+    c.mesh.position.z += c.vz * dt;
+    c.mesh.rotation.x += c.rx * dt;
+    c.mesh.rotation.z += c.rz * dt;
+    if (c.mesh.position.y < 0.05 || c.vida > 3) {
+      cena.remove(c.mesh);
+      confetes.splice(i, 1);
+    }
+  }
+
+  // Câmera: vista da arena inteira, órbita lenta no menu, tremida ao bater
+  if (noMenu) {
+    var ang = Math.sin(tempoTotal * 0.12) * 0.16;
+    camera.position.set(Math.sin(ang) * camAlvoPos.z, camAlvoPos.y, Math.cos(ang) * camAlvoPos.z);
+  } else {
+    camera.position.lerp(camAlvoPos, Math.min(dt * 4, 1));
+  }
+  if (tremida > 0) {
+    tremida -= dt;
+    camera.position.x += (Math.random() * 2 - 1) * tremida * 0.5;
+    camera.position.y += (Math.random() * 2 - 1) * tremida * 0.35;
+  }
+  camera.lookAt(0, 0, 0.6);
+
+  renderer.render(cena, camera);
+}
+
+// ---------- Começo ----------
+prepararCobra();
+// Cobra do menu um pouco maior para enfeitar
+for (var extra = 0; extra < 5; extra++) {
+  var rabo = cobra[cobra.length - 1];
+  cobra.push({ x: rabo.x - 1, z: rabo.z });
+}
+cobraAnterior = cobra.map(function (p) { return { x: p.x, z: p.z }; });
+colocarFruta();
+ajustarCamera();
+camera.position.copy(camAlvoPos);
+atualizarHUD();
+carregarRanking(el('ranking-inicio'));
+animar();
+</script>
+
+<style>#btn-voltar-inicio{position:fixed;left:16px;bottom:16px;z-index:60;background:rgba(15,23,42,.8);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:10px 18px;font-family:Inter,sans-serif;font-weight:700;font-size:15px;cursor:pointer;backdrop-filter:blur(10px);touch-action:manipulation}
+#btn-voltar-inicio:hover{background:rgba(255,255,255,.25)}
+@media (max-width:640px){#btn-voltar-inicio{left:10px;bottom:10px;padding:9px 15px;font-size:14px}}</style>
+<button id="btn-voltar-inicio" title="Sair do jogo e voltar ao site">⬅ Sair</button>
+<script>(function(){var b=document.getElementById('btn-voltar-inicio');
+['pointerdown','touchstart','mousedown'].forEach(function(ev){b.addEventListener(ev,function(e){e.stopPropagation();},{passive:true});});
+b.addEventListener('click',function(e){e.stopPropagation();location.href='../../';});})();</script>
+</body>
+</html>

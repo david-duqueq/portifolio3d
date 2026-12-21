@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2e7fd0"/>
+      <stop offset="0.55" stop-color="#7ec3e8"/>
+      <stop offset="1" stop-color="#d8f4fd"/>
+    </linearGradient>
+    <linearGradient id="agua" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#25a8da"/>
+      <stop offset="1" stop-color="#146b96"/>
+    </linearGradient>
+    <linearGradient id="casco" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#cfdde6"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.35" r="0.6">
+      <stop offset="0" stop-color="#cdeefb" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#cdeefb" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#ceu)"/>
+  <rect width="640" height="360" fill="url(#brilho)"/>
+
+  <!-- Sol e nuvens -->
+  <circle cx="566" cy="52" r="27" fill="#fff2b0"/>
+  <circle cx="566" cy="52" r="40" fill="#fff2b0" opacity="0.3"/>
+  <g fill="#ffffff" opacity="0.92">
+    <ellipse cx="96" cy="56" rx="50" ry="16"/>
+    <ellipse cx="126" cy="44" rx="34" ry="14"/>
+    <ellipse cx="452" cy="80" rx="42" ry="13"/>
+    <ellipse cx="476" cy="70" rx="28" ry="11"/>
+  </g>
+
+  <!-- Margens verdes com palmeiras -->
+  <path d="M0 360 L0 150 Q120 132 236 152 L168 360 Z" fill="#3f9e4d"/>
+  <path d="M640 360 L640 150 Q520 132 404 152 L472 360 Z" fill="#3f9e4d"/>
+  <path d="M168 360 L236 152 L252 152 L196 360 Z" fill="#ecd9a0"/>
+  <path d="M472 360 L404 152 L388 152 L444 360 Z" fill="#ecd9a0"/>
+  <g stroke="#8a6844" stroke-width="7" stroke-linecap="round" fill="none">
+    <path d="M84 218 Q78 168 92 132"/>
+    <path d="M556 218 Q562 168 548 132"/>
+    <path d="M158 186 Q154 152 164 128"/>
+    <path d="M482 186 Q486 152 476 128"/>
+  </g>
+  <g stroke="#2e9e4f" stroke-width="7" stroke-linecap="round" fill="none">
+    <path d="M92 132 Q62 112 38 124"/><path d="M92 132 Q84 104 62 96"/>
+    <path d="M92 132 Q100 104 124 98"/><path d="M92 132 Q120 114 142 128"/>
+    <path d="M548 132 Q578 112 602 124"/><path d="M548 132 Q556 104 578 96"/>
+    <path d="M548 132 Q540 104 516 98"/><path d="M548 132 Q520 114 498 128"/>
+    <path d="M164 128 Q140 112 122 122"/><path d="M164 128 Q168 104 188 100"/>
+    <path d="M164 128 Q186 114 204 126"/>
+    <path d="M476 128 Q500 112 518 122"/><path d="M476 128 Q472 104 452 100"/>
+    <path d="M476 128 Q454 114 436 126"/>
+  </g>
+  <g fill="#2e8b47">
+    <circle cx="52" cy="262" r="30"/><circle cx="588" cy="262" r="30"/>
+    <circle cx="120" cy="300" r="24"/><circle cx="520" cy="300" r="24"/>
+  </g>
+
+  <!-- Rio em perspectiva -->
+  <path d="M252 152 L388 152 L444 360 L196 360 Z" fill="url(#agua)"/>
+  <g stroke="#cdeefb" stroke-width="3" stroke-linecap="round" opacity="0.55" fill="none">
+    <path d="M288 182 q16 -5 32 0"/>
+    <path d="M240 268 q20 -6 40 0"/>
+    <path d="M368 300 q22 -7 44 0"/>
+    <path d="M316 222 q16 -5 32 0"/>
+  </g>
+
+  <!-- Boias do canal -->
+  <g>
+    <circle cx="238" cy="196" r="8" fill="#e03131"/><rect x="230" y="193" width="16" height="5" fill="#f8f9fa"/>
+    <circle cx="402" cy="196" r="8" fill="#e03131"/><rect x="394" y="193" width="16" height="5" fill="#f8f9fa"/>
+    <circle cx="216" cy="262" r="11" fill="#e03131"/><rect x="205" y="258" width="22" height="7" fill="#f8f9fa"/>
+    <circle cx="424" cy="262" r="11" fill="#e03131"/><rect x="413" y="258" width="22" height="7" fill="#f8f9fa"/>
+  </g>
+
+  <!-- Moeda e estrela -->
+  <g>
+    <circle cx="282" cy="216" r="13" fill="#ffc93c" stroke="#c9930a" stroke-width="3"/>
+    <circle cx="282" cy="216" r="7" fill="#ffe08a"/>
+    <path d="M366 196 l5.5 11.5 12.5 1.6 -9.2 8.6 2.4 12.4 -11.2 -6.2 -11.2 6.2 2.4 -12.4 -9.2 -8.6 12.5 -1.6 Z"
+          fill="#ffd94d" stroke="#c9930a" stroke-width="2.5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Esteira de espuma em V -->
+  <g stroke="#ffffff" stroke-linecap="round" fill="none">
+    <path d="M306 306 Q268 332 228 356" stroke-width="7" opacity="0.85"/>
+    <path d="M334 306 Q372 332 412 356" stroke-width="7" opacity="0.85"/>
+    <path d="M312 314 Q288 336 262 354" stroke-width="5" opacity="0.6"/>
+    <path d="M328 314 Q352 336 378 354" stroke-width="5" opacity="0.6"/>
+  </g>
+  <g fill="#ffffff" opacity="0.85">
+    <circle cx="296" cy="326" r="4"/><circle cx="344" cy="326" r="4"/>
+    <circle cx="320" cy="340" r="5"/><circle cx="282" cy="344" r="3.4"/>
+    <circle cx="358" cy="344" r="3.4"/>
+  </g>
+
+  <!-- Lancha vista de trás -->
+  <g>
+    <!-- casco -->
+    <path d="M262 306 L378 306 L362 256 Q320 240 278 256 Z" fill="url(#casco)"/>
+    <path d="M262 306 L378 306 L372 284 L268 284 Z" fill="#12a5b8"/>
+    <!-- convés e cockpit -->
+    <path d="M278 256 Q320 240 362 256 L354 272 Q320 260 286 272 Z" fill="#22303c"/>
+    <!-- bancos -->
+    <rect x="288" y="252" width="26" height="20" rx="5" fill="#12a5b8"/>
+    <rect x="326" y="252" width="26" height="20" rx="5" fill="#12a5b8"/>
+    <!-- para-brisa -->
+    <path d="M286 252 L354 252 L346 228 Q320 220 294 228 Z" fill="#9fdcf5" opacity="0.85"/>
+    <path d="M286 252 L354 252 L346 228 Q320 220 294 228 Z" fill="none" stroke="#22303c" stroke-width="4"/>
+    <!-- piloto de boné -->
+    <rect x="326" y="238" width="24" height="26" rx="9" fill="#1f9d8f"/>
+    <circle cx="338" cy="230" r="12" fill="#c68863"/>
+    <path d="M326 228 A12 12 0 0 1 350 228 Z" fill="#e63946"/>
+    <!-- bandeirinha -->
+    <line x1="272" y1="282" x2="272" y2="238" stroke="#22303c" stroke-width="4" stroke-linecap="round"/>
+    <path d="M272 238 L300 246 L272 256 Z" fill="#ffd94d"/>
+    <!-- motor de popa -->
+    <rect x="304" y="296" width="32" height="38" rx="7" fill="#1c2733"/>
+    <rect x="304" y="306" width="32" height="8" fill="#12a5b8"/>
+    <!-- respingos laterais -->
+    <g fill="#eaf7ff">
+      <circle cx="256" cy="298" r="4.5"/><circle cx="384" cy="298" r="4.5"/>
+      <circle cx="246" cy="288" r="3.4"/><circle cx="394" cy="288" r="3.4"/>
+      <circle cx="266" cy="314" r="3.6"/><circle cx="374" cy="314" r="3.6"/>
+    </g>
+  </g>
+
+  <!-- Título -->
+  <text x="320" y="62" text-anchor="middle"
+        font-family="Inter, Arial, Helvetica, sans-serif"
+        font-size="47" font-weight="900" letter-spacing="1.5"
+        fill="#ffffff" stroke="#0b3d55" stroke-width="8" paint-order="stroke">LANCHA INFINITA 3D</text>
+</svg>

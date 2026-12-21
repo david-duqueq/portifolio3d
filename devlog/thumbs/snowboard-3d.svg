@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b7cd3"/>
+      <stop offset="0.55" stop-color="#84c8ee"/>
+      <stop offset="1" stop-color="#eaf7fe"/>
+    </linearGradient>
+    <linearGradient id="pista" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef7fe"/>
+      <stop offset="1" stop-color="#ffffff"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.35" r="0.6">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#ceu)"/>
+  <rect width="640" height="360" fill="url(#brilho)"/>
+
+  <!-- Sol e nuvens -->
+  <circle cx="566" cy="52" r="26" fill="#fff2b0"/>
+  <circle cx="566" cy="52" r="39" fill="#fff2b0" opacity="0.3"/>
+  <g fill="#ffffff" opacity="0.92">
+    <ellipse cx="120" cy="54" rx="48" ry="15"/>
+    <ellipse cx="148" cy="43" rx="32" ry="13"/>
+    <ellipse cx="440" cy="70" rx="42" ry="13"/>
+    <ellipse cx="464" cy="61" rx="27" ry="11"/>
+  </g>
+
+  <!-- Montanhas nevadas ao fundo -->
+  <path d="M0 176 L95 92 L190 176 Z" fill="#6d9cc4"/>
+  <path d="M140 176 L262 70 L384 176 Z" fill="#7fadd2"/>
+  <path d="M320 176 L445 84 L570 176 Z" fill="#6d9cc4"/>
+  <path d="M500 176 L592 104 L640 148 L640 176 Z" fill="#7fadd2"/>
+  <path d="M236 94 L262 70 L288 94 L274 103 L262 94 L250 103 Z" fill="#ffffff"/>
+  <path d="M422 106 L445 84 L468 106 L455 114 L445 106 L435 114 Z" fill="#ffffff"/>
+  <path d="M74 112 L95 92 L116 112 L104 119 L95 112 L86 119 Z" fill="#ffffff"/>
+
+  <!-- Laterais de neve -->
+  <path d="M0 360 L0 172 L238 172 L138 360 Z" fill="#e6f2fb"/>
+  <path d="M640 360 L640 172 L402 172 L502 360 Z" fill="#e6f2fb"/>
+
+  <!-- Pinheiros das laterais -->
+  <g>
+    <g transform="translate(66,196)"><rect x="-3" y="34" width="6" height="16" fill="#5d4028"/><path d="M0 0 L20 34 L-20 34 Z" fill="#1c6b3c"/><path d="M0 -14 L15 12 L-15 12 Z" fill="#227a44"/><path d="M0 -14 L8 -2 L-8 -2 Z" fill="#ffffff"/></g>
+    <g transform="translate(132,222) scale(1.35)"><rect x="-3" y="34" width="6" height="16" fill="#5d4028"/><path d="M0 0 L20 34 L-20 34 Z" fill="#185e34"/><path d="M0 -14 L15 12 L-15 12 Z" fill="#1c6b3c"/><path d="M0 -14 L8 -2 L-8 -2 Z" fill="#ffffff"/></g>
+    <g transform="translate(38,258) scale(1.7)"><rect x="-3" y="34" width="6" height="16" fill="#5d4028"/><path d="M0 0 L20 34 L-20 34 Z" fill="#227a44"/><path d="M0 -14 L15 12 L-15 12 Z" fill="#1c6b3c"/><path d="M0 -14 L8 -2 L-8 -2 Z" fill="#ffffff"/></g>
+    <g transform="translate(574,196)"><rect x="-3" y="34" width="6" height="16" fill="#5d4028"/><path d="M0 0 L20 34 L-20 34 Z" fill="#1c6b3c"/><path d="M0 -14 L15 12 L-15 12 Z" fill="#227a44"/><path d="M0 -14 L8 -2 L-8 -2 Z" fill="#ffffff"/></g>
+    <g transform="translate(508,222) scale(1.35)"><rect x="-3" y="34" width="6" height="16" fill="#5d4028"/><path d="M0 0 L20 34 L-20 34 Z" fill="#185e34"/><path d="M0 -14 L15 12 L-15 12 Z" fill="#1c6b3c"/><path d="M0 -14 L8 -2 L-8 -2 Z" fill="#ffffff"/></g>
+    <g transform="translate(602,258) scale(1.7)"><rect x="-3" y="34" width="6" height="16" fill="#5d4028"/><path d="M0 0 L20 34 L-20 34 Z" fill="#227a44"/><path d="M0 -14 L15 12 L-15 12 Z" fill="#1c6b3c"/><path d="M0 -14 L8 -2 L-8 -2 Z" fill="#ffffff"/></g>
+  </g>
+
+  <!-- Pista de neve -->
+  <path d="M138 360 L238 172 L402 172 L502 360 Z" fill="url(#pista)"/>
+  <path d="M196 360 L272 172 L282 172 L232 360 Z" fill="#dceefb" opacity="0.8"/>
+  <path d="M408 360 L358 172 L368 172 L444 360 Z" fill="#dceefb" opacity="0.8"/>
+
+  <!-- Postes de slalom -->
+  <g>
+    <rect x="228" y="196" width="4" height="26" fill="#e63946"/><rect x="214" y="198" width="15" height="10" fill="#e63946"/>
+    <rect x="408" y="196" width="4" height="26" fill="#1d6fd1"/><rect x="411" y="198" width="15" height="10" fill="#1d6fd1"/>
+    <rect x="192" y="248" width="5" height="38" fill="#1d6fd1"/><rect x="172" y="251" width="21" height="14" fill="#1d6fd1"/>
+    <rect x="443" y="248" width="5" height="38" fill="#e63946"/><rect x="447" y="251" width="21" height="14" fill="#e63946"/>
+  </g>
+
+  <!-- Obstáculos na pista: pinheiro, pedra e boneco de neve -->
+  <g transform="translate(272,232) scale(0.95)"><rect x="-3" y="34" width="6" height="16" fill="#5d4028"/><path d="M0 0 L20 34 L-20 34 Z" fill="#1c6b3c"/><path d="M0 -14 L15 12 L-15 12 Z" fill="#227a44"/><path d="M0 -14 L8 -2 L-8 -2 Z" fill="#ffffff"/></g>
+  <g transform="translate(386,262)">
+    <path d="M-26 22 L-14 -4 L10 -10 L28 8 L22 22 Z" fill="#8d99a6"/>
+    <path d="M-14 -4 L10 -10 L18 2 L-4 6 Z" fill="#9aa7b4"/>
+    <ellipse cx="0" cy="-8" rx="18" ry="6" fill="#ffffff"/>
+  </g>
+  <g transform="translate(300,196) scale(0.62)">
+    <circle cx="0" cy="26" r="24" fill="#ffffff"/>
+    <circle cx="0" cy="-8" r="17" fill="#ffffff"/>
+    <circle cx="0" cy="-34" r="13" fill="#ffffff"/>
+    <path d="M0 -34 L22 -30 L0 -27 Z" fill="#f26419"/>
+    <circle cx="-5" cy="-38" r="2.4" fill="#1a2733"/><circle cx="5" cy="-38" r="2.4" fill="#1a2733"/>
+    <rect x="-15" y="-24" width="30" height="8" rx="4" fill="#e63946"/>
+    <path d="M-13 -44 L0 -62 L13 -44 Z" fill="#1d6fd1"/>
+  </g>
+
+  <!-- Moedas e estrela -->
+  <g>
+    <circle cx="340" cy="212" r="10" fill="#ffc93c" stroke="#e0a800" stroke-width="3"/>
+    <circle cx="340" cy="244" r="12" fill="#ffc93c" stroke="#e0a800" stroke-width="3"/>
+    <path d="M404 196 l4.5 10 11 1.2 -8.2 7.4 2.4 10.8 -9.7 -5.7 -9.7 5.7 2.4 -10.8 -8.2 -7.4 11 -1.2 Z" fill="#ffd94d" stroke="#e0a800" stroke-width="2"/>
+  </g>
+
+  <!-- Rastro e spray de neve -->
+  <path d="M316 344 Q300 318 322 300" stroke="#bfe0f5" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.85"/>
+  <g fill="#ffffff">
+    <circle cx="296" cy="330" r="5"/><circle cx="284" cy="342" r="4"/><circle cx="306" cy="346" r="4"/>
+    <circle cx="272" cy="330" r="3"/><circle cx="292" cy="318" r="3.5"/>
+  </g>
+
+  <!-- Snowboarder de costas, carving -->
+  <g transform="translate(322,282) rotate(-9)">
+    <rect x="-42" y="52" width="88" height="11" rx="5.5" fill="#e63946" transform="rotate(4)"/>
+    <rect x="-8" y="50" width="20" height="11" fill="#ffd94d" transform="rotate(4)"/>
+    <path d="M-16 52 L-6 24 L8 30 L2 52 Z" fill="#1d3557"/>
+    <path d="M14 52 L18 26 L32 32 L28 52 Z" fill="#1d3557"/>
+    <rect x="-20" y="46" width="20" height="10" rx="3" fill="#14161a"/>
+    <rect x="10" y="46" width="20" height="10" rx="3" fill="#14161a"/>
+    <path d="M-14 30 Q-18 -8 4 -16 Q30 -12 30 22 Q28 36 8 36 Q-12 36 -14 30 Z" fill="#f26419"/>
+    <rect x="-14" y="16" width="44" height="9" fill="#ffffff" transform="rotate(-3 8 20)"/>
+    <path d="M-12 -8 Q-40 -2 -52 16" stroke="#f26419" stroke-width="13" fill="none" stroke-linecap="round"/>
+    <path d="M28 -6 Q52 -14 62 -30" stroke="#f26419" stroke-width="13" fill="none" stroke-linecap="round"/>
+    <circle cx="-54" cy="19" r="8" fill="#14161a"/>
+    <circle cx="64" cy="-33" r="8" fill="#14161a"/>
+    <circle cx="10" cy="-30" r="16" fill="#c68863"/>
+    <path d="M-7 -32 A17 17 0 0 1 27 -32 L27 -27 L-7 -27 Z" fill="#1d6fd1"/>
+    <circle cx="10" cy="-48" r="6" fill="#ffffff"/>
+    <path d="M24 -18 Q46 -12 58 -22 L54 -10 Q40 -2 24 -8 Z" fill="#e63946"/>
+  </g>
+
+  <!-- Flocos de neve -->
+  <g fill="#ffffff" opacity="0.95">
+    <circle cx="60" cy="120" r="3.4"/><circle cx="150" cy="90" r="2.6"/><circle cx="250" cy="130" r="3"/>
+    <circle cx="380" cy="100" r="2.6"/><circle cx="480" cy="140" r="3.4"/><circle cx="590" cy="120" r="2.8"/>
+    <circle cx="100" cy="300" r="3"/><circle cx="540" cy="310" r="3.2"/><circle cx="210" cy="60" r="2.4"/>
+    <circle cx="430" cy="46" r="2.4"/><circle cx="320" cy="150" r="2.6"/><circle cx="40" cy="210" r="2.6"/>
+  </g>
+</svg>

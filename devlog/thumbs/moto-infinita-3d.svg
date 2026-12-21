@@ -1,0 +1,192 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2e7fd0"/>
+      <stop offset="0.55" stop-color="#7ec3e8"/>
+      <stop offset="1" stop-color="#d8f4fd"/>
+    </linearGradient>
+    <linearGradient id="asfalto" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#454c56"/>
+      <stop offset="1" stop-color="#2b3038"/>
+    </linearGradient>
+    <linearGradient id="grama" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4cb35c"/>
+      <stop offset="1" stop-color="#2f7d3a"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.35" r="0.6">
+      <stop offset="0" stop-color="#cdeefb" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#cdeefb" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#ceu)"/>
+  <rect width="640" height="360" fill="url(#brilho)"/>
+
+  <!-- Sol e nuvens -->
+  <circle cx="74" cy="52" r="27" fill="#fff2b0"/>
+  <circle cx="74" cy="52" r="40" fill="#fff2b0" opacity="0.3"/>
+  <g fill="#ffffff" opacity="0.92">
+    <ellipse cx="180" cy="56" rx="50" ry="16"/>
+    <ellipse cx="210" cy="44" rx="34" ry="14"/>
+    <ellipse cx="520" cy="72" rx="46" ry="14"/>
+    <ellipse cx="546" cy="62" rx="30" ry="12"/>
+  </g>
+
+  <!-- Montanhas ao fundo -->
+  <path d="M0 168 L90 96 L180 168 Z" fill="#5d8cb5"/>
+  <path d="M130 168 L245 78 L360 168 Z" fill="#6f9cc4"/>
+  <path d="M300 168 L420 88 L540 168 Z" fill="#5d8cb5"/>
+  <path d="M480 168 L575 104 L640 168 Z" fill="#6f9cc4"/>
+  <path d="M222 100 L245 78 L268 100 L254 108 L245 100 L236 108 Z" fill="#ffffff"/>
+  <path d="M398 108 L420 88 L442 108 L429 115 L420 108 L411 115 Z" fill="#ffffff"/>
+
+  <!-- Grama das laterais -->
+  <path d="M0 360 L0 162 L252 162 L150 360 Z" fill="url(#grama)"/>
+  <path d="M640 360 L640 162 L388 162 L490 360 Z" fill="url(#grama)"/>
+
+  <!-- Prédios -->
+  <g>
+    <rect x="478" y="86" width="58" height="104" fill="#c9d4e0"/>
+    <rect x="472" y="80" width="70" height="10" fill="#5a6572"/>
+    <g fill="#bfe3f5">
+      <rect x="488" y="100" width="14" height="16"/><rect x="512" y="100" width="14" height="16"/>
+      <rect x="488" y="128" width="14" height="16"/><rect x="512" y="128" width="14" height="16" fill="#ffe9a3"/>
+      <rect x="488" y="156" width="14" height="16"/><rect x="512" y="156" width="14" height="16"/>
+    </g>
+    <rect x="102" y="104" width="46" height="80" fill="#e0cdb4"/>
+    <rect x="97" y="98" width="56" height="9" fill="#5a6572"/>
+    <g fill="#bfe3f5">
+      <rect x="112" y="116" width="12" height="14"/><rect x="130" y="116" width="12" height="14" fill="#ffe9a3"/>
+      <rect x="112" y="140" width="12" height="14"/><rect x="130" y="140" width="12" height="14"/>
+    </g>
+  </g>
+
+  <!-- Árvores e pinheiros -->
+  <g>
+    <rect x="52" y="238" width="12" height="42" fill="#6b4a2b"/>
+    <circle cx="58" cy="214" r="38" fill="#2e8b47"/>
+    <circle cx="34" cy="234" r="26" fill="#37a355"/>
+    <circle cx="84" cy="234" r="26" fill="#26803d"/>
+    <rect x="576" y="244" width="12" height="42" fill="#6b4a2b"/>
+    <circle cx="582" cy="220" r="38" fill="#2e8b47"/>
+    <circle cx="556" cy="240" r="26" fill="#26803d"/>
+    <circle cx="608" cy="240" r="26" fill="#37a355"/>
+    <path d="M150 252 L176 186 L202 252 Z" fill="#1f7a3d"/>
+    <path d="M158 218 L176 172 L194 218 Z" fill="#278a47"/>
+    <rect x="170" y="250" width="11" height="24" fill="#5d4028"/>
+    <path d="M446 258 L470 200 L494 258 Z" fill="#1f7a3d"/>
+    <path d="M453 228 L470 188 L487 228 Z" fill="#278a47"/>
+    <rect x="464" y="256" width="11" height="22" fill="#5d4028"/>
+  </g>
+
+  <!-- Postes de luz -->
+  <g stroke="#4a5568" stroke-width="6" stroke-linecap="round" fill="none">
+    <path d="M196 300 L208 196 L238 196"/>
+    <path d="M444 300 L432 196 L402 196"/>
+  </g>
+  <circle cx="242" cy="198" r="8" fill="#fff3b0"/>
+  <circle cx="398" cy="198" r="8" fill="#fff3b0"/>
+
+  <!-- Estrada em perspectiva -->
+  <path d="M252 162 L388 162 L490 360 L150 360 Z" fill="url(#asfalto)"/>
+  <path d="M252 162 L262 162 L176 360 L150 360 Z" fill="#f5f7fa"/>
+  <path d="M378 162 L388 162 L490 360 L464 360 Z" fill="#f5f7fa"/>
+  <g fill="#ffd94d">
+    <path d="M294 176 L300 176 L292 206 L283 206 Z"/>
+    <path d="M340 176 L346 176 L357 206 L348 206 Z"/>
+    <path d="M278 232 L288 232 L274 282 L258 282 Z"/>
+    <path d="M352 232 L362 232 L382 282 L366 282 Z"/>
+    <path d="M252 316 L266 316 L246 360 L226 360 Z"/>
+    <path d="M374 316 L388 316 L414 360 L394 360 Z"/>
+  </g>
+
+  <!-- Carro azul na faixa da esquerda (visto de trás) -->
+  <g>
+    <rect x="212" y="216" width="72" height="40" rx="9" fill="#3a86ff"/>
+    <rect x="224" y="196" width="48" height="28" rx="8" fill="#1a2733"/>
+    <rect x="220" y="190" width="56" height="10" rx="5" fill="#3a86ff"/>
+    <rect x="218" y="230" width="17" height="9" rx="3" fill="#ff2a2a"/>
+    <rect x="261" y="230" width="17" height="9" rx="3" fill="#ff2a2a"/>
+    <rect x="236" y="242" width="24" height="11" rx="2" fill="#f4f8fa"/>
+    <rect x="208" y="248" width="80" height="12" rx="5" fill="#22262c"/>
+    <circle cx="224" cy="262" r="10" fill="#17191c"/>
+    <circle cx="272" cy="262" r="10" fill="#17191c"/>
+  </g>
+
+  <!-- Carro amarelo longe, na faixa da direita -->
+  <g>
+    <rect x="368" y="188" width="44" height="25" rx="6" fill="#ffbe0b"/>
+    <rect x="376" y="174" width="29" height="18" rx="5" fill="#1a2733"/>
+    <rect x="372" y="197" width="11" height="6" rx="2" fill="#ff2a2a"/>
+    <rect x="397" y="197" width="11" height="6" rx="2" fill="#ff2a2a"/>
+    <rect x="365" y="209" width="50" height="8" rx="4" fill="#22262c"/>
+  </g>
+
+  <!-- Cone na pista -->
+  <g transform="translate(-152 40)">
+    <rect x="300" y="262" width="26" height="7" rx="2" fill="#d94f04"/>
+    <path d="M303 262 L313 232 L323 262 Z" fill="#f26419"/>
+    <path d="M307 248 L319 248 L321 256 L305 256 Z" fill="#f8f9fa"/>
+  </g>
+
+  <!-- Moedas na faixa do meio -->
+  <g>
+    <circle cx="330" cy="212" r="11" fill="#ffc93c" stroke="#ffe08a" stroke-width="4"/>
+    <circle cx="336" cy="248" r="14" fill="#ffc93c" stroke="#ffe08a" stroke-width="5"/>
+    <circle cx="344" cy="292" r="17" fill="#ffc93c" stroke="#ffe08a" stroke-width="6"/>
+  </g>
+
+  <!-- Moto vermelha com piloto, vista de trás, inclinada -->
+  <g transform="translate(320 358) scale(0.7) rotate(-7) translate(-320 -358)">
+    <!-- sombra -->
+    <ellipse cx="322" cy="352" rx="52" ry="9" fill="#000000" opacity="0.28"/>
+    <!-- roda traseira -->
+    <rect x="306" y="300" width="28" height="52" rx="13" fill="#17191c"/>
+    <rect x="315" y="308" width="10" height="36" rx="5" fill="#39424e"/>
+    <!-- escapamento -->
+    <rect x="338" y="318" width="14" height="34" rx="7" fill="#d7dee5" transform="rotate(14 345 335)"/>
+    <!-- rabeta e lanterna -->
+    <path d="M292 306 L348 306 L336 282 L304 282 Z" fill="#e63946"/>
+    <rect x="308" y="296" width="24" height="9" rx="4" fill="#ff2a2a"/>
+    <!-- banco e tanque -->
+    <rect x="298" y="268" width="44" height="20" rx="8" fill="#14161a"/>
+    <ellipse cx="320" cy="258" rx="30" ry="20" fill="#e63946"/>
+    <!-- pernas do piloto -->
+    <path d="M296 272 L282 306 L296 312 L306 284 Z" fill="#2b3a55"/>
+    <path d="M344 272 L358 306 L344 312 L334 284 Z" fill="#2b3a55"/>
+    <rect x="276" y="306" width="22" height="11" rx="4" fill="#14161a"/>
+    <rect x="342" y="306" width="22" height="11" rx="4" fill="#14161a"/>
+    <!-- torso de jaqueta -->
+    <rect x="291" y="206" width="58" height="66" rx="19" fill="#1c2733"/>
+    <path d="M291 252 Q320 262 349 252 L348 266 Q320 276 292 266 Z" fill="#e63946"/>
+    <!-- braços até o guidão -->
+    <path d="M298 216 L268 248 L278 258 L306 232 Z" fill="#1c2733"/>
+    <path d="M342 216 L372 248 L362 258 L334 232 Z" fill="#1c2733"/>
+    <!-- guidão e espelhos -->
+    <rect x="262" y="246" width="116" height="8" rx="4" fill="#d7dee5"/>
+    <rect x="254" y="242" width="20" height="12" rx="5" fill="#14161a"/>
+    <rect x="366" y="242" width="20" height="12" rx="5" fill="#14161a"/>
+    <line x1="282" y1="246" x2="268" y2="226" stroke="#22262c" stroke-width="5" stroke-linecap="round"/>
+    <line x1="358" y1="246" x2="372" y2="226" stroke="#22262c" stroke-width="5" stroke-linecap="round"/>
+    <rect x="256" y="216" width="21" height="13" rx="5" fill="#22262c"/>
+    <rect x="363" y="216" width="21" height="13" rx="5" fill="#22262c"/>
+    <!-- capacete -->
+    <circle cx="320" cy="190" r="27" fill="#e63946"/>
+    <path d="M313 164 Q320 161 327 164 L327 216 Q320 219 313 216 Z" fill="#ffffff"/>
+    <path d="M293 196 Q320 206 347 196 L347 206 Q320 216 293 206 Z" fill="#c62f3b"/>
+  </g>
+
+  <!-- Linhas de velocidade -->
+  <g stroke="#ffffff" stroke-linecap="round" opacity="0.65">
+    <path d="M226 300 L262 300" stroke-width="6"/>
+    <path d="M382 292 L424 292" stroke-width="6"/>
+    <path d="M240 330 L268 330" stroke-width="5"/>
+    <path d="M376 326 L408 326" stroke-width="5"/>
+  </g>
+
+  <!-- Título -->
+  <text x="320" y="62" text-anchor="middle"
+        font-family="Inter, Arial, Helvetica, sans-serif"
+        font-size="47" font-weight="900" letter-spacing="1.5"
+        fill="#ffffff" stroke="#3a1c04" stroke-width="8" paint-order="stroke">MOTO INFINITA 3D</text>
+</svg>
