@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Bicicleta Infinita 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; }
+  body { font-family:'Inter', system-ui, sans-serif; background:#8fd3f2; color:#fff; }
+  #cena { position:fixed; inset:0; }
+  #cena canvas { display:block; touch-action:none; }
+
+  #btn-sair {
+    position:fixed; left:12px; top:12px; z-index:45; cursor:pointer;
+    font-family:inherit; font-size:16px; font-weight:900; color:#fff;
+    background:rgba(10,46,38,.78); border:1px solid rgba(255,255,255,.4);
+    border-radius:999px; padding:9px 18px; backdrop-filter:blur(6px);
+    box-shadow:0 6px 18px rgba(0,40,30,.35);
+  }
+  #btn-sair:hover { filter:brightness(1.2); }
+  #btn-sair:active { transform:scale(.96); }
+
+  #hud {
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:none; align-items:stretch; justify-content:center; gap:8px; flex-wrap:wrap;
+    padding:10px 64px 10px 118px; pointer-events:none;
+  }
+  body.jogando #hud { display:flex; }
+  .hud-caixa {
+    background:rgba(10,46,38,.68); border:1px solid rgba(255,255,255,.25);
+    border-radius:14px; padding:6px 10px; text-align:center; min-width:74px;
+    backdrop-filter:blur(4px);
+  }
+  .hud-caixa .rotulo { font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#a7e8c8; }
+  .hud-caixa .valor { font-size:24px; font-weight:900; line-height:1.15; font-variant-numeric:tabular-nums; }
+  #hud-score { color:#ffd94d; }
+  #hud-vidas { letter-spacing:2px; }
+
+  #aviso {
+    position:fixed; left:50%; top:26%; transform:translate(-50%,-50%) scale(.9);
+    z-index:14; pointer-events:none; text-align:center; opacity:0;
+    font-size:clamp(26px,6vw,44px); font-weight:900; white-space:nowrap; max-width:96vw;
+    text-shadow:0 3px 14px rgba(0,40,30,.7); transition:opacity .25s, transform .25s;
+  }
+  #aviso.mostrar { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  .flutuante {
+    position:fixed; left:50%; top:52%; z-index:15; pointer-events:none; font-weight:900;
+    font-size:clamp(20px,4.5vw,30px); color:#ffd94d;
+    transform:translate(-50%,-50%); text-shadow:0 2px 8px rgba(0,40,30,.9);
+    animation:sobe 1.15s ease-out forwards; white-space:nowrap;
+  }
+  @keyframes sobe {
+    0% { opacity:0; transform:translate(-50%,-30%) scale(.6); }
+    16% { opacity:1; transform:translate(-50%,-60%) scale(1.18); }
+    100% { opacity:0; transform:translate(-50%,-230%) scale(1); }
+  }
+
+  #controles { position:fixed; inset:auto 0 0 0; z-index:20; display:none;
+    justify-content:space-between; align-items:flex-end; padding:0 14px 16px; pointer-events:none; }
+  body.jogando #controles { display:flex; }
+  .grupo-botoes { display:flex; gap:12px; pointer-events:none; }
+  .btn-toque {
+    pointer-events:auto; cursor:pointer; user-select:none; -webkit-user-select:none;
+    touch-action:none; font-family:inherit; color:#fff; font-weight:900;
+    border:2px solid rgba(255,255,255,.45); backdrop-filter:blur(5px);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    box-shadow:0 8px 22px rgba(0,40,30,.4);
+  }
+  .btn-toque .icone { font-size:30px; line-height:1; }
+  .btn-toque .texto { font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+  .btn-lado { width:76px; height:76px; border-radius:50%; background:rgba(16,90,70,.72); }
+  .btn-pular { width:104px; height:104px; border-radius:50%;
+    background:linear-gradient(180deg,rgba(46,190,90,.92),rgba(24,140,60,.92)); }
+  .btn-pular .icone { font-size:38px; }
+  .btn-toque.pressionado { filter:brightness(1.35); transform:scale(.94); }
+
+  .tela {
+    position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+    padding:14px; background:radial-gradient(ellipse at center, rgba(10,46,38,.08), rgba(10,46,38,.48));
+    overflow-y:auto;
+  }
+  .tela.oculta { display:none; }
+  .painel {
+    width:min(470px, 100%); max-height:calc(100vh - 28px); overflow-y:auto;
+    background:rgba(10,46,38,.92); border:1px solid rgba(255,255,255,.2);
+    border-radius:22px; padding:26px 26px 22px; text-align:center;
+    box-shadow:0 24px 60px rgba(0,40,30,.55); backdrop-filter:blur(8px);
+  }
+  .painel h1 { font-size:clamp(27px, 7vw, 40px); font-weight:900; letter-spacing:-.01em; }
+  .painel h2 { font-size:clamp(24px, 6vw, 32px); font-weight:900; }
+  .como-jogar { color:#dcf5e6; font-size:15px; line-height:1.55; margin:10px 0 14px; }
+  .itens { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:0 0 18px; }
+  .itens span { background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.2);
+    border-radius:999px; padding:4px 11px; font-size:13px; font-weight:700; }
+  .itens b { color:#ffd94d; }
+  .botao {
+    display:block; width:100%; border:none; cursor:pointer; font-family:inherit;
+    font-size:19px; font-weight:900; padding:15px 20px; border-radius:15px;
+    background:linear-gradient(180deg,#2ebd5a,#149a44); color:#fff;
+    box-shadow:0 8px 22px rgba(20,154,68,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .08s, filter .15s;
+  }
+  .botao:hover { filter:brightness(1.1); }
+  .botao:active { transform:scale(.97); }
+  .botao.secundario {
+    background:rgba(255,255,255,.1); box-shadow:none; border:1px solid rgba(255,255,255,.25);
+    font-size:16px; padding:12px 20px; margin-top:10px;
+  }
+  .botao:disabled { opacity:.45; cursor:default; filter:none; transform:none; }
+
+  .ranking { margin-top:20px; text-align:left; }
+  .ranking h3 { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#ffd94d; text-align:center; margin-bottom:8px; }
+  .ranking ol { list-style:none; }
+  .ranking li { display:flex; align-items:center; gap:10px; padding:6px 12px; border-radius:10px; font-size:15px; font-weight:600; }
+  .ranking li:nth-child(odd) { background:rgba(255,255,255,.06); }
+  .ranking .pos { width:26px; text-align:center; font-weight:900; color:#a7e8c8; }
+  .ranking li:nth-child(1) .pos { color:#ffd94d; }
+  .ranking li:nth-child(2) .pos { color:#e8edf5; }
+  .ranking li:nth-child(3) .pos { color:#f0a35e; }
+  .ranking .nome { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.04em; }
+  .ranking .pontos { font-weight:900; color:#ffd94d; font-variant-numeric:tabular-nums; }
+  .ranking .vazio { text-align:center; color:#a7e8c8; font-size:14px; padding:8px 0; }
+
+  .estatisticas { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin:18px 0 6px; }
+  .estatisticas .caixa { background:rgba(255,255,255,.07); border-radius:14px; padding:12px 8px; }
+  .estatisticas .rotulo { font-size:10px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; color:#a7e8c8; }
+  .estatisticas .valor { font-size:21px; font-weight:900; margin-top:2px; white-space:nowrap; }
+  #score-final { font-size:56px; font-weight:900; color:#ffd94d; line-height:1.05; text-shadow:0 4px 24px rgba(255,180,0,.35); }
+  .rotulo-score { font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:#a7e8c8; margin-top:14px; }
+  #campo-nome {
+    width:100%; margin:16px 0 10px; padding:14px; border-radius:14px; text-align:center;
+    border:2px solid rgba(255,255,255,.25); background:rgba(0,0,0,.35); color:#fff;
+    font-family:inherit; font-size:19px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; outline:none;
+  }
+  #campo-nome:focus { border-color:#ffd94d; }
+  #msg-salvar { min-height:20px; font-size:14px; color:#37d67a; font-weight:700; margin-top:8px; }
+
+  #btn-som {
+    position:fixed; right:12px; top:12px; z-index:40; width:48px; height:48px;
+    border-radius:50%; border:1px solid rgba(255,255,255,.35); cursor:pointer;
+    background:rgba(10,46,38,.72); font-size:22px; line-height:1; backdrop-filter:blur(6px);
+  }
+  #tela-pausa { background:rgba(6,36,28,.6); cursor:pointer; z-index:35; }
+  #tela-pausa .grande { font-size:clamp(28px,6vw,44px); font-weight:900; text-align:center; }
+  #tela-pausa p { margin-top:8px; color:#dcf5e6; font-weight:600; text-align:center; }
+
+  @media (max-width:560px) {
+    .hud-caixa { min-width:0; padding:6px 8px; border-radius:11px; }
+    .hud-caixa .valor { font-size:16px; }
+    .hud-caixa .rotulo { font-size:8.5px; }
+    #hud { gap:5px; padding:58px 8px 8px; }
+    .painel { padding:20px 18px 16px; }
+    .btn-lado { width:68px; height:68px; }
+    .btn-pular { width:92px; height:92px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cena"></div>
+<div id="aviso"></div>
+<button id="btn-sair" title="Voltar para o site">⬅ Sair</button>
+
+<div id="hud">
+  <div class="hud-caixa"><div class="rotulo">Pontos</div><div class="valor" id="hud-score">0</div></div>
+  <div class="hud-caixa"><div class="rotulo">Distância</div><div class="valor" id="hud-distancia">0 m</div></div>
+  <div class="hud-caixa"><div class="rotulo">Moedas</div><div class="valor" id="hud-moedas">🪙 0</div></div>
+  <div class="hud-caixa"><div class="rotulo">Vidas</div><div class="valor" id="hud-vidas">❤️❤️❤️</div></div>
+  <div class="hud-caixa"><div class="rotulo">Velocidade</div><div class="valor" id="hud-velocidade">0 km/h</div></div>
+</div>
+
+<div id="controles">
+  <div class="grupo-botoes">
+    <button class="btn-toque btn-lado" id="btn-esquerda" aria-label="Mudar para a esquerda">
+      <span class="icone">◀</span><span class="texto">Esquerda</span></button>
+    <button class="btn-toque btn-lado" id="btn-direita" aria-label="Mudar para a direita">
+      <span class="icone">▶</span><span class="texto">Direita</span></button>
+  </div>
+  <div class="grupo-botoes">
+    <button class="btn-toque btn-pular" id="btn-pular" aria-label="Pular">
+      <span class="icone">⬆</span><span class="texto">Pular</span></button>
+  </div>
+</div>
+
+<button id="btn-som" title="Ligar/desligar som" aria-label="Ligar ou desligar som">🔊</button>
+
+<div class="tela" id="tela-inicio">
+  <div class="painel">
+    <h1>🚲 Bicicleta Infinita 3D</h1>
+    <p class="como-jogar">Pedale sem parar pela rua! Use <b>◀ ▶</b> (ou <b>← →</b>, <b>deslize o dedo</b>
+      e <b>toque nas laterais</b>) para trocar de faixa e <b>⬆ Pular</b> (ou <b>↑</b>/<b>Espaço</b>,
+      deslize para cima) para saltar <b>cones</b> e <b>caixas</b>. As <b>barreiras</b> são altas demais
+      para pular: desvie! Bater custa <b>1 vida</b> — você tem <b>3</b> — e a velocidade só aumenta!</p>
+    <div class="itens">
+      <span>🪙 Moeda <b>+20</b></span><span>⭐ Estrela <b>+100</b></span>
+      <span>🚲 Salto limpo <b>+30</b></span><span>📏 Distância <b>1 m = 1 pt</b></span>
+    </div>
+    <button class="botao" id="btn-jogar">▶ Jogar</button>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-inicio"><li class="vazio">Carregando…</li></ol>
+    </div>
+  </div>
+</div>
+
+<div class="tela oculta" id="tela-fim">
+  <div class="painel">
+    <h2>💥 Você caiu!</h2>
+    <div class="rotulo-score">Sua pontuação</div>
+    <div id="score-final">0</div>
+    <div class="estatisticas">
+      <div class="caixa"><div class="rotulo">Distância</div><div class="valor" id="fim-distancia">0 m</div></div>
+      <div class="caixa"><div class="rotulo">Moedas ⭐</div><div class="valor" id="fim-moedas">🪙 0</div></div>
+      <div class="caixa"><div class="rotulo">Saltos</div><div class="valor" id="fim-saltos">🚲 0</div></div>
+    </div>
+    <input id="campo-nome" type="text" maxlength="20" placeholder="SEU NOME" autocomplete="off">
+    <button class="botao" id="btn-salvar">💾 Salvar no ranking</button>
+    <div id="msg-salvar"></div>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-fim"><li class="vazio">Carregando…</li></ol>
+    </div>
+    <button class="botao" id="btn-denovo" style="margin-top:18px">🔁 Jogar de novo</button>
+    <button class="botao secundario" id="btn-sair-fim">⬅ Sair</button>
+  </div>
+</div>
+
+<div class="tela oculta" id="tela-pausa">
+  <div>
+    <div class="grande">⏸️ Pausado</div>
+    <p>Toque ou aperte qualquer tecla para continuar</p>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   Bicicleta Infinita 3D — jogo de navegador em arquivo único
+   Pedale sem parar em 3 faixas: desvie de cones, caixas e
+   barreiras (toda fileira de obstáculos deixa 1 faixa livre
+   por construção e o espaçamento cresce com a velocidade,
+   então nunca é impossível). Cones e caixas dá para pular
+   (salto limpo +30); barreira é alta demais, só desviando.
+   3 vidas: bater custa 1, reduz a velocidade e dá 1,6 s de
+   invencibilidade. Pontuação = distância (1 m = 1 pt)
+   + moedas × 20 + estrelas × 100 + saltos limpos × 30.
+   Velocidade 9 → 22 m/s (32 → 79 km/h no HUD).
+   Medido com piloto automático: 526 m + 50 moedas + 6
+   saltos = 1.706 pontos em 45 s de jogo, sem bater.
+   Partida típica (~90 s): ~1.300 m + bônus ≈ 3.400
+   pontos. Partida longa (5 min): ≈ 12.000 pontos.
+   Cap proposto p/ o board-bicicleta no Firebase: 500.000
+   (bem acima de 1 h de partida perfeita).
+   ============================================================ */
+
+var FAIXAS_X = [-2.6, 0, 2.6];
+var Z_SPAWN = -115;
+var Z_FIM = 18;
+var VEL_INICIAL = 9;
+var VEL_MAXIMA = 22;
+var ACELERACAO = 0.12;            // m/s ganhos por segundo
+var BONUS_MOEDA = 20;
+var BONUS_ESTRELA = 100;
+var BONUS_SALTO = 30;
+var GRAVIDADE = 17;
+var VEL_PULO = 6.9;               // altura do salto ≈ 1,4 m
+var URL_RANKING = 'https://david-duque-default-rtdb.firebaseio.com/board-bicicleta.json';
+var CHAVE_LOCAL = 'bicicleta3d_board_local';
+var CHAVE_NOME = 'bicicleta3d_nome';
+
+function el(id) { return document.getElementById(id); }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function aleatorio(a, b) { return a + Math.random() * (b - a); }
+function material(cor) { return new THREE.MeshLambertMaterial({ color: cor }); }
+
+var estado = 'inicio'; // inicio | jogando | pausado | batida | fim
+var faixaAtual = 1;
+var jogadorX = 0, jogadorY = 0, velY = 0, noChao = true;
+var velocidade = 0, velocidadeMaxima = 0;
+var distancia = 0, moedas = 0, estrelas = 0, saltos = 0, vidas = 3;
+var invencivelAte = 0, tempoTotal = 0, tempoPartida = 0, tempoBatida = 0;
+var tremor = 0, salvo = false, proximoMarco = 500, avisoAte = 0;
+var distProximaFileira = 55, distProximaEstrela = 60, pedalada = 0;
+
+function pontuacao() {
+  return Math.floor(distancia) + moedas * BONUS_MOEDA +
+         estrelas * BONUS_ESTRELA + saltos * BONUS_SALTO;
+}
+function kmh() { return Math.round(velocidade * 3.6); }
+
+// ---------- Cena / câmera / renderizador ----------
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+el('cena').appendChild(renderer.domElement);
+var canvas = renderer.domElement;
+
+var cena = new THREE.Scene();
+cena.background = new THREE.Color(0x8fd3f2);
+cena.fog = new THREE.Fog(0x8fd3f2, 55, 150);
+var camera = new THREE.PerspectiveCamera(58, 1, 0.1, 500);
+
+cena.add(new THREE.HemisphereLight(0xcfe8ff, 0x4a7a4a, 0.75));
+var sol = new THREE.DirectionalLight(0xfff2d8, 1.05);
+sol.position.set(14, 26, 10);
+sol.castShadow = true;
+sol.shadow.mapSize.set(1024, 1024);
+sol.shadow.camera.left = -16; sol.shadow.camera.right = 16;
+sol.shadow.camera.top = 20; sol.shadow.camera.bottom = -30;
+sol.shadow.camera.far = 80;
+cena.add(sol); cena.add(sol.target);
+
+// Céu: gradiente, sol, montanhas e nuvens
+(function criarCeu() {
+  var mat = new THREE.ShaderMaterial({
+    depthWrite: false, fog: false,
+    uniforms: { topo: { value: new THREE.Color(0x2f83d6) },
+                meio: { value: new THREE.Color(0x8fd3f2) },
+                baixo: { value: new THREE.Color(0xfdf3df) } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: 'uniform vec3 topo; uniform vec3 meio; uniform vec3 baixo; varying vec2 vUv;' +
+      'void main(){ vec3 c = vUv.y > 0.5 ? mix(meio, topo, (vUv.y-0.5)*2.0) : mix(baixo, meio, vUv.y*2.0);' +
+      ' gl_FragColor = vec4(c, 1.0); }'
+  });
+  var ceu = new THREE.Mesh(new THREE.PlaneGeometry(700, 280), mat);
+  ceu.position.set(0, 60, -260);
+  cena.add(ceu);
+  var disco = new THREE.Mesh(new THREE.CircleGeometry(11, 40),
+    new THREE.MeshBasicMaterial({ color: 0xfff0a8, fog: false }));
+  disco.position.set(58, 62, -255); cena.add(disco);
+  var halo = new THREE.Mesh(new THREE.CircleGeometry(18, 40),
+    new THREE.MeshBasicMaterial({ color: 0xfff0a8, transparent: true, opacity: 0.28, fog: false }));
+  halo.position.set(58, 62, -256); cena.add(halo);
+  var matMontanha = new THREE.MeshLambertMaterial({ color: 0x5d8cb5, fog: false });
+  [[-110, 30, 55], [-45, 42, 70], [30, 34, 60], [100, 44, 76]].forEach(function (m) {
+    var monte = new THREE.Mesh(new THREE.ConeGeometry(m[2], m[1], 5), matMontanha);
+    monte.position.set(m[0], m[1] / 2 - 2, -235);
+    cena.add(monte);
+  });
+})();
+
+var nuvens = [];
+(function criarNuvens() {
+  var mat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 });
+  for (var i = 0; i < 8; i++) {
+    var nuvem = new THREE.Group();
+    var bolas = 3 + Math.floor(Math.random() * 3);
+    for (var j = 0; j < bolas; j++) {
+      var bola = new THREE.Mesh(new THREE.SphereGeometry(aleatorio(2.2, 4.2), 12, 10), mat);
+      bola.position.set(j * 3.2 - bolas * 1.6, aleatorio(-0.5, 0.7), aleatorio(-1, 1));
+      bola.scale.y = 0.55;
+      nuvem.add(bola);
+    }
+    nuvem.position.set(aleatorio(-90, 90), aleatorio(24, 42), aleatorio(-190, -90));
+    cena.add(nuvem); nuvens.push(nuvem);
+  }
+})();
+
+// ---------- Texturas de canvas ----------
+function texturaCanvas(desenhar, tamanho) {
+  var c = document.createElement('canvas');
+  c.width = c.height = tamanho || 256;
+  desenhar(c.getContext('2d'), c.width);
+  var tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+var texAsfalto = texturaCanvas(function (g, t) {
+  g.fillStyle = '#3a4048'; g.fillRect(0, 0, t, t);
+  var tons = ['#343a42', '#424953', '#39404a', '#454e59'];
+  for (var i = 0; i < 1300; i++) {
+    g.fillStyle = tons[Math.floor(Math.random() * tons.length)];
+    g.fillRect(Math.random() * t, Math.random() * t, 3, 3);
+  }
+});
+texAsfalto.repeat.set(2, 60);
+var texGrama = texturaCanvas(function (g, t) {
+  g.fillStyle = '#46a355'; g.fillRect(0, 0, t, t);
+  var tons = ['#3d9250', '#52b364', '#358548', '#5cbc6e'];
+  for (var i = 0; i < 800; i++) {
+    g.fillStyle = tons[Math.floor(Math.random() * tons.length)];
+    g.fillRect(Math.random() * t, Math.random() * t, 4, 7);
+  }
+});
+texGrama.repeat.set(10, 60);
+function texturaPredio(corBase) {
+  return texturaCanvas(function (g, t) {
+    g.fillStyle = corBase; g.fillRect(0, 0, t, t);
+    for (var linha = 0; linha < 6; linha++) {
+      for (var coluna = 0; coluna < 5; coluna++) {
+        g.fillStyle = Math.random() < 0.25 ? '#ffe9a8' : '#33506e';
+        g.fillRect(18 + coluna * 48, 16 + linha * 40, 30, 24);
+      }
+    }
+  });
+}
+var texCaixa = texturaCanvas(function (g, t) {
+  g.fillStyle = '#b07a45'; g.fillRect(0, 0, t, t);
+  g.strokeStyle = '#7c5228'; g.lineWidth = 14;
+  g.strokeRect(7, 7, t - 14, t - 14);
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(t, t); g.moveTo(t, 0); g.lineTo(0, t); g.stroke();
+  g.strokeStyle = 'rgba(124,82,40,.45)'; g.lineWidth = 5;
+  [64, 128, 192].forEach(function (y) { g.beginPath(); g.moveTo(0, y); g.lineTo(t, y); g.stroke(); });
+});
+var texBarreira = texturaCanvas(function (g, t) {
+  g.fillStyle = '#f5f6f8'; g.fillRect(0, 0, t, t);
+  g.fillStyle = '#e63946';
+  for (var i = -2; i < 6; i++) {
+    g.beginPath();
+    g.moveTo(i * 64, t); g.lineTo(i * 64 + 64, 0); g.lineTo(i * 64 + 96, 0); g.lineTo(i * 64 + 32, t);
+    g.fill();
+  }
+});
+
+// ---------- Rua e cenário que recicla ----------
+var moveis = []; // objetos do cenário que vêm em direção à câmera
+function registrarMovel(obj, zInicial) {
+  obj.position.z = zInicial;
+  cena.add(obj); moveis.push(obj);
+  return obj;
+}
+
+(function criarRua() {
+  var asfalto = new THREE.Mesh(new THREE.PlaneGeometry(9.8, 260),
+    new THREE.MeshLambertMaterial({ map: texAsfalto }));
+  asfalto.rotation.x = -Math.PI / 2;
+  asfalto.position.set(0, 0, -105);
+  asfalto.receiveShadow = true;
+  cena.add(asfalto);
+  [-1, 1].forEach(function (lado) {
+    var calcada = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 260), material(0xb9c0c9));
+    calcada.position.set(lado * 6.1, 0.08, -105);
+    calcada.receiveShadow = true;
+    cena.add(calcada);
+    var grama = new THREE.Mesh(new THREE.PlaneGeometry(80, 260),
+      new THREE.MeshLambertMaterial({ map: texGrama }));
+    grama.rotation.x = -Math.PI / 2;
+    grama.position.set(lado * 47.3, -0.02, -105);
+    cena.add(grama);
+    // Linha de borda da rua (contínua)
+    var borda = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 260), material(0xf5f6f8));
+    borda.position.set(lado * 4.55, 0.02, -105);
+    cena.add(borda);
+    // Meio-fio pintado em segmentos alternados (reciclam)
+    for (var i = 0; i < 26; i++) {
+      var seg = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 4.6),
+        material(i % 2 ? 0xf5f6f8 : 0x2ebd5a));
+      seg.position.x = lado * 4.95; seg.position.y = 0.1;
+      registrarMovel(seg, 14 - i * 9.2);
+    }
+  });
+  // Faixas tracejadas entre as 3 pistas (reciclam)
+  [-1.3, 1.3].forEach(function (x) {
+    for (var i = 0; i < 30; i++) {
+      var traco = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.025, 2.6), material(0xf5f6f8));
+      traco.position.x = x; traco.position.y = 0.02;
+      registrarMovel(traco, 14 - i * 8);
+    }
+  });
+})();
+
+function criarArvore() {
+  var grupo = new THREE.Group();
+  var tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, 2.4, 8), material(0x6b4a2b));
+  tronco.position.y = 1.2; tronco.castShadow = true; grupo.add(tronco);
+  var tons = [0x2e8b47, 0x37a355, 0x26803d];
+  for (var i = 0; i < 3; i++) {
+    var copa = new THREE.Mesh(new THREE.SphereGeometry(aleatorio(1.4, 2.0), 12, 10),
+      material(tons[i % 3]));
+    copa.position.set(aleatorio(-0.7, 0.7), 3.0 + i * 0.75, aleatorio(-0.7, 0.7));
+    copa.castShadow = true; grupo.add(copa);
+  }
+  return grupo;
+}
+function criarPinheiro() {
+  var grupo = new THREE.Group();
+  var tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, 1.6, 8), material(0x5d4028));
+  tronco.position.y = 0.8; grupo.add(tronco);
+  for (var i = 0; i < 3; i++) {
+    var cone = new THREE.Mesh(new THREE.ConeGeometry(1.7 - i * 0.42, 2.3, 10),
+      material(i % 2 ? 0x1c6b3c : 0x227a44));
+    cone.position.y = 2.2 + i * 1.15; cone.castShadow = true; grupo.add(cone);
+  }
+  return grupo;
+}
+var TEXTURAS_PREDIOS = ['#c9d4e0', '#e0cdb4', '#b9c9dc', '#dcc7c7', '#c4d8c2'].map(texturaPredio);
+function criarPredio() {
+  var altura = aleatorio(9, 19), largura = aleatorio(6, 9);
+  var tex = TEXTURAS_PREDIOS[Math.floor(Math.random() * TEXTURAS_PREDIOS.length)];
+  var predio = new THREE.Mesh(new THREE.BoxGeometry(largura, altura, largura),
+    new THREE.MeshLambertMaterial({ map: tex }));
+  predio.position.y = altura / 2;
+  var telhado = new THREE.Mesh(new THREE.BoxGeometry(largura + 0.5, 0.5, largura + 0.5),
+    material(0x8a5a44));
+  telhado.position.y = altura + 0.25;
+  var grupo = new THREE.Group();
+  grupo.add(predio); grupo.add(telhado);
+  return grupo;
+}
+function criarPoste() {
+  var grupo = new THREE.Group();
+  var mastro = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 5.6, 8), material(0x4a5568));
+  mastro.position.y = 2.8; mastro.castShadow = true; grupo.add(mastro);
+  var braco = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.7, 8), material(0x4a5568));
+  braco.rotation.z = Math.PI / 2.4; braco.position.set(0, 5.5, 0); grupo.add(braco);
+  var lampada = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10),
+    new THREE.MeshBasicMaterial({ color: 0xfff3b0 }));
+  lampada.position.set(0.65, 5.85, 0); grupo.add(lampada);
+  return grupo;
+}
+(function criarCenario() {
+  for (var i = 0; i < 16; i++) {
+    [-1, 1].forEach(function (lado) {
+      var sorteio = Math.random(), obj, x;
+      if (sorteio < 0.42) { obj = criarArvore(); x = lado * aleatorio(8.4, 10.5); }
+      else if (sorteio < 0.62) { obj = criarPinheiro(); x = lado * aleatorio(8.6, 11); }
+      else if (sorteio < 0.86) { obj = criarPredio(); x = lado * aleatorio(15, 20); }
+      else { obj = criarPoste(); x = lado * 6.9; obj.rotation.y = lado > 0 ? Math.PI : 0; }
+      obj.position.x = x;
+      var escala = aleatorio(1.0, 1.35);
+      obj.scale.set(escala, escala, escala);
+      registrarMovel(obj, 12 - i * 15 - aleatorio(0, 7));
+    });
+  }
+})();
+
+// ---------- Bicicleta + ciclista ----------
+function tuboEntre(a, b, raio, mat) {
+  var dir = new THREE.Vector3().subVectors(b, a);
+  var comprimento = dir.length();
+  var peca = new THREE.Mesh(new THREE.CylinderGeometry(raio, raio, comprimento, 10), mat);
+  peca.position.copy(a).addScaledVector(dir, 0.5);
+  peca.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  peca.castShadow = true;
+  return peca;
+}
+function ajustarTubo(peca, a, b) {
+  var dir = new THREE.Vector3().subVectors(b, a);
+  var comprimento = dir.length();
+  peca.scale.set(1, comprimento, 1);
+  peca.position.copy(a).addScaledVector(dir, 0.5);
+  peca.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+}
+function v3(x, y, z) { return new THREE.Vector3(x, y, z); }
+
+function criarRodaBike(raio) {
+  var roda = new THREE.Group();
+  var pneu = new THREE.Mesh(new THREE.TorusGeometry(raio - 0.035, 0.04, 10, 32), material(0x1a1c1f));
+  pneu.rotation.y = Math.PI / 2; pneu.castShadow = true; roda.add(pneu);
+  var aro = new THREE.Mesh(new THREE.TorusGeometry(raio - 0.075, 0.018, 8, 32), material(0xc8ccd4));
+  aro.rotation.y = Math.PI / 2; roda.add(aro);
+  for (var i = 0; i < 6; i++) {
+    var raioPeca = new THREE.Mesh(new THREE.BoxGeometry(0.012, (raio - 0.08) * 2, 0.012),
+      material(0x9aa0aa));
+    raioPeca.rotation.x = i * Math.PI / 6;
+    roda.add(raioPeca);
+  }
+  var cubo = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.09, 10), material(0x8b929e));
+  cubo.rotation.z = Math.PI / 2; roda.add(cubo);
+  return roda;
+}
+
+var jogador = new THREE.Group();
+var rodaTras, rodaFrente, pedivela, pernaEsq, pernaDir, ciclista;
+(function criarBicicleta() {
+  var matQuadro = new THREE.MeshStandardMaterial({ color: 0x149a44, metalness: 0.35, roughness: 0.3 });
+  var matCromo = new THREE.MeshStandardMaterial({ color: 0xd7dee5, metalness: 0.85, roughness: 0.25 });
+  var matPreto = material(0x22262c);
+
+  rodaTras = criarRodaBike(0.36); rodaTras.position.set(0, 0.36, 0.58); jogador.add(rodaTras);
+  rodaFrente = criarRodaBike(0.36); rodaFrente.position.set(0, 0.36, -0.64); jogador.add(rodaFrente);
+
+  var eixoTras = v3(0, 0.36, 0.58), eixoFrente = v3(0, 0.36, -0.64);
+  var selimBase = v3(0, 0.94, 0.4), caixaCentral = v3(0, 0.42, 0.06);
+  var tuboFrenteTopo = v3(0, 0.98, -0.5), tuboFrenteBaixo = v3(0, 0.8, -0.56);
+  // Quadro (triângulos clássicos)
+  jogador.add(tuboEntre(selimBase, tuboFrenteTopo, 0.032, matQuadro));       // tubo superior
+  jogador.add(tuboEntre(caixaCentral, tuboFrenteBaixo, 0.036, matQuadro));   // tubo inferior
+  jogador.add(tuboEntre(caixaCentral, selimBase, 0.032, matQuadro));         // tubo do selim
+  jogador.add(tuboEntre(tuboFrenteTopo, tuboFrenteBaixo, 0.04, matQuadro));  // caixa de direção
+  [-0.045, 0.045].forEach(function (x) {
+    jogador.add(tuboEntre(v3(x, 0.36, 0.58), v3(x * 0.6, 0.9, 0.4), 0.018, matQuadro));
+    jogador.add(tuboEntre(v3(x, 0.36, 0.58), v3(x, 0.42, 0.06), 0.018, matQuadro));
+    jogador.add(tuboEntre(v3(x, 0.36, -0.64), v3(x * 0.7, 0.86, -0.54), 0.02, matCromo)); // garfo
+  });
+  // Selim, canote, guidão e manoplas
+  jogador.add(tuboEntre(selimBase, v3(0, 1.04, 0.42), 0.025, matCromo));
+  var selim = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.07, 0.34), matPreto);
+  selim.position.set(0, 1.07, 0.44); selim.castShadow = true; jogador.add(selim);
+  jogador.add(tuboEntre(tuboFrenteTopo, v3(0, 1.12, -0.46), 0.028, matCromo));
+  var guidao = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.56, 10), matCromo);
+  guidao.rotation.z = Math.PI / 2; guidao.position.set(0, 1.13, -0.45); jogador.add(guidao);
+  [-1, 1].forEach(function (lado) {
+    var manopla = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.15, 10), matPreto);
+    manopla.rotation.z = Math.PI / 2; manopla.position.set(lado * 0.26, 1.13, -0.45);
+    jogador.add(manopla);
+  });
+  var campainha = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0xffd94d, metalness: 0.7, roughness: 0.3 }));
+  campainha.position.set(0.13, 1.16, -0.45); jogador.add(campainha);
+  // Cestinha na frente
+  var cesta = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.3, 0.3),
+    new THREE.MeshLambertMaterial({ color: 0xc98f57 }));
+  cesta.position.set(0, 0.82, -0.78); cesta.castShadow = true; jogador.add(cesta);
+  var cestaBorda = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.34), material(0xa06a3c));
+  cestaBorda.position.set(0, 0.98, -0.78); jogador.add(cestaBorda);
+  // Corrente e pedivela
+  var coroa = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.025, 20), matCromo);
+  coroa.rotation.z = Math.PI / 2; coroa.position.set(0.05, 0.42, 0.06); jogador.add(coroa);
+  jogador.add(tuboEntre(v3(0.05, 0.52, 0.06), v3(0.05, 0.42, 0.58), 0.012, matPreto));
+  jogador.add(tuboEntre(v3(0.05, 0.32, 0.06), v3(0.05, 0.31, 0.58), 0.012, matPreto));
+  pedivela = new THREE.Group();
+  pedivela.position.set(0, 0.42, 0.06);
+  [-1, 1].forEach(function (lado) {
+    var bracoPedal = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.34, 0.03), matCromo);
+    bracoPedal.position.x = lado * 0.13;
+    bracoPedal.rotation.x = lado > 0 ? 0 : Math.PI;
+    pedivela.add(bracoPedal);
+    var pedal = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.11), matPreto);
+    pedal.position.set(lado * 0.17, lado > 0 ? 0.17 : -0.17, 0);
+    pedivela.add(pedal);
+  });
+  jogador.add(pedivela);
+  // Para-lamas
+  [[0.58, 0], [-0.64, 0]].forEach(function (pos) {
+    var paralama = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.028, 8, 20, Math.PI * 0.8), matQuadro);
+    paralama.rotation.y = Math.PI / 2;
+    paralama.rotation.x = Math.PI * 0.1;
+    paralama.position.set(0, 0.38, pos[0]);
+    jogador.add(paralama);
+  });
+
+  // ----- Ciclista -----
+  ciclista = new THREE.Group();
+  var matCamisa = material(0xff8a3d), matShorts = material(0x1d4e89);
+  var matPele = material(0xb07a52), matCapacete = material(0xffd94d);
+  var quadril = v3(0, 1.2, 0.4), ombro = v3(0, 1.56, -0.02);
+  var torso = tuboEntre(quadril, ombro, 0.17, matCamisa);
+  torso.scale.x = 1.25; ciclista.add(torso);
+  var faixaCamisa = tuboEntre(v3(0, 1.34, 0.25), v3(0, 1.42, 0.16), 0.185, material(0xf5f6f8));
+  faixaCamisa.scale.x = 1.25; ciclista.add(faixaCamisa);
+  var shorts = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 12), matShorts);
+  shorts.position.copy(quadril); shorts.scale.set(1.15, 0.85, 1.1); shorts.castShadow = true;
+  ciclista.add(shorts);
+  // Cabeça + capacete
+  var cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.155, 18, 14), matPele);
+  cabeca.position.set(0, 1.78, -0.1); cabeca.castShadow = true; ciclista.add(cabeca);
+  var capacete = new THREE.Mesh(new THREE.SphereGeometry(0.175, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
+    matCapacete);
+  capacete.position.set(0, 1.82, -0.1); capacete.rotation.x = -0.25; ciclista.add(capacete);
+  var abaCapacete = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.025, 0.14), matCapacete);
+  abaCapacete.position.set(0, 1.84, -0.27); abaCapacete.rotation.x = 0.15; ciclista.add(abaCapacete);
+  // Braços até o guidão
+  [-1, 1].forEach(function (lado) {
+    var ombroL = v3(lado * 0.2, 1.54, -0.02);
+    var cotovelo = v3(lado * 0.3, 1.3, -0.22);
+    var mao = v3(lado * 0.26, 1.13, -0.45);
+    ciclista.add(tuboEntre(ombroL, cotovelo, 0.065, matCamisa));
+    ciclista.add(tuboEntre(cotovelo, mao, 0.055, matPele));
+    var luva = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), matPreto);
+    luva.position.copy(mao); ciclista.add(luva);
+  });
+  // Pernas (tubos reajustados a cada quadro seguindo os pedais)
+  function criarPerna() {
+    var coxa = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.07, 1, 10), matPele);
+    var canela = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.045, 1, 10), matPele);
+    var tenis = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.26), material(0xf5f6f8));
+    coxa.castShadow = canela.castShadow = tenis.castShadow = true;
+    ciclista.add(coxa); ciclista.add(canela); ciclista.add(tenis);
+    return { coxa: coxa, canela: canela, tenis: tenis };
+  }
+  pernaEsq = criarPerna(); pernaDir = criarPerna();
+  jogador.add(ciclista);
+  cena.add(jogador);
+})();
+
+function atualizarPernas(fase) {
+  // fase: ângulo do pedivela; pés acompanham os pedais
+  [[pernaDir, 1, 0], [pernaEsq, -1, Math.PI]].forEach(function (cfg) {
+    var perna = cfg[0], lado = cfg[1], defasagem = cfg[2];
+    var ang = fase + defasagem;
+    var pe = v3(lado * 0.17, 0.42 + Math.cos(ang) * 0.17 + 0.05, 0.06 - Math.sin(ang) * 0.17);
+    var quadrilL = v3(lado * 0.13, 1.18, 0.4);
+    var joelho = quadrilL.clone().lerp(pe, 0.5);
+    joelho.z -= 0.22; joelho.y += 0.1; joelho.x = lado * 0.2;
+    ajustarTubo(perna.coxa, quadrilL, joelho);
+    ajustarTubo(perna.canela, joelho, pe);
+    perna.tenis.position.set(pe.x, pe.y, pe.z - 0.04);
+  });
+}
+atualizarPernas(0);
+
+// Sombra suave sob a bicicleta (reforço visual no salto)
+var sombraBike = new THREE.Mesh(new THREE.CircleGeometry(0.85, 24),
+  new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18 }));
+sombraBike.rotation.x = -Math.PI / 2;
+sombraBike.scale.set(0.55, 1.5, 1);
+sombraBike.position.y = 0.015;
+cena.add(sombraBike);
+
+// ---------- Obstáculos e coletáveis ----------
+var obstaculos = [];  // {grupo, faixa, tipo, altura, pulavel, contado, caiu}
+var coletaveis = [];  // {grupo, tipo:'moeda'|'estrela', coletado}
+
+function criarCone() {
+  var grupo = new THREE.Group();
+  var base = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.62), material(0xd94f04));
+  base.position.y = 0.04; base.castShadow = true; grupo.add(base);
+  var cone = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.85, 16), material(0xf26419));
+  cone.position.y = 0.5; cone.castShadow = true; grupo.add(cone);
+  var faixa = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 0.2, 16), material(0xf8f9fa));
+  faixa.position.y = 0.52; grupo.add(faixa);
+  return grupo;
+}
+function criarCaixa() {
+  var grupo = new THREE.Group();
+  var caixa = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 0.95),
+    new THREE.MeshLambertMaterial({ map: texCaixa }));
+  caixa.position.y = 0.43; caixa.castShadow = true; grupo.add(caixa);
+  return grupo;
+}
+function criarBarreira() {
+  var grupo = new THREE.Group();
+  [-0.85, 0.85].forEach(function (x) {
+    var poste = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.7, 10), material(0x4a5568));
+    poste.position.set(x, 0.85, 0); poste.castShadow = true; grupo.add(poste);
+    var pe = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.08, 0.55), material(0x333a44));
+    pe.position.set(x, 0.04, 0); grupo.add(pe);
+  });
+  var placa = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.62, 0.08),
+    new THREE.MeshLambertMaterial({ map: texBarreira }));
+  placa.position.y = 1.32; placa.castShadow = true; grupo.add(placa);
+  var placaBaixa = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.34, 0.08),
+    new THREE.MeshLambertMaterial({ map: texBarreira }));
+  placaBaixa.position.y = 0.62; grupo.add(placaBaixa);
+  return grupo;
+}
+var TIPOS_OBSTACULO = {
+  cone:     { criar: criarCone,     altura: 0.92, pulavel: true },
+  caixa:    { criar: criarCaixa,    altura: 0.85, pulavel: true },
+  barreira: { criar: criarBarreira, altura: 1.7,  pulavel: false }
+};
+
+function criarMoeda() {
+  var grupo = new THREE.Group();
+  var moeda = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.09, 24),
+    new THREE.MeshStandardMaterial({ color: 0xffc93c, metalness: 0.65, roughness: 0.25,
+                                   emissive: 0x664d00 }));
+  moeda.rotation.x = Math.PI / 2;
+  grupo.add(moeda);
+  var miolo = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.11, 24),
+    new THREE.MeshStandardMaterial({ color: 0xffd94d, metalness: 0.65, roughness: 0.2,
+                                   emissive: 0x776000 }));
+  miolo.rotation.x = Math.PI / 2;
+  grupo.add(miolo);
+  return grupo;
+}
+function criarEstrela() {
+  var forma = new THREE.Shape();
+  for (var i = 0; i < 10; i++) {
+    var raio = i % 2 === 0 ? 0.5 : 0.22;
+    var ang = i * Math.PI / 5 - Math.PI / 2;
+    var x = Math.cos(ang) * raio, y = Math.sin(ang) * raio;
+    if (i === 0) forma.moveTo(x, y); else forma.lineTo(x, y);
+  }
+  forma.closePath();
+  var geo = new THREE.ExtrudeGeometry(forma, { depth: 0.14, bevelEnabled: true,
+    bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 1 });
+  var estrela = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    color: 0xffd94d, metalness: 0.5, roughness: 0.25, emissive: 0x665500 }));
+  estrela.position.z = -0.07;
+  var grupo = new THREE.Group();
+  grupo.add(estrela);
+  return grupo;
+}
+
+function adicionarObstaculo(tipo, faixa, z) {
+  var def = TIPOS_OBSTACULO[tipo];
+  var grupo = def.criar();
+  grupo.position.set(FAIXAS_X[faixa], 0, z);
+  cena.add(grupo);
+  obstaculos.push({ grupo: grupo, faixa: faixa, tipo: tipo, altura: def.altura,
+                    pulavel: def.pulavel, contado: false, caiu: false });
+}
+function adicionarColetavel(tipo, x, y, z) {
+  var grupo = tipo === 'estrela' ? criarEstrela() : criarMoeda();
+  grupo.position.set(x, y, z);
+  cena.add(grupo);
+  coletaveis.push({ grupo: grupo, tipo: tipo, coletado: false });
+}
+
+// Fileira de obstáculos: sempre sobra 1 faixa livre (garantia por construção)
+function gerarFileira(zBase) {
+  zBase = (typeof zBase === 'number') ? zBase : Z_SPAWN;
+  var faixaLivre = Math.min(2, Math.floor(Math.random() * 3));
+  var outras = [0, 1, 2].filter(function (f) { return f !== faixaLivre; });
+  var dois = distancia > 350 && Math.random() < Math.min(0.75, 0.3 + distancia / 4000);
+  var ocupadas = dois ? outras : [outras[Math.floor(Math.random() * 2)]];
+  ocupadas.forEach(function (faixa) {
+    var sorteio = Math.random();
+    var tipo = sorteio < 0.38 ? 'cone' : (sorteio < 0.72 ? 'caixa' : 'barreira');
+    adicionarObstaculo(tipo, faixa, zBase);
+    // Arco de moedas sobre obstáculo pulável (convite ao salto)
+    if (TIPOS_OBSTACULO[tipo].pulavel && Math.random() < 0.45) {
+      for (var i = -2; i <= 2; i++) {
+        adicionarColetavel('moeda', FAIXAS_X[faixa],
+          1.05 + (2 - Math.abs(i)) * 0.42, zBase + i * 1.9);
+      }
+    }
+  });
+  // Fileira de moedas na faixa livre (ou estrela, de vez em quando)
+  if (distancia >= distProximaEstrela) {
+    adicionarColetavel('estrela', FAIXAS_X[faixaLivre], 1.05, zBase - 6);
+    distProximaEstrela = distancia + aleatorio(280, 420);
+  } else if (Math.random() < 0.8) {
+    var n = 5;
+    for (var j = 0; j < n; j++) {
+      adicionarColetavel('moeda', FAIXAS_X[faixaLivre], 0.85, zBase - 4 - j * 2.2);
+    }
+  }
+}
+
+// ---------- Partículas ----------
+var MAX_PARTICULAS = 260;
+var posParticulas = new Float32Array(MAX_PARTICULAS * 3);
+var velParticulas = new Float32Array(MAX_PARTICULAS * 3);
+var vidaParticulas = new Float32Array(MAX_PARTICULAS);
+for (var pi = 0; pi < MAX_PARTICULAS; pi++) posParticulas[pi * 3 + 1] = -50;
+var geoParticulas = new THREE.BufferGeometry();
+geoParticulas.setAttribute('position', new THREE.BufferAttribute(posParticulas, 3));
+var texGota = texturaCanvas(function (g) {
+  var grad = g.createRadialGradient(128, 128, 8, 128, 128, 120);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 256, 256);
+});
+var particulas = new THREE.Points(geoParticulas, new THREE.PointsMaterial({
+  size: 0.32, map: texGota, transparent: true, opacity: 0.85,
+  color: 0xfff3b0, depthWrite: false }));
+cena.add(particulas);
+var proximaParticula = 0;
+function soltarParticula(x, y, z, vx, vy, vz, vida) {
+  var i = proximaParticula;
+  proximaParticula = (proximaParticula + 1) % MAX_PARTICULAS;
+  posParticulas[i * 3] = x; posParticulas[i * 3 + 1] = y; posParticulas[i * 3 + 2] = z;
+  velParticulas[i * 3] = vx; velParticulas[i * 3 + 1] = vy; velParticulas[i * 3 + 2] = vz;
+  vidaParticulas[i] = vida;
+}
+function explosao(x, y, z, quantidade, forca) {
+  for (var i = 0; i < quantidade; i++) {
+    var ang = Math.random() * Math.PI * 2;
+    var raio = aleatorio(0.6, 3.0) * forca;
+    soltarParticula(x, y, z, Math.cos(ang) * raio, aleatorio(1.5, 4.5) * forca,
+      Math.sin(ang) * raio + velocidade * 0.4, aleatorio(0.4, 0.9));
+  }
+}
+function atualizarParticulas(dt) {
+  for (var i = 0; i < MAX_PARTICULAS; i++) {
+    if (vidaParticulas[i] <= 0) continue;
+    vidaParticulas[i] -= dt;
+    if (vidaParticulas[i] <= 0) { posParticulas[i * 3 + 1] = -50; continue; }
+    velParticulas[i * 3 + 1] -= 7 * dt;
+    posParticulas[i * 3] += velParticulas[i * 3] * dt;
+    posParticulas[i * 3 + 1] += velParticulas[i * 3 + 1] * dt;
+    posParticulas[i * 3 + 2] += velParticulas[i * 3 + 2] * dt;
+  }
+  geoParticulas.attributes.position.needsUpdate = true;
+}
+
+// ---------- Áudio (WebAudio, sem arquivos) ----------
+var somLigado = true, audioCtx = null;
+function iniciarAudio() {
+  if (audioCtx) { if (audioCtx.resume) audioCtx.resume(); return; }
+  try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* sem áudio */ }
+}
+function bip(freq, duracao, tipo, volume, deslize) {
+  if (!somLigado || !audioCtx) return;
+  var osc = audioCtx.createOscillator(), ganho = audioCtx.createGain();
+  osc.type = tipo || 'sine';
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  if (deslize) osc.frequency.exponentialRampToValueAtTime(deslize, audioCtx.currentTime + duracao);
+  ganho.gain.setValueAtTime(volume || 0.12, audioCtx.currentTime);
+  ganho.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duracao);
+  osc.connect(ganho); ganho.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + duracao);
+}
+function somMoeda() { bip(1320, 0.12, 'sine', 0.1, 1760); }
+function somEstrela() { bip(880, 0.14, 'triangle', 0.14); setTimeout(function () { bip(1320, 0.2, 'triangle', 0.14); }, 90); }
+function somPulo() { bip(420, 0.18, 'sine', 0.09, 760); }
+function somSalto() { bip(660, 0.16, 'triangle', 0.12, 990); }
+function somBatida() { bip(160, 0.35, 'sawtooth', 0.16, 60); }
+function somCampainha() { bip(2093, 0.25, 'sine', 0.08); }
+
+// ---------- HUD / avisos ----------
+function atualizarHUD() {
+  el('hud-score').textContent = pontuacao();
+  el('hud-distancia').textContent = Math.floor(distancia) + ' m';
+  el('hud-moedas').textContent = '🪙 ' + moedas + ' ⭐ ' + estrelas;
+  el('hud-vidas').textContent = vidas > 0 ? '❤️'.repeat(vidas) : '💔';
+  el('hud-velocidade').textContent = kmh() + ' km/h';
+}
+function mostrarAviso(texto) {
+  var aviso = el('aviso');
+  aviso.textContent = texto;
+  aviso.classList.add('mostrar');
+  avisoAte = tempoTotal + 1.6;
+}
+function flutuante(texto) {
+  var d = document.createElement('div');
+  d.className = 'flutuante';
+  d.textContent = texto;
+  document.body.appendChild(d);
+  setTimeout(function () { d.remove(); }, 1200);
+}
+
+// ---------- Controles ----------
+function moverFaixa(direcao) {
+  if (estado !== 'jogando') return;
+  faixaAtual = clamp(faixaAtual + direcao, 0, 2);
+}
+function pular() {
+  if (estado !== 'jogando' || !noChao) return;
+  velY = VEL_PULO;
+  noChao = false;
+  somPulo();
+}
+function cairRapido() {
+  if (estado === 'jogando' && !noChao) velY = Math.min(velY, -11);
+}
+
+document.addEventListener('keydown', function (ev) {
+  if (estado === 'pausado') { retomar(); return; }
+  var tecla = ev.key;
+  if (tecla === 'ArrowLeft' || tecla === 'a' || tecla === 'A') { moverFaixa(-1); ev.preventDefault(); }
+  else if (tecla === 'ArrowRight' || tecla === 'd' || tecla === 'D') { moverFaixa(1); ev.preventDefault(); }
+  else if (tecla === 'ArrowUp' || tecla === 'w' || tecla === 'W' || tecla === ' ') { pular(); ev.preventDefault(); }
+  else if (tecla === 'ArrowDown' || tecla === 's' || tecla === 'S') { cairRapido(); ev.preventDefault(); }
+});
+
+function ligarBotao(id, acao) {
+  var botao = el(id);
+  function apertar(ev) {
+    ev.preventDefault(); ev.stopPropagation();
+    botao.classList.add('pressionado');
+    iniciarAudio();
+    acao();
+  }
+  function soltar() { botao.classList.remove('pressionado'); }
+  botao.addEventListener('pointerdown', apertar);
+  botao.addEventListener('pointerup', soltar);
+  botao.addEventListener('pointerleave', soltar);
+  botao.addEventListener('pointercancel', soltar);
+}
+ligarBotao('btn-esquerda', function () { moverFaixa(-1); });
+ligarBotao('btn-direita', function () { moverFaixa(1); });
+ligarBotao('btn-pular', function () { pular(); });
+
+// Deslizar / tocar na tela: lados trocam de faixa, centro ou cima pula
+var toqueInicio = null;
+canvas.addEventListener('pointerdown', function (ev) {
+  toqueInicio = { x: ev.clientX, y: ev.clientY, t: tempoTotal };
+});
+canvas.addEventListener('pointerup', function (ev) {
+  if (!toqueInicio || estado !== 'jogando') { toqueInicio = null; return; }
+  var dx = ev.clientX - toqueInicio.x, dy = ev.clientY - toqueInicio.y;
+  toqueInicio = null;
+  iniciarAudio();
+  if (Math.abs(dx) > 34 && Math.abs(dx) >= Math.abs(dy)) moverFaixa(dx > 0 ? 1 : -1);
+  else if (dy < -34) pular();
+  else if (dy > 44) cairRapido();
+  else if (ev.clientX < window.innerWidth * 0.34) moverFaixa(-1);
+  else if (ev.clientX > window.innerWidth * 0.66) moverFaixa(1);
+  else pular();
+});
+
+// ---------- Fluxo do jogo ----------
+function limparMundo() {
+  obstaculos.forEach(function (o) { cena.remove(o.grupo); });
+  coletaveis.forEach(function (c) { cena.remove(c.grupo); });
+  obstaculos = []; coletaveis = [];
+}
+function iniciarJogo() {
+  iniciarAudio();
+  limparMundo();
+  estado = 'jogando';
+  faixaAtual = 1; jogadorX = 0; jogadorY = 0; velY = 0; noChao = true;
+  velocidade = VEL_INICIAL; velocidadeMaxima = VEL_INICIAL;
+  distancia = 0; moedas = 0; estrelas = 0; saltos = 0; vidas = 3;
+  invencivelAte = 0; tempoPartida = 0; tremor = 0; salvo = false;
+  proximoMarco = 500; distProximaFileira = 18; distProximaEstrela = 60;
+  // Primeiras fileiras já na rua: ação desde os primeiros segundos
+  [-52, -72, -92, -112].forEach(function (z) { gerarFileira(z); });
+  jogador.rotation.set(0, 0, 0);
+  jogador.visible = true;
+  el('tela-inicio').classList.add('oculta');
+  el('tela-fim').classList.add('oculta');
+  el('tela-pausa').classList.add('oculta');
+  document.body.classList.add('jogando');
+  atualizarHUD();
+  mostrarAviso('🚲 Vai!');
+  somCampainha();
+}
+function bater(obstaculo) {
+  vidas--;
+  tremor = 1;
+  somBatida();
+  explosao(jogadorX, 0.7, -0.6, 26, 1);
+  obstaculo.caiu = true;
+  atualizarHUD();
+  if (vidas <= 0) {
+    estado = 'batida';
+    tempoBatida = 0;
+    mostrarAviso('💥 Você caiu!');
+  } else {
+    invencivelAte = tempoTotal + 1.6;
+    velocidade = Math.max(VEL_INICIAL, velocidade * 0.55);
+    mostrarAviso('💥 Bateu! ' + '❤️'.repeat(vidas));
+  }
+}
+function mostrarFimDeJogo() {
+  estado = 'fim';
+  document.body.classList.remove('jogando');
+  el('score-final').textContent = pontuacao();
+  el('fim-distancia').textContent = Math.floor(distancia) + ' m';
+  el('fim-moedas').textContent = '🪙 ' + moedas + ' ⭐ ' + estrelas;
+  el('fim-saltos').textContent = '🚲 ' + saltos;
+  el('campo-nome').value = localStorage.getItem(CHAVE_NOME) || '';
+  el('btn-salvar').disabled = false;
+  el('msg-salvar').textContent = '';
+  el('tela-fim').classList.remove('oculta');
+  carregarRanking(el('ranking-fim'));
+}
+function pausar() {
+  if (estado !== 'jogando') return;
+  estado = 'pausado';
+  el('tela-pausa').classList.remove('oculta');
+}
+function retomar() {
+  if (estado !== 'pausado') return;
+  estado = 'jogando';
+  el('tela-pausa').classList.add('oculta');
+}
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) pausar();
+});
+el('tela-pausa').addEventListener('pointerdown', retomar);
+
+el('btn-jogar').addEventListener('click', iniciarJogo);
+el('btn-denovo').addEventListener('click', iniciarJogo);
+el('btn-sair').addEventListener('click', function () { location.href = '../../'; });
+el('btn-sair-fim').addEventListener('click', function () { location.href = '../../'; });
+el('btn-som').addEventListener('click', function (ev) {
+  ev.stopPropagation();
+  somLigado = !somLigado;
+  this.textContent = somLigado ? '🔊' : '🔇';
+  if (somLigado) iniciarAudio();
+});
+
+// ---------- Ranking (Firebase com fallback local) ----------
+function lerLocal() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_LOCAL)) || []; }
+  catch (e) { return []; }
+}
+function gravarLocal(lista) {
+  try { localStorage.setItem(CHAVE_LOCAL, JSON.stringify(lista.slice(0, 50))); } catch (e) { /* sem espaço */ }
+}
+function ordenar(lista) {
+  return lista
+    .filter(function (e) { return e && typeof e.s === 'number' && e.n; })
+    .sort(function (a, b) { return b.s - a.s; })
+    .slice(0, 10);
+}
+function mostrarRanking(ol, lista) {
+  ol.innerHTML = '';
+  if (!lista.length) {
+    var vazio = document.createElement('li');
+    vazio.className = 'vazio';
+    vazio.textContent = 'Nenhuma pontuação ainda. Seja o primeiro!';
+    ol.appendChild(vazio);
+    return;
+  }
+  lista.forEach(function (entrada, i) {
+    var li = document.createElement('li');
+    var pos = document.createElement('span'); pos.className = 'pos'; pos.textContent = (i + 1) + 'º';
+    var nome = document.createElement('span'); nome.className = 'nome';
+    nome.textContent = String(entrada.n).slice(0, 20);
+    var pontos = document.createElement('span'); pontos.className = 'pontos';
+    pontos.textContent = entrada.s;
+    li.appendChild(pos); li.appendChild(nome); li.appendChild(pontos);
+    ol.appendChild(li);
+  });
+}
+function carregarRanking(ol) {
+  fetch(URL_RANKING + '?orderBy="s"&limitToLast=10')
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (dados) {
+      var lista = dados ? Object.keys(dados).map(function (k) { return dados[k]; }) : [];
+      mostrarRanking(ol, ordenar(lista));
+    })
+    .catch(function () { mostrarRanking(ol, ordenar(lerLocal())); });
+}
+function salvarRanking() {
+  if (salvo) return;
+  var nome = (el('campo-nome').value || '').trim().toUpperCase().slice(0, 20) || 'JOGADOR';
+  el('campo-nome').value = nome;
+  try { localStorage.setItem(CHAVE_NOME, nome); } catch (e) { /* ignora */ }
+  salvo = true;
+  el('btn-salvar').disabled = true;
+  el('msg-salvar').textContent = 'Salvando…';
+  var entrada = { n: nome, s: pontuacao(), d: Date.now(), t: String(Math.round(tempoPartida)) };
+  fetch(URL_RANKING, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entrada)
+  })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function () {
+      el('msg-salvar').textContent = '✅ Pontuação salva no ranking!';
+      carregarRanking(el('ranking-fim'));
+      carregarRanking(el('ranking-inicio'));
+    })
+    .catch(function () {
+      var lista = lerLocal();
+      lista.push(entrada);
+      lista.sort(function (a, b) { return b.s - a.s; });
+      gravarLocal(lista);
+      el('msg-salvar').textContent = '✅ Pontuação salva neste aparelho!';
+      mostrarRanking(el('ranking-fim'), ordenar(lerLocal()));
+      mostrarRanking(el('ranking-inicio'), ordenar(lerLocal()));
+    });
+}
+el('btn-salvar').addEventListener('click', salvarRanking);
+
+// ---------- Redimensionamento ----------
+function redimensionar() {
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.fov = camera.aspect < 0.8 ? 68 : 58;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', redimensionar);
+redimensionar();
+
+// ---------- Loop principal ----------
+var relogio = new THREE.Clock();
+carregarRanking(el('ranking-inicio'));
+atualizarHUD();
+
+function passoJogo(dt) {
+  tempoPartida += dt;
+  velocidade = Math.min(VEL_MAXIMA, velocidade + ACELERACAO * dt);
+  velocidadeMaxima = Math.max(velocidadeMaxima, velocidade);
+  distancia += velocidade * dt;
+  if (distancia >= proximoMarco) {
+    mostrarAviso('🏁 ' + proximoMarco + ' m!');
+    proximoMarco += 500;
+  }
+  // Gera fileiras com espaçamento que cresce com a velocidade
+  if (distancia >= distProximaFileira) {
+    gerarFileira();
+    var espacamento = clamp(velocidade * 1.25, 15, 28) + aleatorio(0, 7);
+    distProximaFileira = distancia + espacamento;
+  }
+  // Troca de faixa suave
+  var alvoX = FAIXAS_X[faixaAtual];
+  var dx = alvoX - jogadorX;
+  var passoX = clamp(dx, -11 * dt, 11 * dt);
+  jogadorX += passoX;
+  // Pulo
+  if (!noChao) {
+    velY -= GRAVIDADE * dt;
+    jogadorY += velY * dt;
+    if (jogadorY <= 0) {
+      jogadorY = 0; velY = 0; noChao = true;
+      explosao(jogadorX, 0.15, 0.4, 8, 0.5);
+    }
+  }
+  var avanco = velocidade * dt;
+  // Obstáculos
+  for (var i = obstaculos.length - 1; i >= 0; i--) {
+    var obs = obstaculos[i];
+    obs.grupo.position.z += avanco;
+    var z = obs.grupo.position.z;
+    if (obs.caiu) obs.grupo.rotation.x = Math.min(1.4, obs.grupo.rotation.x + dt * 6);
+    if (z > Z_FIM) { cena.remove(obs.grupo); obstaculos.splice(i, 1); continue; }
+    var pertoX = Math.abs(jogadorX - obs.grupo.position.x) < 0.78;
+    if (pertoX && z > -0.75 && z < 0.75 && jogadorY > obs.altura - 0.08) obs.sobre = true;
+    if (!obs.contado && pertoX && z > -0.55 && z < 0.55 && jogadorY < obs.altura - 0.08) {
+      obs.contado = true;
+      if (tempoTotal >= invencivelAte) bater(obs);
+      else obs.caiu = true;
+      if (estado !== 'jogando') return;
+    } else if (!obs.contado && z > 0.85) {
+      obs.contado = true;
+      if (obs.sobre && obs.pulavel) {
+        saltos++;
+        flutuante('🚲 Salto limpo +' + BONUS_SALTO);
+        somSalto();
+        explosao(jogadorX, 0.4, 0, 10, 0.7);
+      }
+    }
+  }
+  // Coletáveis
+  for (var j = coletaveis.length - 1; j >= 0; j--) {
+    var item = coletaveis[j];
+    item.grupo.position.z += avanco;
+    item.grupo.rotation.y += dt * 4.5;
+    var zi = item.grupo.position.z;
+    if (zi > Z_FIM) { cena.remove(item.grupo); coletaveis.splice(j, 1); continue; }
+    if (!item.coletado && Math.abs(zi) < 0.85 &&
+        Math.abs(jogadorX - item.grupo.position.x) < 0.9 &&
+        Math.abs((jogadorY + 0.9) - item.grupo.position.y) < 1.05) {
+      item.coletado = true;
+      cena.remove(item.grupo);
+      coletaveis.splice(j, 1);
+      if (item.tipo === 'estrela') {
+        estrelas++;
+        flutuante('⭐ +' + BONUS_ESTRELA);
+        somEstrela();
+        explosao(jogadorX, 1.2, -0.4, 22, 1);
+      } else {
+        moedas++;
+        flutuante('🪙 +' + BONUS_MOEDA);
+        somMoeda();
+        explosao(jogadorX, 1.0, -0.4, 8, 0.6);
+      }
+    }
+  }
+  atualizarHUD();
+}
+
+function animar() {
+  requestAnimationFrame(animar);
+  var dt = Math.min(relogio.getDelta(), 0.05);
+  tempoTotal += dt;
+  if (avisoAte && tempoTotal > avisoAte) {
+    el('aviso').classList.remove('mostrar');
+    avisoAte = 0;
+  }
+
+  var velMundo = 0;
+  if (estado === 'jogando') {
+    var sub = 2, sdt = dt / sub;
+    for (var s = 0; s < sub && estado === 'jogando'; s++) passoJogo(sdt);
+    velMundo = velocidade;
+  } else if (estado === 'batida') {
+    tempoBatida += dt;
+    velocidade *= Math.max(0, 1 - dt * 2.4);
+    velMundo = velocidade;
+    jogador.rotation.z += (-1.3 - jogador.rotation.z) * Math.min(1, dt * 5);
+    jogadorY = Math.max(0, jogadorY - dt * 2);
+    tremor = Math.max(0, 1 - tempoBatida / 0.7);
+    if (tempoBatida >= 1.45) mostrarFimDeJogo();
+  } else if (estado === 'inicio') {
+    velMundo = 2.2; // vitrine: rua desliza devagar atrás do painel
+  }
+
+  // Mundo desliza em direção à câmera e recicla
+  if (velMundo > 0) {
+    var avanco = velMundo * dt;
+    texAsfalto.offset.y += avanco / (260 / 60);
+    texGrama.offset.y += avanco / (260 / 60);
+    moveis.forEach(function (obj) {
+      obj.position.z += avanco;
+      if (obj.position.z > 16) obj.position.z -= 240;
+    });
+    if (estado !== 'jogando') {
+      obstaculos.forEach(function (o) { o.grupo.position.z += avanco; });
+      coletaveis.forEach(function (c) { c.grupo.position.z += avanco; });
+    }
+  }
+  nuvens.forEach(function (nuvem) {
+    nuvem.position.x += dt * 0.9;
+    if (nuvem.position.x > 110) nuvem.position.x = -110;
+  });
+
+  // Bicicleta: posição, inclinação na troca de faixa, rodas e pedalada
+  var alvoX = FAIXAS_X[faixaAtual];
+  jogador.position.set(jogadorX, jogadorY, 0);
+  if (estado !== 'batida' && estado !== 'fim') {
+    var inclinacao = clamp((jogadorX - alvoX) * 0.16, -0.42, 0.42);
+    jogador.rotation.z += (inclinacao - jogador.rotation.z) * Math.min(1, dt * 10);
+    jogador.rotation.y = clamp((alvoX - jogadorX) * 0.1, -0.3, 0.3);
+    jogador.rotation.x = noChao ? 0 : clamp(-velY * 0.035, -0.28, 0.3);
+  }
+  var giroRoda = (estado === 'jogando' || estado === 'batida' ? velocidade : 2.2) * dt / 0.36;
+  rodaTras.rotation.x -= giroRoda;
+  rodaFrente.rotation.x -= giroRoda;
+  pedalada -= (estado === 'jogando' ? velocidade * 0.62 : 1.6) * dt;
+  pedivela.rotation.x = pedalada;
+  atualizarPernas(-pedalada);
+  ciclista.position.y = estado === 'jogando' && noChao ? Math.abs(Math.sin(pedalada * 2)) * 0.03 : 0;
+  // Piscar durante a invencibilidade
+  jogador.visible = !(estado === 'jogando' && tempoTotal < invencivelAte &&
+                      Math.floor(tempoTotal * 12) % 2 === 0);
+  sombraBike.position.x = jogadorX;
+  var escalaSombra = clamp(1 - jogadorY * 0.28, 0.45, 1);
+  sombraBike.scale.set(0.55 * escalaSombra, 1.5 * escalaSombra, 1);
+  sombraBike.material.opacity = 0.18 * escalaSombra;
+
+  // Câmera atrás e acima, seguindo a faixa
+  var retrato = camera.aspect < 0.8;
+  var camAlvoX = jogadorX * 0.55;
+  camera.position.x += (camAlvoX - camera.position.x) * Math.min(1, dt * 5);
+  camera.position.y = (retrato ? 5.6 : 4.7) + jogadorY * 0.35 +
+    (tremor > 0 ? (Math.random() - 0.5) * 0.35 * tremor : 0);
+  camera.position.z = retrato ? 10.8 : 8.8;
+  if (tremor > 0) camera.position.x += (Math.random() - 0.5) * 0.3 * tremor;
+  camera.lookAt(jogadorX * 0.82, 1.35, -9);
+  tremor = Math.max(0, tremor - dt * 1.6);
+
+  atualizarParticulas(dt);
+  renderer.render(cena, camera);
+}
+animar();
+</script>
+</body>
+</html>

@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Batalha Naval 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; }
+  body { font-family:'Inter', system-ui, sans-serif; background:#07263d; color:#fff; }
+  #cena { position:fixed; inset:0; }
+  #cena canvas { display:block; touch-action:none; }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:none; align-items:stretch; justify-content:center; gap:8px; flex-wrap:nowrap;
+    padding:10px 12px; pointer-events:none;
+  }
+  body.jogando #hud { display:flex; }
+  .hud-caixa {
+    background:rgba(6,38,61,.85); border:1px solid rgba(255,255,255,.22);
+    border-radius:14px; padding:7px 14px; text-align:center; min-width:96px;
+  }
+  .hud-caixa .rotulo { font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#a8d8f0; }
+  .hud-caixa .valor { font-size:24px; font-weight:900; line-height:1.15; }
+  #hud-score { color:#ffd94d; }
+  .hud-caixa.vez-ativa { border-color:rgba(255,217,77,.9); box-shadow:0 0 0 1px rgba(255,217,77,.55), 0 4px 18px rgba(0,0,0,.35); }
+
+  #prompt {
+    position:fixed; left:50%; bottom:16px; transform:translateX(-50%);
+    z-index:14; pointer-events:none; text-align:center; display:none;
+    font-size:clamp(13px,3.4vw,20px); max-width:94vw; font-weight:900;
+    text-shadow:0 3px 14px rgba(0,0,0,.7); width:max-content; max-width:min(94vw, 680px);
+    background:rgba(6,38,61,.82); padding:7px 20px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.3);
+  }
+  body.jogando #prompt { display:block; }
+
+  #aviso {
+    position:fixed; left:50%; top:30%; transform:translate(-50%,-50%) scale(.9);
+    z-index:16; pointer-events:none; text-align:center; opacity:0;
+    font-size:clamp(22px,6.6vw,50px); font-weight:900;
+    text-shadow:0 3px 16px rgba(0,0,0,.7); transition:opacity .25s, transform .25s;
+    width:max-content; max-width:94vw;
+    background:rgba(6,38,61,.9); padding:14px 30px; border-radius:22px;
+    border:2px solid rgba(255,217,77,.8);
+  }
+  #aviso.mostrar { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #aviso small { display:block; font-size:clamp(14px,3.4vw,20px); font-weight:700; color:#cfeaf8; margin-top:4px; }
+
+  .flutuante {
+    position:fixed; z-index:15; pointer-events:none; font-weight:900;
+    transform:translate(-50%,-50%); text-shadow:0 2px 8px rgba(0,0,0,.85);
+    animation:sobe 1.15s ease-out forwards; white-space:nowrap;
+  }
+  @keyframes sobe {
+    0% { opacity:0; transform:translate(-50%,-30%) scale(.6); }
+    16% { opacity:1; transform:translate(-50%,-60%) scale(1.18); }
+    100% { opacity:0; transform:translate(-50%,-220%) scale(1); }
+  }
+
+  /* Rótulos dos tabuleiros (posicionados via projeção 3D) */
+  .rotulo-tabuleiro {
+    position:fixed; z-index:9; pointer-events:none; display:none;
+    transform:translate(-50%,-50%); white-space:nowrap;
+    font-size:clamp(12px,2.6vw,17px); font-weight:900; letter-spacing:.06em;
+    text-transform:uppercase; padding:5px 16px; border-radius:999px;
+    background:rgba(6,38,61,.8); border:1px solid rgba(255,255,255,.35);
+    text-shadow:0 2px 8px rgba(0,0,0,.6);
+  }
+  body.jogando .rotulo-tabuleiro { display:block; }
+  body.posicionando .rotulo-tabuleiro { display:none; }
+  #rotulo-inimigo { color:#ffb3a7; border-color:rgba(255,120,90,.7); }
+  #rotulo-jogador { color:#a7e8c0; border-color:rgba(80,220,140,.6); }
+
+  /* Barra da fase de posicionamento */
+  #barra-posicao {
+    position:fixed; left:50%; top:92px; transform:translateX(-50%);
+    z-index:20; display:none; gap:10px; width:max-content; max-width:96vw;
+  }
+  body.posicionando #barra-posicao { display:flex; }
+  #barra-posicao button {
+    border:none; cursor:pointer; font-family:inherit; white-space:nowrap;
+    font-size:17px; font-weight:900; padding:13px 22px; border-radius:999px; color:#fff;
+    transition:transform .08s, filter .15s;
+  }
+  #barra-posicao button:hover { filter:brightness(1.12); }
+  #barra-posicao button:active { transform:scale(.96); }
+  #btn-embaralhar { background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.4); backdrop-filter:blur(6px); }
+  #btn-comecar { background:linear-gradient(180deg,#e05535,#b83a1d); box-shadow:0 8px 22px rgba(184,58,29,.5), inset 0 1px 0 rgba(255,255,255,.35); }
+
+  /* ---------- Telas (início / fim) ---------- */
+  .tela {
+    position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+    padding:14px; background:radial-gradient(ellipse at center, rgba(4,26,43,.14), rgba(4,26,43,.62));
+  }
+  .tela.oculta { display:none; }
+  .painel {
+    width:min(480px, 100%); max-height:calc(100vh - 28px); overflow-y:auto;
+    background:rgba(8,44,70,.94); border:1px solid rgba(255,255,255,.18);
+    border-radius:22px; padding:26px 26px 22px; text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,.55); backdrop-filter:blur(8px);
+  }
+  .painel h1 { font-size:clamp(30px, 7.6vw, 44px); font-weight:900; letter-spacing:-.01em; color:#ffd94d; }
+  .painel h2 { font-size:clamp(24px, 6vw, 32px); font-weight:900; }
+  .como-jogar { color:#e3f2fa; font-size:15px; line-height:1.55; margin:10px 0 14px; }
+  .exemplos { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:0 0 18px; }
+  .exemplos span { background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.18);
+    border-radius:999px; padding:4px 11px; font-size:13px; font-weight:700; }
+  .exemplos b { color:#ffd94d; }
+  .botao {
+    display:block; width:100%; border:none; cursor:pointer; font-family:inherit;
+    font-size:19px; font-weight:900; padding:15px 20px; border-radius:15px;
+    background:linear-gradient(180deg,#1d8fc4,#12648f); color:#fff;
+    box-shadow:0 8px 22px rgba(18,100,143,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .08s, filter .15s;
+  }
+  .botao:hover { filter:brightness(1.12); }
+  .botao:active { transform:scale(.97); }
+  .botao.secundario {
+    background:rgba(255,255,255,.1); box-shadow:none; border:1px solid rgba(255,255,255,.25);
+    font-size:16px; padding:12px 20px; margin-top:10px;
+  }
+  .botao:disabled { opacity:.45; cursor:default; filter:none; transform:none; }
+
+  .ranking { margin-top:20px; text-align:left; }
+  .ranking h3 { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#ffd94d; text-align:center; margin-bottom:8px; }
+  .ranking ol { list-style:none; }
+  .ranking li { display:flex; align-items:center; gap:10px; padding:6px 12px; border-radius:10px; font-size:15px; font-weight:600; }
+  .ranking li:nth-child(odd) { background:rgba(255,255,255,.06); }
+  .ranking .pos { width:26px; text-align:center; font-weight:900; color:#a8d8f0; }
+  .ranking li:nth-child(1) .pos { color:#ffd94d; }
+  .ranking li:nth-child(2) .pos { color:#e8edf5; }
+  .ranking li:nth-child(3) .pos { color:#f0a35e; }
+  .ranking .nome { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.04em; }
+  .ranking .pontos { font-weight:900; color:#ffd94d; }
+  .ranking .vazio { text-align:center; color:#a8d8f0; font-size:14px; padding:8px 0; }
+
+  .estatisticas { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:8px; margin:18px 0 6px; }
+  .estatisticas .caixa { background:rgba(255,255,255,.07); border-radius:14px; padding:12px 6px; }
+  .estatisticas .rotulo { font-size:9.5px; font-weight:800; letter-spacing:.11em; text-transform:uppercase; color:#a8d8f0; }
+  .estatisticas .valor { font-size:22px; font-weight:900; margin-top:2px; }
+  #score-final { font-size:56px; font-weight:900; color:#ffd94d; line-height:1.05; text-shadow:0 4px 24px rgba(255,180,0,.35); }
+  .rotulo-score { font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:#a8d8f0; margin-top:14px; }
+  #campo-nome {
+    width:100%; margin:16px 0 10px; padding:14px; border-radius:14px; text-align:center;
+    border:2px solid rgba(255,255,255,.25); background:rgba(0,0,0,.35); color:#fff;
+    font-family:inherit; font-size:19px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; outline:none;
+  }
+  #campo-nome:focus { border-color:#ffd94d; }
+  #msg-salvar { min-height:20px; font-size:14px; color:#37d67a; font-weight:700; margin-top:8px; }
+
+  #btn-som {
+    position:fixed; right:12px; bottom:12px; z-index:40; width:48px; height:48px;
+    border-radius:50%; border:1px solid rgba(255,255,255,.35); cursor:pointer;
+    background:rgba(6,38,61,.85); font-size:22px; line-height:1; backdrop-filter:blur(6px);
+  }
+  .btn-lateral {
+    position:fixed; right:12px; z-index:40; display:none;
+    border:1px solid rgba(255,255,255,.35); cursor:pointer; color:#fff;
+    background:rgba(6,38,61,.85); font-family:inherit; font-size:14px; font-weight:800;
+    padding:10px 16px; border-radius:999px; backdrop-filter:blur(6px);
+  }
+  #btn-desistir { bottom:70px; }
+  body.jogando .btn-lateral { display:block; }
+  body.posicionando #btn-desistir { display:none; }
+
+  @media (max-width:560px) {
+    .hud-caixa { min-width:0; flex:1; padding:6px 4px; border-radius:11px; }
+    .hud-caixa .valor { font-size:17px; }
+    .hud-caixa .rotulo { font-size:8px; letter-spacing:.08em; }
+    #hud { gap:5px; padding:8px; }
+    .painel { padding:20px 18px 16px; }
+    #prompt { bottom:70px; font-size:13px; padding:6px 14px; border-radius:18px; }
+    #btn-desistir { bottom:126px; }
+    #barra-posicao { top:78px; }
+    #barra-posicao button { font-size:15px; padding:11px 16px; }
+    .estatisticas .valor { font-size:18px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cena"></div>
+<div id="prompt"></div>
+<div id="aviso"></div>
+<div class="rotulo-tabuleiro" id="rotulo-inimigo">🎯 Mar inimigo</div>
+<div class="rotulo-tabuleiro" id="rotulo-jogador">🚢 Sua frota</div>
+
+<!-- HUD da partida -->
+<div id="hud">
+  <div class="hud-caixa">
+    <div class="rotulo">Pontos</div>
+    <div class="valor" id="hud-score">0</div>
+  </div>
+  <div class="hud-caixa" id="caixa-inimigo">
+    <div class="rotulo">🎯 Inimigo</div>
+    <div class="valor" id="hud-navios-inimigo">5 navios</div>
+  </div>
+  <div class="hud-caixa" id="caixa-voce">
+    <div class="rotulo">🚢 Sua frota</div>
+    <div class="valor" id="hud-navios-voce">5 navios</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Tempo</div>
+    <div class="valor" id="hud-tempo">0:00</div>
+  </div>
+</div>
+
+<div id="barra-posicao">
+  <button id="btn-embaralhar">🔀 Embaralhar frota</button>
+  <button id="btn-comecar">▶ Começar batalha!</button>
+</div>
+
+<button class="btn-lateral" id="btn-desistir" title="Desistir da partida">🏳️ Desistir</button>
+<button id="btn-som" title="Ligar/desligar som">🔊</button>
+
+<!-- Tela inicial -->
+<div class="tela" id="tela-inicio">
+  <div class="painel">
+    <h1>🚢 Batalha Naval 3D</h1>
+    <p class="como-jogar">Sua frota tem <b>5 navios</b> (porta-aviões, encouraçado, cruzador,
+      submarino e destruidor) escondidos num mar de <b>10×10</b> — e a do computador também!
+      Embaralhe sua frota até gostar, comece a batalha e <b>toque no mar inimigo</b> para atirar.
+      Acerte os navios dele antes que ele afunde os seus. No computador, as <b>setas</b> movem a
+      mira e <b>Enter</b> atira.</p>
+    <div class="exemplos">
+      <span>💥 acerto <b>100</b></span><span>🔥 afundar <b>até 500</b></span>
+      <span>🏆 vitória <b>+1000</b></span><span>🎯 precisão e tempo <b>bônus</b></span>
+    </div>
+    <button class="botao" id="btn-jogar">▶ Posicionar minha frota</button>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-inicio"><li class="vazio">Carregando…</li></ol>
+    </div>
+  </div>
+</div>
+
+<!-- Tela de fim de jogo -->
+<div class="tela oculta" id="tela-fim">
+  <div class="painel">
+    <h2 id="fim-titulo">🚢 Fim da batalha!</h2>
+    <div class="rotulo-score">Sua pontuação</div>
+    <div id="score-final">0</div>
+    <div class="estatisticas">
+      <div class="caixa"><div class="rotulo">Acertos</div><div class="valor" id="fim-acertos">0</div></div>
+      <div class="caixa"><div class="rotulo">Tiros</div><div class="valor" id="fim-tiros">0</div></div>
+      <div class="caixa"><div class="rotulo">Precisão</div><div class="valor" id="fim-precisao">0%</div></div>
+      <div class="caixa"><div class="rotulo">Tempo</div><div class="valor" id="fim-tempo">0:00</div></div>
+    </div>
+    <input id="campo-nome" type="text" maxlength="20" placeholder="SEU NOME" autocomplete="off">
+    <button class="botao" id="btn-salvar">💾 Salvar no ranking</button>
+    <div id="msg-salvar"></div>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-fim"><li class="vazio">Carregando…</li></ol>
+    </div>
+    <button class="botao" id="btn-denovo" style="margin-top:18px">🔁 Jogar de novo</button>
+    <button class="botao secundario" id="btn-sair-fim">⬅ Sair</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   Batalha Naval 3D — jogo de navegador em arquivo único
+   Grade 10×10 contra o computador. Frota clássica de 5 navios:
+   porta-aviões (5), encouraçado (4), cruzador (3), submarino (3)
+   e destruidor (2) = 17 casas. Posicionamento automático com
+   botão de embaralhar; navios podem encostar um no outro.
+   Turnos alternados: um tiro por vez, acerte ou erre.
+   IA: caça em xadrez (paridade) + mira ao redor dos acertos,
+   estendendo a linha quando há dois acertos seguidos.
+   Score: acerto 100 (17 acertos = 1.700); afundar vale
+   100×tamanho do navio (500+400+300+300+200 = 1.700);
+   vitória +1.000; bônus de precisão max(0, 800 − 20×erros);
+   bônus de tempo max(0, 600 − 2×segundos).
+   Teto teórico (17 tiros perfeitos, tempo ~0): 1.700 + 1.700 +
+   1.000 + 800 + 600 = 5.800. Cap sugerido p/ a regra do
+   Firebase (board-batalha-naval): 6500.
+   ============================================================ */
+
+var URL_RANKING = 'https://david-duque-default-rtdb.firebaseio.com/board-batalha-naval.json';
+var CHAVE_RECORDE = 'batalhanaval3d-recorde';
+var CHAVE_NOME = 'batalhanaval3d-nome';
+var CHAVE_LOCAL = 'batalhanaval3d-ranking-local';
+
+function el(id) { return document.getElementById(id); }
+
+/* ================= Regras / frotas =================
+   Casa: índice = linha*10 + coluna (linha 0 = fundo do tabuleiro). */
+
+var NAVIOS_DEF = [
+  { nome: 'Porta-aviões', tam: 5 },
+  { nome: 'Encouraçado', tam: 4 },
+  { nome: 'Cruzador', tam: 3 },
+  { nome: 'Submarino', tam: 3 },
+  { nome: 'Destruidor', tam: 2 }
+];
+var TOTAL_CASAS_NAVIO = 17;
+
+function linhaDe(i) { return Math.floor(i / 10); }
+function colunaDe(i) { return i % 10; }
+function dentro(r, c) { return r >= 0 && r < 10 && c >= 0 && c < 10; }
+
+// Frota: { navios:[{nome,tam,casas:[idx],acertos,afundado}],
+//          mapa: Array(100) índice do navio ou -1,
+//          tiros: Array(100) 0 sem tiro, 1 água, 2 acerto }
+function montarFrota(posicoes) {
+  // posicoes: [{r, c, horizontal}] na ordem de NAVIOS_DEF
+  var frota = { navios: [], mapa: new Array(100).fill(-1), tiros: new Array(100).fill(0) };
+  posicoes.forEach(function (pos, n) {
+    var def = NAVIOS_DEF[n];
+    var casas = [];
+    for (var k = 0; k < def.tam; k++) {
+      var idx = (pos.r + (pos.horizontal ? 0 : k)) * 10 + (pos.c + (pos.horizontal ? k : 0));
+      casas.push(idx);
+      frota.mapa[idx] = n;
+    }
+    frota.navios.push({ nome: def.nome, tam: def.tam, casas: casas, acertos: 0, afundado: false });
+  });
+  return frota;
+}
+
+function posicionarAleatorio() {
+  var posicoes = [];
+  var ocupado = new Array(100).fill(false);
+  NAVIOS_DEF.forEach(function (def) {
+    var colocado = false;
+    while (!colocado) {
+      var horizontal = Math.random() < 0.5;
+      var r = Math.floor(Math.random() * (horizontal ? 10 : 11 - def.tam));
+      var c = Math.floor(Math.random() * (horizontal ? 11 - def.tam : 10));
+      var livre = true, k, idx;
+      for (k = 0; k < def.tam; k++) {
+        idx = (r + (horizontal ? 0 : k)) * 10 + (c + (horizontal ? k : 0));
+        if (ocupado[idx]) { livre = false; break; }
+      }
+      if (!livre) continue;
+      for (k = 0; k < def.tam; k++) {
+        ocupado[(r + (horizontal ? 0 : k)) * 10 + (c + (horizontal ? k : 0))] = true;
+      }
+      posicoes.push({ r: r, c: c, horizontal: horizontal });
+      colocado = true;
+    }
+  });
+  return montarFrota(posicoes);
+}
+
+function naviosRestantes(frota) {
+  return frota.navios.filter(function (n) { return !n.afundado; }).length;
+}
+
+// Registra o tiro na frota alvo; devolve 'agua' | 'acerto' | 'afundou'
+function registrarTiro(frota, idx) {
+  var n = frota.mapa[idx];
+  if (n < 0) {
+    frota.tiros[idx] = 1;
+    return { resultado: 'agua', navio: null };
+  }
+  frota.tiros[idx] = 2;
+  var navio = frota.navios[n];
+  navio.acertos++;
+  if (navio.acertos >= navio.tam) {
+    navio.afundado = true;
+    return { resultado: 'afundou', navio: navio };
+  }
+  return { resultado: 'acerto', navio: navio };
+}
+
+/* ================= IA: caça (paridade) + mira =================
+   acertosPendentes: casas acertadas de navios ainda não afundados. */
+var iaPendentes = [];
+
+function escolherTiroIA() {
+  var tiros = frotaJogador.tiros;
+  var i, r, c;
+  if (iaPendentes.length) {
+    // Candidatas: vizinhas ortogonais dos acertos pendentes.
+    // Bônus grande p/ estender a linha de dois acertos seguidos.
+    var pontos = {};
+    iaPendentes.forEach(function (idx) {
+      r = linhaDe(idx); c = colunaDe(idx);
+      [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function (d) {
+        var r2 = r + d[0], c2 = c + d[1];
+        if (!dentro(r2, c2)) return;
+        var alvo = r2 * 10 + c2;
+        if (tiros[alvo] !== 0) return;
+        var p = 1;
+        var r3 = r - d[0], c3 = c - d[1];
+        if (dentro(r3, c3) && iaPendentes.indexOf(r3 * 10 + c3) >= 0) p += 10;
+        pontos[alvo] = (pontos[alvo] || 0) + p;
+      });
+    });
+    var candidatas = Object.keys(pontos).map(Number);
+    if (candidatas.length) {
+      var melhor = Math.max.apply(null, candidatas.map(function (k) { return pontos[k]; }));
+      var topo = candidatas.filter(function (k) { return pontos[k] === melhor; });
+      return topo[Math.floor(Math.random() * topo.length)];
+    }
+  }
+  // Caça: casas em xadrez (o menor navio tem 2 casas, então
+  // qualquer navio ocupa pelo menos uma casa da paridade).
+  var livres = [];
+  for (i = 0; i < 100; i++) {
+    if (tiros[i] === 0 && (linhaDe(i) + colunaDe(i)) % 2 === 0) livres.push(i);
+  }
+  if (!livres.length) {
+    for (i = 0; i < 100; i++) if (tiros[i] === 0) livres.push(i);
+  }
+  return livres[Math.floor(Math.random() * livres.length)];
+}
+
+/* ================= Estado da partida ================= */
+
+var frotaJogador = posicionarAleatorio();
+var frotaInimiga = posicionarAleatorio();
+var estado = 'inicio'; // inicio | posicionando | jogando | fim
+var vez = 1; // 1 jogador, -1 computador
+var animando = false;
+var revelarInimigo = false;
+var mira = 44; // casa sob a mira no mar inimigo
+var score = 0;
+var tirosJogador = 0;
+var acertosJogador = 0;
+var tempoPartida = 0;
+var ultimoRelogio = 0;
+var salvo = false;
+var recorde = 0;
+try { recorde = parseInt(localStorage.getItem(CHAVE_RECORDE), 10) || 0; } catch (e) {}
+
+// Tempos das animações (variáveis p/ a captura de vídeo acelerar)
+var DUR_TIRO = 480;
+var ATRASO_IA = 620;
+
+/* ================= Cena 3D ================= */
+
+var cena = new THREE.Scene();
+cena.background = new THREE.Color(0x07263d);
+cena.fog = new THREE.Fog(0x07263d, 34, 70);
+
+var camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 140);
+var cameraBase = new THREE.Vector3(0, 16, 14);
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+el('cena').appendChild(renderer.domElement);
+
+cena.add(new THREE.AmbientLight(0xd8ecff, 0.55));
+var luzSol = new THREE.DirectionalLight(0xfff0d0, 0.95);
+luzSol.position.set(9, 16, 7);
+luzSol.castShadow = true;
+luzSol.shadow.mapSize.set(2048, 2048);
+luzSol.shadow.camera.left = -14; luzSol.shadow.camera.right = 14;
+luzSol.shadow.camera.top = 14; luzSol.shadow.camera.bottom = -14;
+cena.add(luzSol);
+var luzPreenchimento = new THREE.DirectionalLight(0x9fd0ff, 0.3);
+luzPreenchimento.position.set(-9, 8, -6);
+cena.add(luzPreenchimento);
+
+// Oceano ao redor dos tabuleiros
+var oceano = new THREE.Mesh(
+  new THREE.PlaneGeometry(120, 120),
+  new THREE.MeshStandardMaterial({ color: 0x0a3a5c, roughness: 0.85 }));
+oceano.rotation.x = -Math.PI / 2;
+oceano.position.y = -0.42;
+oceano.receiveShadow = true;
+cena.add(oceano);
+
+// Boias decorativas balançando
+var boias = [];
+(function montarBoias() {
+  var matBoia = new THREE.MeshStandardMaterial({ color: 0xe05535, roughness: 0.6 });
+  var matFaixa = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 });
+  [[-13, -8], [13, -9], [-13, 9], [13, 8]].forEach(function (p, i) {
+    var g = new THREE.Group();
+    var corpo = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.85, 18), matBoia);
+    corpo.position.y = 0.1;
+    corpo.castShadow = true;
+    g.add(corpo);
+    var faixa = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.2, 18), matFaixa);
+    faixa.position.y = -0.05;
+    g.add(faixa);
+    g.position.set(p[0], -0.25, p[1]);
+    g.userData.fase = i * 1.3;
+    cena.add(g);
+    boias.push(g);
+  });
+})();
+
+/* Tabuleiro: casa de 1 unidade, centro na origem do grupo.
+   Coluna c -> x = c - 4.5 ; linha r -> z = r - 4.5 (linha 9 perto da câmera). */
+function posicaoLocal(idx) {
+  return new THREE.Vector3(colunaDe(idx) - 4.5, 0, linhaDe(idx) - 4.5);
+}
+
+function montarTabuleiro(corMoldura, nome) {
+  var grupo = new THREE.Group();
+  grupo.scale.set(0.92, 1, 0.92);
+  var base = new THREE.Mesh(
+    new THREE.BoxGeometry(10.7, 0.35, 10.7),
+    new THREE.MeshStandardMaterial({ color: corMoldura, roughness: 0.6 }));
+  base.position.y = -0.24;
+  base.receiveShadow = true;
+  base.castShadow = true;
+  grupo.add(base);
+  var matAgua1 = new THREE.MeshStandardMaterial({ color: 0x14709e, roughness: 0.55 });
+  var matAgua2 = new THREE.MeshStandardMaterial({ color: 0x0f5f8a, roughness: 0.55 });
+  var geoCasa = new THREE.BoxGeometry(0.93, 0.14, 0.93);
+  var malhas = [];
+  for (var r = 0; r < 10; r++) {
+    for (var c = 0; c < 10; c++) {
+      var casa = new THREE.Mesh(geoCasa, (r + c) % 2 === 0 ? matAgua1 : matAgua2);
+      casa.position.set(c - 4.5, -0.07, r - 4.5);
+      casa.receiveShadow = true;
+      casa.userData.tabuleiro = nome;
+      casa.userData.casa = r * 10 + c;
+      grupo.add(casa);
+      malhas.push(casa);
+    }
+  }
+  grupo.userData.malhas = malhas;
+  grupo.userData.navios = new THREE.Group();
+  grupo.userData.marcadores = new THREE.Group();
+  grupo.add(grupo.userData.navios);
+  grupo.add(grupo.userData.marcadores);
+  cena.add(grupo);
+  return grupo;
+}
+
+var grupoJogador = montarTabuleiro(0x1d6b4a, 'jogador');
+var grupoInimigo = montarTabuleiro(0x8c3324, 'inimigo');
+
+/* Navio simples: casco com proa pontuda + convés + superestrutura */
+function criarNavioMesh(navio, doJogador) {
+  var tam = navio.tam;
+  var grupo = new THREE.Group();
+  var corCasco = navio.afundado ? 0x3a3f44 : (doJogador ? 0x5b7d99 : 0x8a4a3d);
+  var corDetalhe = navio.afundado ? 0x2c3034 : (doJogador ? 0x2e8f66 : 0xc0392b);
+  var matCasco = new THREE.MeshStandardMaterial({ color: corCasco, roughness: 0.55, metalness: 0.25 });
+  var matDetalhe = new THREE.MeshStandardMaterial({ color: corDetalhe, roughness: 0.6 });
+  var matConves = new THREE.MeshStandardMaterial({ color: navio.afundado ? 0x43484e : 0xd8dde2, roughness: 0.7 });
+
+  // Casco: contorno visto de cima, extrudado na vertical
+  var L = tam - 0.18, W = 0.62;
+  var forma = new THREE.Shape();
+  forma.moveTo(-L / 2, -W / 2);
+  forma.lineTo(L / 2 - 0.55, -W / 2);
+  forma.lineTo(L / 2, 0);
+  forma.lineTo(L / 2 - 0.55, W / 2);
+  forma.lineTo(-L / 2, W / 2);
+  forma.closePath();
+  var casco = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(forma, { depth: 0.3, bevelEnabled: false }), matCasco);
+  casco.rotation.x = -Math.PI / 2;
+  casco.castShadow = true;
+  casco.receiveShadow = true;
+  grupo.add(casco);
+
+  // Faixa do convés
+  var conves = new THREE.Mesh(new THREE.BoxGeometry(L - 0.7, 0.07, W - 0.16), matConves);
+  conves.position.set(-0.18, 0.33, 0);
+  conves.castShadow = true;
+  grupo.add(conves);
+
+  if (tam >= 5) {
+    // Porta-aviões: pista longa + torre lateral
+    var pista = new THREE.Mesh(new THREE.BoxGeometry(L - 0.35, 0.06, 0.5),
+      new THREE.MeshStandardMaterial({ color: 0x49525c, roughness: 0.8 }));
+    pista.position.set(-0.05, 0.4, 0);
+    pista.castShadow = true;
+    grupo.add(pista);
+    var torre = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.5, 0.3), matDetalhe);
+    torre.position.set(-0.7, 0.62, -0.18);
+    torre.castShadow = true;
+    grupo.add(torre);
+  } else if (tam === 3 && navio.nome === 'Submarino') {
+    // Submarino: casco arredondado + vela
+    var tubo = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, L - 0.5, 18), matCasco);
+    tubo.rotation.z = Math.PI / 2;
+    tubo.position.y = 0.34;
+    tubo.castShadow = true;
+    grupo.add(tubo);
+    var vela = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.42, 0.26), matDetalhe);
+    vela.position.set(0.15, 0.62, 0);
+    vela.castShadow = true;
+    grupo.add(vela);
+  } else {
+    // Superestrutura + mastro + torres de canhão
+    var superEstrutura = new THREE.Mesh(
+      new THREE.BoxGeometry(Math.min(1.1, tam * 0.32), 0.34, 0.42), matDetalhe);
+    superEstrutura.position.set(-tam * 0.08, 0.52, 0);
+    superEstrutura.castShadow = true;
+    grupo.add(superEstrutura);
+    var mastro = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.75, 8), matConves);
+    mastro.position.set(-tam * 0.08, 1.0, 0);
+    grupo.add(mastro);
+    var posTorres = tam >= 4 ? [tam / 2 - 0.85, -tam / 2 + 0.55] : [tam / 2 - 0.8];
+    posTorres.forEach(function (x) {
+      var torreCanhao = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.18, 14), matCasco);
+      torreCanhao.position.set(x, 0.44, 0);
+      torreCanhao.castShadow = true;
+      grupo.add(torreCanhao);
+      var cano = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.55, 8), matDetalhe);
+      cano.rotation.z = Math.PI / 2 - 0.18;
+      cano.position.set(x + 0.28, 0.56, 0);
+      grupo.add(cano);
+    });
+  }
+
+  // Posição/orientação a partir das casas
+  var primeira = posicaoLocal(navio.casas[0]);
+  var ultima = posicaoLocal(navio.casas[navio.casas.length - 1]);
+  grupo.position.set((primeira.x + ultima.x) / 2, 0.02, (primeira.z + ultima.z) / 2);
+  if (linhaDe(navio.casas[0]) !== linhaDe(navio.casas[1])) {
+    grupo.rotation.y = -Math.PI / 2; // proa para +z (perto da câmera)
+  }
+  if (navio.afundado) {
+    grupo.rotation.z = 0.16;
+    grupo.position.y = -0.12;
+  }
+  return grupo;
+}
+
+function reconstruirNavios() {
+  [grupoJogador, grupoInimigo].forEach(function (grupo) {
+    var filhos = grupo.userData.navios;
+    while (filhos.children.length) filhos.remove(filhos.children[0]);
+  });
+  frotaJogador.navios.forEach(function (navio) {
+    grupoJogador.userData.navios.add(criarNavioMesh(navio, true));
+  });
+  frotaInimiga.navios.forEach(function (navio) {
+    // Navio inimigo só aparece depois de afundado (ou no fim da partida)
+    if (navio.afundado || revelarInimigo) {
+      grupoInimigo.userData.navios.add(criarNavioMesh(navio, false));
+    }
+  });
+}
+
+/* Marcadores de tiro: água = anel branco/azul; acerto = esfera
+   vermelha com chama (pulsa no loop). */
+var chamas = [];
+var geoAnelAgua = new THREE.TorusGeometry(0.27, 0.055, 8, 24);
+var matAnelAgua = new THREE.MeshBasicMaterial({ color: 0xdff4ff, transparent: true, opacity: 0.9 });
+var geoDiscoAgua = new THREE.CylinderGeometry(0.13, 0.13, 0.05, 16);
+var matDiscoAgua = new THREE.MeshBasicMaterial({ color: 0x9fd8f5, transparent: true, opacity: 0.95 });
+var geoAcerto = new THREE.SphereGeometry(0.21, 16, 12);
+var matAcerto = new THREE.MeshStandardMaterial({ color: 0xd92b1c, roughness: 0.4, emissive: 0x5c0d05 });
+var geoChama = new THREE.ConeGeometry(0.15, 0.44, 10);
+var matChama = new THREE.MeshBasicMaterial({ color: 0xff8c1a, transparent: true, opacity: 0.92 });
+
+function reconstruirMarcadores() {
+  chamas = [];
+  [[grupoJogador, frotaJogador], [grupoInimigo, frotaInimiga]].forEach(function (par) {
+    var grupo = par[0], frota = par[1];
+    var filhos = grupo.userData.marcadores;
+    while (filhos.children.length) filhos.remove(filhos.children[0]);
+    for (var idx = 0; idx < 100; idx++) {
+      if (!frota.tiros[idx]) continue;
+      var pos = posicaoLocal(idx);
+      if (frota.tiros[idx] === 1) {
+        var anel = new THREE.Mesh(geoAnelAgua, matAnelAgua);
+        anel.rotation.x = Math.PI / 2;
+        anel.position.set(pos.x, 0.05, pos.z);
+        filhos.add(anel);
+        var disco = new THREE.Mesh(geoDiscoAgua, matDiscoAgua);
+        disco.position.set(pos.x, 0.04, pos.z);
+        filhos.add(disco);
+      } else {
+        var esfera = new THREE.Mesh(geoAcerto, matAcerto);
+        esfera.position.set(pos.x, 0.34, pos.z);
+        esfera.castShadow = true;
+        filhos.add(esfera);
+        var chama = new THREE.Mesh(geoChama, matChama);
+        chama.position.set(pos.x, 0.66, pos.z);
+        chama.userData.fase = idx * 0.7;
+        filhos.add(chama);
+        chamas.push(chama);
+      }
+    }
+  });
+}
+
+/* Mira no mar inimigo (anel amarelo + cruz) */
+var grupoMira = new THREE.Group();
+(function montarMira() {
+  var matMira = new THREE.MeshBasicMaterial({ color: 0xffd94d, transparent: true, opacity: 0.95 });
+  var anel = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.05, 8, 32), matMira);
+  anel.rotation.x = Math.PI / 2;
+  grupoMira.add(anel);
+  var matLinha = new THREE.MeshBasicMaterial({ color: 0xffd94d, transparent: true, opacity: 0.8 });
+  [[0.95, 0.07, 0, 0], [0.07, 0.95, 0, 0]].forEach(function (d) {
+    var linha = new THREE.Mesh(new THREE.BoxGeometry(d[0], 0.03, d[1]), matLinha);
+    grupoMira.add(linha);
+  });
+  grupoMira.position.y = 0.1;
+  grupoInimigo.add(grupoMira);
+})();
+
+function atualizarMira() {
+  var pos = posicaoLocal(mira);
+  grupoMira.position.x = pos.x;
+  grupoMira.position.z = pos.z;
+  grupoMira.visible = estado === 'jogando' && vez === 1 && !animando;
+}
+
+/* ================= Efeitos: projétil, explosão, respingo ================= */
+var efeitos = []; // {tipo, grupo, inicio, dur, de, para, aoFim, partes}
+
+function posicaoMundo(grupo, idx, altura) {
+  var pos = posicaoLocal(idx);
+  pos.y = altura || 0;
+  return grupo.localToWorld(pos);
+}
+
+function dispararProjetil(deGrupo, paraGrupo, idx, aoChegar) {
+  var de = deGrupo.localToWorld(new THREE.Vector3(0, 1.1, 0));
+  var para = posicaoMundo(paraGrupo, idx, 0.25);
+  var grupo = new THREE.Group();
+  var esfera = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffe9a8 }));
+  grupo.add(esfera);
+  var rastro = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.7, 10),
+    new THREE.MeshBasicMaterial({ color: 0xff9d3c, transparent: true, opacity: 0.75 }));
+  rastro.position.y = 0.45;
+  grupo.add(rastro);
+  grupo.position.copy(de);
+  cena.add(grupo);
+  efeitos.push({ tipo: 'tiro', grupo: grupo, inicio: performance.now(), dur: DUR_TIRO, de: de, para: para, aoFim: aoChegar });
+  somTiro();
+}
+
+function explosao(grupoTabuleiro, idx) {
+  var centro = posicaoMundo(grupoTabuleiro, idx, 0.4);
+  var grupo = new THREE.Group();
+  grupo.position.copy(centro);
+  var cores = [0xffd94d, 0xff8c1a, 0xe23b2e, 0xfff3c4];
+  var partes = [];
+  for (var i = 0; i < 18; i++) {
+    var p = new THREE.Mesh(new THREE.SphereGeometry(0.07 + Math.random() * 0.09, 8, 6),
+      new THREE.MeshBasicMaterial({ color: cores[i % cores.length], transparent: true }));
+    var ang = Math.random() * Math.PI * 2;
+    var vel = 1.2 + Math.random() * 2.2;
+    partes.push({ mesh: p, vx: Math.cos(ang) * vel, vy: 2.4 + Math.random() * 2.4, vz: Math.sin(ang) * vel });
+    grupo.add(p);
+  }
+  var clarão = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12),
+    new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: 0.85 }));
+  grupo.add(clarão);
+  partes.push({ mesh: clarão, clarão: true });
+  cena.add(grupo);
+  efeitos.push({ tipo: 'explosao', grupo: grupo, inicio: performance.now(), dur: 750, partes: partes });
+  somExplosao();
+}
+
+function respingo(grupoTabuleiro, idx) {
+  var centro = posicaoMundo(grupoTabuleiro, idx, 0.08);
+  var grupo = new THREE.Group();
+  grupo.position.copy(centro);
+  var partes = [];
+  [0.2, 0.38].forEach(function (raio, i) {
+    var anel = new THREE.Mesh(new THREE.TorusGeometry(raio, 0.05, 8, 28),
+      new THREE.MeshBasicMaterial({ color: 0xe8f7ff, transparent: true, opacity: 0.95 }));
+    anel.rotation.x = Math.PI / 2;
+    grupo.add(anel);
+    partes.push({ mesh: anel, anel: true, atraso: i * 0.25 });
+  });
+  for (var i = 0; i < 12; i++) {
+    var gota = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xcfefff, transparent: true }));
+    var ang = Math.random() * Math.PI * 2;
+    var vel = 0.6 + Math.random() * 1.1;
+    partes.push({ mesh: gota, vx: Math.cos(ang) * vel, vy: 2.0 + Math.random() * 1.6, vz: Math.sin(ang) * vel });
+    grupo.add(gota);
+  }
+  cena.add(grupo);
+  efeitos.push({ tipo: 'respingo', grupo: grupo, inicio: performance.now(), dur: 700, partes: partes });
+  somAgua();
+}
+
+function atualizarEfeitos(agora) {
+  for (var i = efeitos.length - 1; i >= 0; i--) {
+    var e = efeitos[i];
+    var t = Math.min(1, (agora - e.inicio) / e.dur);
+    if (e.tipo === 'tiro') {
+      e.grupo.position.lerpVectors(e.de, e.para, t);
+      e.grupo.position.y += Math.sin(t * Math.PI) * 3.4;
+      e.grupo.rotation.z = (0.5 - t) * 1.6;
+    } else {
+      var seg = (agora - e.inicio) / 1000;
+      e.partes.forEach(function (p) {
+        if (p.clarão) {
+          var s = 1 + t * 1.8;
+          p.mesh.scale.set(s, s, s);
+          p.mesh.material.opacity = 0.85 * (1 - t);
+        } else if (p.anel) {
+          var ta = Math.max(0, Math.min(1, (t - p.atraso) / (1 - p.atraso)));
+          var sa = 1 + ta * 1.6;
+          p.mesh.scale.set(sa, sa, 1);
+          p.mesh.material.opacity = 0.95 * (1 - ta);
+        } else {
+          p.mesh.position.set(p.vx * seg, p.vy * seg - 4.4 * seg * seg, p.vz * seg);
+          p.mesh.material.opacity = 1 - t;
+        }
+      });
+    }
+    if (t >= 1) {
+      cena.remove(e.grupo);
+      efeitos.splice(i, 1);
+      if (e.aoFim) e.aoFim();
+    }
+  }
+}
+
+/* ================= Som (WebAudio, sem arquivos) ================= */
+var audioCtx = null;
+var somLigado = true;
+function iniciarAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function bip(freq, dur, tipo, vol, atraso, freqFim) {
+  if (!somLigado || !audioCtx) return;
+  var t = audioCtx.currentTime + (atraso || 0);
+  var osc = audioCtx.createOscillator();
+  var ganho = audioCtx.createGain();
+  osc.type = tipo || 'sine';
+  osc.frequency.setValueAtTime(freq, t);
+  if (freqFim) osc.frequency.exponentialRampToValueAtTime(freqFim, t + dur);
+  ganho.gain.setValueAtTime(vol || 0.12, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(ganho).connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + dur);
+}
+function ruido(dur, vol, freqCorte) {
+  if (!somLigado || !audioCtx) return;
+  var t = audioCtx.currentTime;
+  var tamanho = Math.floor(audioCtx.sampleRate * dur);
+  var buffer = audioCtx.createBuffer(1, tamanho, audioCtx.sampleRate);
+  var dados = buffer.getChannelData(0);
+  for (var i = 0; i < tamanho; i++) dados[i] = (Math.random() * 2 - 1) * (1 - i / tamanho);
+  var fonte = audioCtx.createBufferSource();
+  fonte.buffer = buffer;
+  var filtro = audioCtx.createBiquadFilter();
+  filtro.type = 'lowpass';
+  filtro.frequency.value = freqCorte;
+  var ganho = audioCtx.createGain();
+  ganho.gain.setValueAtTime(vol, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  fonte.connect(filtro).connect(ganho).connect(audioCtx.destination);
+  fonte.start(t);
+}
+function somTiro() { bip(900, 0.32, 'sawtooth', 0.045, 0, 240); }
+function somExplosao() { ruido(0.55, 0.32, 700); bip(90, 0.4, 'sine', 0.22, 0, 45); }
+function somAgua() { ruido(0.35, 0.13, 1400); bip(520, 0.22, 'sine', 0.05, 0, 180); }
+function somAfundou() { [392, 330, 262, 196].forEach(function (f, i) { bip(f, 0.2, 'triangle', 0.12, i * 0.12); }); }
+function somErro() { bip(160, 0.16, 'sawtooth', 0.06); }
+function somClique() { bip(520, 0.07, 'triangle', 0.08); }
+function somFim(vitoria) {
+  var notas = vitoria ? [523, 659, 784, 1046, 1318] : [392, 330, 262, 196];
+  notas.forEach(function (f, i) { bip(f, 0.22, 'triangle', 0.13, i * 0.13); });
+}
+
+/* ================= HUD / avisos ================= */
+function formatarTempo(seg) {
+  seg = Math.max(0, Math.floor(seg));
+  return Math.floor(seg / 60) + ':' + ('0' + (seg % 60)).slice(-2);
+}
+function textoNavios(n) { return n + (n === 1 ? ' navio' : ' navios'); }
+function atualizarHUD() {
+  el('hud-score').textContent = score;
+  el('hud-navios-inimigo').textContent = textoNavios(naviosRestantes(frotaInimiga));
+  el('hud-navios-voce').textContent = textoNavios(naviosRestantes(frotaJogador));
+  el('hud-tempo').textContent = formatarTempo(tempoPartida);
+  el('caixa-inimigo').classList.toggle('vez-ativa', estado === 'jogando' && vez === 1);
+  el('caixa-voce').classList.toggle('vez-ativa', estado === 'jogando' && vez === -1);
+}
+function mostrarPrompt(texto) { el('prompt').textContent = texto; }
+var avisoTimer = null;
+function mostrarAviso(html, ms) {
+  var aviso = el('aviso');
+  aviso.innerHTML = html;
+  aviso.classList.add('mostrar');
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(function () { aviso.classList.remove('mostrar'); }, ms || 1500);
+}
+function pontosFlutuantes(grupoTabuleiro, idx, texto, cor) {
+  var pos = posicaoMundo(grupoTabuleiro, idx, 1.1);
+  pos.project(camera);
+  var div = document.createElement('div');
+  div.className = 'flutuante';
+  div.textContent = texto;
+  div.style.left = ((pos.x * 0.5 + 0.5) * innerWidth) + 'px';
+  div.style.top = ((-pos.y * 0.5 + 0.5) * innerHeight) + 'px';
+  div.style.color = cor || '#ffd94d';
+  div.style.fontSize = '26px';
+  document.body.appendChild(div);
+  setTimeout(function () { div.remove(); }, 1200);
+}
+
+/* ================= Fluxo da partida ================= */
+
+function novaPartida() {
+  iniciarAudio();
+  frotaJogador = posicionarAleatorio();
+  frotaInimiga = posicionarAleatorio();
+  iaPendentes = [];
+  estado = 'posicionando';
+  vez = 1;
+  animando = false;
+  revelarInimigo = false;
+  mira = 44;
+  score = 0;
+  tirosJogador = 0;
+  acertosJogador = 0;
+  tempoPartida = 0;
+  salvo = false;
+  efeitos.forEach(function (e) { cena.remove(e.grupo); });
+  efeitos = [];
+  document.body.classList.add('jogando');
+  document.body.classList.add('posicionando');
+  el('tela-inicio').classList.add('oculta');
+  el('tela-fim').classList.add('oculta');
+  ajustarCamera();
+  reconstruirNavios();
+  reconstruirMarcadores();
+  atualizarMira();
+  atualizarHUD();
+  mostrarPrompt('Embaralhe ou comece! 🚢');
+  mostrarAviso('🚢 Posicione sua frota<small>Toque em embaralhar para mudar os navios de lugar</small>', 1500);
+}
+
+function embaralharFrota() {
+  if (estado !== 'posicionando') return;
+  iniciarAudio();
+  frotaJogador = posicionarAleatorio();
+  reconstruirNavios();
+  somClique();
+  mostrarPrompt('Nova formação! 🔀');
+}
+
+function comecarBatalha() {
+  if (estado !== 'posicionando') return;
+  iniciarAudio();
+  estado = 'jogando';
+  vez = 1;
+  tempoPartida = 0;
+  document.body.classList.remove('posicionando');
+  atualizarMira();
+  atualizarHUD();
+  somClique();
+  mostrarPrompt('Sua vez: toque no mar inimigo para atirar! 🎯');
+  mostrarAviso('💥 BATALHA!<small>Acerte os 5 navios inimigos!</small>', 1300);
+}
+
+function atirarJogador(idx) {
+  if (estado !== 'jogando' || animando || vez !== 1) return;
+  if (frotaInimiga.tiros[idx] !== 0) {
+    somErro();
+    mostrarPrompt('Você já atirou aí! Escolha outra casa. 🎯');
+    return;
+  }
+  mira = idx;
+  animando = true;
+  atualizarMira();
+  dispararProjetil(grupoJogador, grupoInimigo, idx, function () {
+    if (estado !== 'jogando') return; // desistiu com o tiro no ar
+    var res = registrarTiro(frotaInimiga, idx);
+    tirosJogador++;
+    if (res.resultado === 'agua') {
+      respingo(grupoInimigo, idx);
+      pontosFlutuantes(grupoInimigo, idx, '💦 ÁGUA', '#9fd8f5');
+      mostrarPrompt('Água! Agora o computador atira… 💦');
+    } else {
+      acertosJogador++;
+      score += 100;
+      explosao(grupoInimigo, idx);
+      if (res.resultado === 'afundou') {
+        var bonus = 100 * res.navio.tam;
+        score += bonus;
+        somAfundou();
+        pontosFlutuantes(grupoInimigo, idx, '+' + (100 + bonus), '#ff9d5c');
+        mostrarAviso('🔥 AFUNDOU!<small>' + res.navio.nome + ' inimigo foi para o fundo! +' + bonus + '</small>', 1700);
+        mostrarPrompt('Você afundou o ' + res.navio.nome.toLowerCase() + ' inimigo! 🔥');
+      } else {
+        pontosFlutuantes(grupoInimigo, idx, '+100', '#ffd94d');
+        mostrarPrompt('Acertou um navio! Continue ao redor dele! 💥');
+      }
+    }
+    reconstruirNavios();
+    reconstruirMarcadores();
+    atualizarHUD();
+    animando = false;
+    if (naviosRestantes(frotaInimiga) === 0) { encerrarPartida('vitoria'); return; }
+    vez = -1;
+    atualizarMira();
+    atualizarHUD();
+    setTimeout(turnoIA, ATRASO_IA);
+  });
+}
+
+function turnoIA() {
+  if (estado !== 'jogando') return;
+  mostrarPrompt('O computador está mirando… 🤔');
+  var idx = escolherTiroIA();
+  animando = true;
+  atualizarMira();
+  dispararProjetil(grupoInimigo, grupoJogador, idx, function () {
+    if (estado !== 'jogando') return; // desistiu com o tiro no ar
+    var res = registrarTiro(frotaJogador, idx);
+    if (res.resultado === 'agua') {
+      respingo(grupoJogador, idx);
+      pontosFlutuantes(grupoJogador, idx, '💦 ÁGUA', '#9fd8f5');
+      mostrarPrompt('O computador errou! Sua vez de atirar! 🎯');
+    } else {
+      explosao(grupoJogador, idx);
+      if (res.resultado === 'afundou') {
+        iaPendentes = iaPendentes.filter(function (casa) {
+          return res.navio.casas.indexOf(casa) < 0;
+        });
+        somAfundou();
+        pontosFlutuantes(grupoJogador, idx, '🔥 AFUNDOU', '#ff7a5c');
+        mostrarAviso('🔥 Seu navio afundou!<small>O ' + res.navio.nome.toLowerCase() +
+          ' foi para o fundo · restam ' + textoNavios(naviosRestantes(frotaJogador)) + '</small>', 1700);
+        mostrarPrompt('Ele afundou seu ' + res.navio.nome.toLowerCase() + '! Revide! 🎯');
+      } else {
+        iaPendentes.push(idx);
+        pontosFlutuantes(grupoJogador, idx, '💥 ACERTOU', '#ff7a5c');
+        mostrarPrompt('Ele acertou um navio seu! Sua vez! 🎯');
+      }
+    }
+    reconstruirNavios();
+    reconstruirMarcadores();
+    atualizarHUD();
+    animando = false;
+    if (naviosRestantes(frotaJogador) === 0) { encerrarPartida('derrota'); return; }
+    vez = 1;
+    atualizarMira();
+    atualizarHUD();
+  });
+}
+
+function encerrarPartida(resultado) {
+  if (estado !== 'jogando' && estado !== 'posicionando') return;
+  estado = 'fim';
+  vez = 0;
+  animando = false;
+  revelarInimigo = true;
+  document.body.classList.remove('jogando');
+  document.body.classList.remove('posicionando');
+  reconstruirNavios();
+  atualizarMira();
+
+  var titulo, bonus = 0;
+  if (resultado === 'vitoria') {
+    var erros = tirosJogador - acertosJogador;
+    var bonusPrecisao = Math.max(0, 800 - 20 * erros);
+    var bonusTempo = Math.max(0, 600 - 2 * Math.floor(tempoPartida));
+    bonus = 1000 + bonusPrecisao + bonusTempo;
+    titulo = '🏆 Você venceu a batalha!';
+    mostrarAviso('🏆 VITÓRIA!<small>Bônus +' + bonus + ' (vitória, precisão e tempo)</small>', 2300);
+  } else if (resultado === 'desistencia') {
+    titulo = '🏳️ Você desistiu';
+  } else {
+    titulo = '💥 O computador venceu';
+    mostrarAviso('💥 Derrota<small>Sua frota foi para o fundo. Tente de novo!</small>', 1900);
+  }
+  score += bonus;
+  somFim(resultado === 'vitoria');
+  if (score > recorde) {
+    recorde = score;
+    try { localStorage.setItem(CHAVE_RECORDE, String(recorde)); } catch (e) {}
+  }
+
+  el('fim-titulo').textContent = titulo;
+  el('score-final').textContent = score;
+  el('fim-acertos').textContent = acertosJogador;
+  el('fim-tiros').textContent = tirosJogador;
+  el('fim-precisao').textContent = (tirosJogador ? Math.round(100 * acertosJogador / tirosJogador) : 0) + '%';
+  el('fim-tempo').textContent = formatarTempo(tempoPartida);
+  try { el('campo-nome').value = localStorage.getItem(CHAVE_NOME) || ''; } catch (e) {}
+  el('btn-salvar').disabled = false;
+  el('msg-salvar').textContent = '';
+  salvo = false;
+  atualizarHUD();
+  carregarRanking(el('ranking-fim'));
+  setTimeout(function () { if (estado === 'fim') el('tela-fim').classList.remove('oculta'); }, 1000);
+}
+
+// Apoio a testes automatizados (não aparece para o jogador):
+// frotas fixas a partir de posições [{r,c,horizontal}] e batalha já
+// começada, com a vez indicada.
+function carregarCenario(posJogador, posInimigo, vezAtual) {
+  frotaJogador = montarFrota(posJogador);
+  frotaInimiga = montarFrota(posInimigo);
+  iaPendentes = [];
+  estado = 'jogando';
+  vez = vezAtual || 1;
+  animando = false;
+  revelarInimigo = false;
+  score = 0;
+  tirosJogador = 0;
+  acertosJogador = 0;
+  tempoPartida = 0;
+  efeitos.forEach(function (e) { cena.remove(e.grupo); });
+  efeitos = [];
+  document.body.classList.add('jogando');
+  document.body.classList.remove('posicionando');
+  el('tela-inicio').classList.add('oculta');
+  el('tela-fim').classList.add('oculta');
+  reconstruirNavios();
+  reconstruirMarcadores();
+  atualizarMira();
+  atualizarHUD();
+  mostrarPrompt('Sua vez: toque no mar inimigo para atirar! 🎯');
+  if (vez === -1) setTimeout(turnoIA, ATRASO_IA);
+}
+
+/* ================= Ranking (Firebase com fallback local) ================= */
+function lerLocal() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_LOCAL)) || []; }
+  catch (e) { return []; }
+}
+function gravarLocal(lista) {
+  try { localStorage.setItem(CHAVE_LOCAL, JSON.stringify(lista.slice(0, 50))); } catch (e) {}
+}
+function ordenar(lista) {
+  return lista
+    .filter(function (e) { return e && typeof e.s === 'number' && e.n; })
+    .sort(function (a, b) { return b.s - a.s; })
+    .slice(0, 10);
+}
+function mostrarRanking(ol, lista) {
+  ol.innerHTML = '';
+  if (!lista.length) {
+    var vazio = document.createElement('li');
+    vazio.className = 'vazio';
+    vazio.textContent = 'Nenhuma pontuação ainda. Seja o primeiro!';
+    ol.appendChild(vazio);
+    return;
+  }
+  lista.forEach(function (entrada, i) {
+    var li = document.createElement('li');
+    var pos = document.createElement('span'); pos.className = 'pos'; pos.textContent = (i + 1) + 'º';
+    var nome = document.createElement('span'); nome.className = 'nome';
+    nome.textContent = String(entrada.n).slice(0, 20);
+    var pontos = document.createElement('span'); pontos.className = 'pontos';
+    pontos.textContent = entrada.s;
+    li.appendChild(pos); li.appendChild(nome); li.appendChild(pontos);
+    ol.appendChild(li);
+  });
+}
+function carregarRanking(ol) {
+  fetch(URL_RANKING + '?orderBy="s"&limitToLast=10')
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (dados) {
+      var lista = dados ? Object.keys(dados).map(function (k) { return dados[k]; }) : [];
+      mostrarRanking(ol, ordenar(lista));
+    })
+    .catch(function () { mostrarRanking(ol, ordenar(lerLocal())); });
+}
+function salvarRanking() {
+  if (salvo) return;
+  var nome = (el('campo-nome').value || '').trim().toUpperCase().slice(0, 20) || 'JOGADOR';
+  el('campo-nome').value = nome;
+  try { localStorage.setItem(CHAVE_NOME, nome); } catch (e) {}
+  salvo = true;
+  el('btn-salvar').disabled = true;
+  el('msg-salvar').textContent = 'Salvando…';
+
+  var entrada = { n: nome, s: score, d: Date.now() };
+  fetch(URL_RANKING, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entrada)
+  })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function () {
+      el('msg-salvar').textContent = '✅ Pontuação salva no ranking!';
+      carregarRanking(el('ranking-fim'));
+      carregarRanking(el('ranking-inicio'));
+    })
+    .catch(function () {
+      // Board ainda bloqueado pelas regras: guarda no aparelho, sem erro visível
+      var lista = lerLocal();
+      lista.push(entrada);
+      lista.sort(function (a, b) { return b.s - a.s; });
+      gravarLocal(lista);
+      el('msg-salvar').textContent = '✅ Pontuação salva neste aparelho!';
+      mostrarRanking(el('ranking-fim'), ordenar(lerLocal()));
+      mostrarRanking(el('ranking-inicio'), ordenar(lerLocal()));
+    });
+}
+
+/* ================= Entrada: toque/clique e teclado ================= */
+var raio = new THREE.Raycaster();
+function casaSobPonteiro(e) {
+  var ndc = new THREE.Vector2(
+    (e.clientX / innerWidth) * 2 - 1,
+    -(e.clientY / innerHeight) * 2 + 1);
+  raio.setFromCamera(ndc, camera);
+  var alvos = raio.intersectObjects(grupoInimigo.userData.malhas, false);
+  if (alvos.length) return alvos[0].object.userData.casa;
+  // Toque entre casas: casa mais próxima no plano do tabuleiro inimigo
+  var plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  var ponto = new THREE.Vector3();
+  if (raio.ray.intersectPlane(plano, ponto)) {
+    var local = grupoInimigo.worldToLocal(ponto.clone());
+    var c = Math.round(local.x + 4.5), r = Math.round(local.z + 4.5);
+    if (dentro(r, c)) return r * 10 + c;
+  }
+  return -1;
+}
+renderer.domElement.addEventListener('pointerdown', function (e) {
+  e.preventDefault();
+  iniciarAudio();
+  if (estado !== 'jogando' || animando || vez !== 1) return;
+  var idx = casaSobPonteiro(e);
+  if (idx >= 0) atirarJogador(idx);
+});
+renderer.domElement.addEventListener('pointermove', function (e) {
+  if (estado !== 'jogando' || vez !== 1 || animando) return;
+  var idx = casaSobPonteiro(e);
+  if (idx >= 0 && idx !== mira) {
+    mira = idx;
+    atualizarMira();
+  }
+});
+addEventListener('keydown', function (e) {
+  if (estado === 'posicionando' && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    comecarBatalha();
+    return;
+  }
+  if (estado !== 'jogando' || vez !== 1 || animando) return;
+  var r = linhaDe(mira), c = colunaDe(mira);
+  if (e.key === 'ArrowUp') r = Math.max(0, r - 1);
+  else if (e.key === 'ArrowDown') r = Math.min(9, r + 1);
+  else if (e.key === 'ArrowLeft') c = Math.max(0, c - 1);
+  else if (e.key === 'ArrowRight') c = Math.min(9, c + 1);
+  else if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    iniciarAudio();
+    atirarJogador(mira);
+    return;
+  } else return;
+  e.preventDefault();
+  mira = r * 10 + c;
+  atualizarMira();
+});
+
+/* ================= Botões ================= */
+el('btn-jogar').addEventListener('click', novaPartida);
+el('btn-embaralhar').addEventListener('click', embaralharFrota);
+el('btn-comecar').addEventListener('click', comecarBatalha);
+el('btn-som').addEventListener('click', function () {
+  somLigado = !somLigado;
+  this.textContent = somLigado ? '🔊' : '🔇';
+  if (somLigado) iniciarAudio();
+});
+el('btn-denovo').addEventListener('click', novaPartida);
+el('btn-salvar').addEventListener('click', salvarRanking);
+el('btn-sair-fim').addEventListener('click', function () { location.href = '../../'; });
+el('btn-desistir').addEventListener('click', function () { encerrarPartida('desistencia'); });
+el('campo-nome').addEventListener('keydown', function (e) { if (e.key === 'Enter') salvarRanking(); });
+
+/* ================= Câmera e disposição dos tabuleiros =================
+   Retrato: mar inimigo em cima, sua frota embaixo.
+   Paisagem: sua frota à esquerda, mar inimigo à direita. */
+var disposicaoRetrato = true;
+var alvoCameraZ = 0;
+function ajustarCamera() {
+  var aspecto = innerWidth / innerHeight;
+  camera.aspect = aspecto;
+  camera.fov = aspecto < 1 ? 52 : 44;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  disposicaoRetrato = aspecto < 1.05;
+  var elevacao;
+  if (disposicaoRetrato) {
+    grupoInimigo.position.set(0, 0, -5.45);
+    grupoJogador.position.set(0, 0, 5.45);
+    elevacao = 60 * Math.PI / 180;
+  } else {
+    grupoJogador.position.set(-5.45, 0, 0);
+    grupoInimigo.position.set(5.45, 0, 0);
+    elevacao = 52 * Math.PI / 180;
+  }
+  // Cantos dos dois tabuleiros (com altura p/ os navios)
+  var cantos = [];
+  [grupoJogador, grupoInimigo].forEach(function (grupo) {
+    [-4.92, 4.92].forEach(function (dx) {
+      [-4.92, 4.92].forEach(function (dz) {
+        [0, 1.0].forEach(function (y) {
+          cantos.push(new THREE.Vector3(grupo.position.x + dx, y, grupo.position.z + dz));
+        });
+      });
+    });
+  });
+  // Limites na tela (NDC): espaço p/ HUD/barra em cima e prompt embaixo
+  var limEsqDir = 0.98;
+  var limTopo = disposicaoRetrato ? 0.62 : 0.78;
+  var limBaixo = disposicaoRetrato ? -0.80 : -0.84;
+  var dist = 9;
+  var alvoZ = 0;
+  function projetar() {
+    cameraBase.set(0, dist * Math.sin(elevacao), dist * Math.cos(elevacao));
+    camera.position.copy(cameraBase);
+    camera.lookAt(0, 0, alvoZ);
+    camera.updateMatrixWorld();
+    var maxX = 0, minY = Infinity, maxY = -Infinity;
+    cantos.forEach(function (canto) {
+      var v = canto.clone().project(camera);
+      maxX = Math.max(maxX, Math.abs(v.x));
+      minY = Math.min(minY, v.y);
+      maxY = Math.max(maxY, v.y);
+    });
+    return { maxX: maxX, minY: minY, maxY: maxY };
+  }
+  // Afasta até caber na largura e na altura disponíveis
+  for (var i = 0; i < 90; i++) {
+    var p = projetar();
+    if (p.maxX <= limEsqDir && (p.maxY - p.minY) <= (limTopo - limBaixo)) break;
+    dist *= 1.025;
+  }
+  // Centraliza verticalmente entre os limites
+  var tanV = Math.tan(camera.fov * Math.PI / 360);
+  for (var j = 0; j < 14; j++) {
+    var q = projetar();
+    var centro = (q.maxY + q.minY) / 2;
+    var desejado = (limTopo + limBaixo) / 2;
+    var diferenca = desejado - centro;
+    if (Math.abs(diferenca) < 0.004) break;
+    alvoZ += diferenca * dist * tanV / Math.cos(elevacao) * 0.85;
+  }
+  alvoCameraZ = alvoZ;
+  projetar();
+}
+addEventListener('resize', ajustarCamera);
+
+// Rótulos HTML acompanhando as bordas dos tabuleiros
+function posicionarRotulos() {
+  if (estado !== 'jogando' && estado !== 'posicionando') return;
+  var pares = [
+    [el('rotulo-inimigo'), grupoInimigo, -5.9],
+    [el('rotulo-jogador'), grupoJogador, -5.9]
+  ];
+  pares.forEach(function (par) {
+    var pos = par[1].localToWorld(new THREE.Vector3(0, 0.1, par[2]));
+    pos.project(camera);
+    par[0].style.left = ((pos.x * 0.5 + 0.5) * innerWidth) + 'px';
+    par[0].style.top = ((-pos.y * 0.5 + 0.5) * innerHeight) + 'px';
+  });
+}
+
+/* ================= Loop principal ================= */
+function animar() {
+  requestAnimationFrame(animar);
+  var agora = performance.now();
+  if (estado === 'jogando' && ultimoRelogio) {
+    tempoPartida += (agora - ultimoRelogio) / 1000;
+    el('hud-tempo').textContent = formatarTempo(tempoPartida);
+  }
+  ultimoRelogio = agora;
+  atualizarEfeitos(agora);
+  // Chamas dos acertos pulsando e boias balançando
+  chamas.forEach(function (chama) {
+    var s = 1 + Math.sin(agora / 130 + chama.userData.fase) * 0.22;
+    chama.scale.set(s, 1 + Math.sin(agora / 110 + chama.userData.fase) * 0.3, s);
+  });
+  boias.forEach(function (boia) {
+    boia.position.y = -0.25 + Math.sin(agora / 900 + boia.userData.fase) * 0.09;
+    boia.rotation.x = Math.sin(agora / 1100 + boia.userData.fase) * 0.12;
+    boia.rotation.z = Math.cos(agora / 1000 + boia.userData.fase) * 0.12;
+  });
+  // Mira pulsando
+  if (grupoMira.visible) {
+    var pulso = 1 + Math.sin(agora / 200) * 0.07;
+    grupoMira.scale.set(pulso, 1, pulso);
+  }
+  // Vitrine na tela inicial: câmera balançando devagar
+  if (estado === 'inicio') {
+    camera.position.x = cameraBase.x + Math.sin(agora / 4500) * 2.2;
+    camera.position.y = cameraBase.y;
+    camera.position.z = cameraBase.z;
+    camera.lookAt(0, 0, alvoCameraZ);
+  }
+  posicionarRotulos();
+  renderer.render(cena, camera);
+}
+
+/* ================= Começo ================= */
+ajustarCamera();
+reconstruirNavios();
+reconstruirMarcadores();
+atualizarMira();
+atualizarHUD();
+carregarRanking(el('ranking-inicio'));
+animar();
+</script>
+
+<style>#btn-voltar-inicio{position:fixed;left:16px;bottom:16px;z-index:60;background:rgba(15,23,42,.8);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:10px 18px;font-family:Inter,sans-serif;font-weight:700;font-size:15px;cursor:pointer;backdrop-filter:blur(10px);touch-action:manipulation}
+#btn-voltar-inicio:hover{background:rgba(255,255,255,.25)}
+@media (max-width:640px){#btn-voltar-inicio{left:10px;bottom:10px;padding:9px 15px;font-size:14px}}</style>
+<button id="btn-voltar-inicio" title="Sair do jogo e voltar ao site">⬅ Sair</button>
+<script>(function(){var b=document.getElementById('btn-voltar-inicio');
+['pointerdown','touchstart','mousedown'].forEach(function(ev){b.addEventListener(ev,function(e){e.stopPropagation();},{passive:true});});
+b.addEventListener('click',function(e){e.stopPropagation();location.href='../../';});})();
+</script>
+</body>
+</html>

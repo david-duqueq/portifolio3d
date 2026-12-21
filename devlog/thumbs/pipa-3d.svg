@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f83d6"/>
+      <stop offset="0.55" stop-color="#8fd0f2"/>
+      <stop offset="1" stop-color="#fdf3df"/>
+    </linearGradient>
+    <linearGradient id="mar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1b7fb8"/>
+      <stop offset="0.8" stop-color="#2fa8d8"/>
+      <stop offset="1" stop-color="#7fd4e8"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.3" r="0.62">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <!-- laço da rabiola reutilizável -->
+    <g id="laco">
+      <polygon points="0,0 -17,-8 -17,8" />
+      <polygon points="0,0 17,-8 17,8" />
+    </g>
+    <!-- nuvem reutilizável -->
+    <g id="nuvem">
+      <ellipse cx="0" cy="0" rx="46" ry="17"/>
+      <ellipse cx="-30" cy="5" rx="30" ry="13"/>
+      <ellipse cx="32" cy="5" rx="32" ry="14"/>
+      <ellipse cx="2" cy="-11" rx="30" ry="15"/>
+    </g>
+    <!-- estrela reutilizável -->
+    <polygon id="estrela" points="0,-20 5,-7 19,-6 8,3 12,17 0,9 -12,17 -8,3 -19,-6 -5,-7"/>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#ceu)"/>
+  <rect width="640" height="360" fill="url(#brilho)"/>
+  <circle cx="74" cy="52" r="24" fill="#fff0a8"/>
+  <circle cx="74" cy="52" r="38" fill="#fff0a8" opacity="0.3"/>
+
+  <g fill="#ffffff" opacity="0.95">
+    <use href="#nuvem" transform="translate(118,128) scale(0.85)"/>
+    <use href="#nuvem" transform="translate(528,104) scale(1.05)"/>
+    <use href="#nuvem" transform="translate(452,196) scale(0.6)" opacity="0.85"/>
+  </g>
+
+  <!-- Mar, praia e cidade ao fundo -->
+  <polygon points="0,360 0,282 196,262 250,360" fill="url(#mar)"/>
+  <g stroke="#ffffff" stroke-width="3" fill="none" opacity="0.65" stroke-linecap="round">
+    <path d="M8 318 Q60 310 118 316"/>
+    <path d="M20 342 Q84 334 150 340"/>
+    <path d="M44 296 Q96 290 150 294"/>
+  </g>
+  <polygon points="196,262 236,260 306,360 250,360" fill="#f2ddae"/>
+  <polygon points="236,260 640,252 640,360 306,360" fill="#c98a63"/>
+  <g stroke="#5d6672" stroke-width="5" opacity="0.8">
+    <line x1="330" y1="360" x2="392" y2="258"/>
+    <line x1="470" y1="360" x2="500" y2="256"/>
+    <line x1="262" y1="312" x2="640" y2="300"/>
+  </g>
+  <!-- prédios -->
+  <g>
+    <rect x="520" y="196" width="52" height="92" fill="#d8cfc0"/>
+    <rect x="580" y="222" width="46" height="72" fill="#cbb894"/>
+    <rect x="468" y="232" width="40" height="58" fill="#e3d9c6"/>
+    <g fill="#7fb6d9">
+      <rect x="530" y="208" width="10" height="12"/><rect x="548" y="208" width="10" height="12"/>
+      <rect x="530" y="230" width="10" height="12"/><rect x="548" y="230" width="10" height="12"/>
+      <rect x="530" y="252" width="10" height="12"/><rect x="548" y="252" width="10" height="12"/>
+      <rect x="590" y="234" width="9" height="11"/><rect x="606" y="234" width="9" height="11"/>
+      <rect x="590" y="254" width="9" height="11"/><rect x="606" y="254" width="9" height="11"/>
+      <rect x="477" y="243" width="9" height="11"/><rect x="492" y="243" width="9" height="11"/>
+      <rect x="477" y="262" width="9" height="11"/><rect x="492" y="262" width="9" height="11"/>
+    </g>
+    <!-- antena com luz vermelha -->
+    <line x1="546" y1="196" x2="546" y2="158" stroke="#555b66" stroke-width="4"/>
+    <line x1="534" y1="172" x2="558" y2="172" stroke="#555b66" stroke-width="3"/>
+    <circle cx="546" cy="154" r="5" fill="#ff2a2a"/>
+  </g>
+  <!-- palmeira na praia -->
+  <g>
+    <path d="M212 330 Q218 300 230 282" fill="none" stroke="#8a6a45" stroke-width="6" stroke-linecap="round"/>
+    <g stroke="#2e9e4f" stroke-width="6" fill="none" stroke-linecap="round">
+      <path d="M230 282 Q206 268 190 276"/>
+      <path d="M230 282 Q222 260 206 256"/>
+      <path d="M230 282 Q242 260 258 258"/>
+      <path d="M230 282 Q254 270 268 280"/>
+    </g>
+  </g>
+
+  <!-- pássaro -->
+  <g transform="translate(452,128)">
+    <ellipse cx="0" cy="0" rx="17" ry="12" fill="#f2f4f6"/>
+    <circle cx="15" cy="-7" r="9" fill="#f2f4f6"/>
+    <polygon points="23,-8 34,-5 23,-2" fill="#f26419"/>
+    <circle cx="17" cy="-9" r="2" fill="#14161a"/>
+    <path d="M-4 -6 Q-30 -30 -52 -26 Q-30 -8 -10 2 Z" fill="#9aa3ad"/>
+    <polygon points="-16,2 -34,10 -15,11" fill="#9aa3ad"/>
+  </g>
+
+  <!-- estrelas -->
+  <g fill="#ffd94d" stroke="#a87800" stroke-width="2">
+    <use href="#estrela" transform="translate(150,196)"/>
+    <use href="#estrela" transform="translate(408,86) scale(0.8)"/>
+    <use href="#estrela" transform="translate(96,150) scale(0.65)"/>
+  </g>
+
+  <!-- Linha da pipa -->
+  <path d="M320 238 Q296 300 252 356" fill="none" stroke="#ffffff" stroke-width="2.5" opacity="0.75"/>
+
+  <!-- Rabiola com laços -->
+  <path d="M320 252 Q300 282 326 300 Q348 316 332 338" fill="none"
+        stroke="#6b4a2a" stroke-width="2.5"/>
+  <g>
+    <use href="#laco" transform="translate(312,272) rotate(-18)" fill="#ffd94d"/>
+    <use href="#laco" transform="translate(326,300) rotate(14)" fill="#1d6fd1"/>
+    <use href="#laco" transform="translate(338,324) rotate(-12) scale(0.9)" fill="#d63a2f"/>
+  </g>
+
+  <!-- Pipa colorida -->
+  <g transform="translate(320,168) rotate(-6)">
+    <polygon points="0,-84 -58,0 0,0" fill="#2ebe5a"/>
+    <polygon points="0,-84 58,0 0,0" fill="#ffd94d"/>
+    <polygon points="0,88 -58,0 0,0" fill="#1d6fd1"/>
+    <polygon points="0,88 58,0 0,0" fill="#d63a2f"/>
+    <line x1="0" y1="-84" x2="0" y2="88" stroke="#6b4a2a" stroke-width="4"/>
+    <line x1="-58" y1="0" x2="58" y2="0" stroke="#6b4a2a" stroke-width="4"/>
+  </g>
+
+  <!-- Título -->
+  <text x="320" y="62" text-anchor="middle"
+        font-family="Inter, Arial, Helvetica, sans-serif"
+        font-size="58" font-weight="900" letter-spacing="1"
+        fill="#ffffff" stroke="#08406b" stroke-width="9" paint-order="stroke">PIPA 3D</text>
+</svg>

@@ -1441,7 +1441,7 @@ function salvarRanking() {
   el('btn-salvar').disabled = true;
   el('msg-salvar').textContent = 'Salvando…';
 
-  var entrada = { n: nome, s: pontuacao(), d: Date.now(), t: Math.round(tempoPartida) };
+  var entrada = { n: nome, s: pontuacao(), d: Date.now(), t: String(Math.round(tempoPartida)) };
   fetch(URL_RANKING, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
