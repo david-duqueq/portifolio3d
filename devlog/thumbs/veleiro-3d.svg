@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a9be0"/>
+      <stop offset="0.7" stop-color="#8fd0f5"/>
+      <stop offset="1" stop-color="#d8f2ff"/>
+    </linearGradient>
+    <linearGradient id="mar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1283c4"/>
+      <stop offset="1" stop-color="#0a5a8f"/>
+    </linearGradient>
+    <polygon id="estrela" points="0,-20 5,-7 19,-6 8,3 12,17 0,9 -12,17 -8,3 -19,-6 -5,-7"/>
+    <g id="nuvem" fill="#ffffff" opacity="0.95">
+      <ellipse cx="0" cy="0" rx="42" ry="17"/>
+      <ellipse cx="-26" cy="6" rx="28" ry="13"/>
+      <ellipse cx="27" cy="6" rx="30" ry="14"/>
+    </g>
+    <g id="gaivota" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round">
+      <path d="M-22 0 Q-11 -11 0 0 Q11 -11 22 0"/>
+    </g>
+    <g id="onda" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.75">
+      <path d="M0 0 Q18 -12 38 0 Q56 10 76 0"/>
+    </g>
+  </defs>
+
+  <rect width="640" height="232" fill="url(#ceu)"/>
+  <rect y="232" width="640" height="128" fill="url(#mar)"/>
+
+  <!-- sol -->
+  <circle cx="88" cy="66" r="40" fill="#fff6c8" opacity="0.45"/>
+  <circle cx="88" cy="66" r="27" fill="#ffe98a"/>
+
+  <use href="#nuvem" transform="translate(470,58)"/>
+  <use href="#nuvem" transform="translate(196,110) scale(0.7)"/>
+  <use href="#nuvem" transform="translate(580,128) scale(0.62)"/>
+  <use href="#gaivota" transform="translate(150,150)"/>
+  <use href="#gaivota" transform="translate(520,168) scale(0.8)"/>
+  <use href="#gaivota" transform="translate(430,112) scale(0.62)"/>
+
+  <!-- ilha ao fundo -->
+  <g transform="translate(556,238)">
+    <ellipse cx="0" cy="0" rx="66" ry="15" fill="#f2dd9e"/>
+    <path d="M-46 0 Q0 -26 46 0 Z" fill="#3fae5a"/>
+    <path d="M-8 -14 Q-14 -44 -26 -56" fill="none" stroke="#8a5a2e" stroke-width="7" stroke-linecap="round"/>
+    <g stroke="#2e9e57" stroke-width="7" stroke-linecap="round" fill="none">
+      <path d="M-26 -56 Q-48 -66 -58 -54"/>
+      <path d="M-26 -56 Q-30 -78 -16 -84"/>
+      <path d="M-26 -56 Q-6 -72 6 -62"/>
+    </g>
+  </g>
+
+  <!-- rocha e boia -->
+  <g transform="translate(92,286)">
+    <ellipse cx="0" cy="16" rx="46" ry="10" fill="#ffffff" opacity="0.7"/>
+    <path d="M-36 16 L-22 -18 L2 -34 L28 -14 L38 16 Z" fill="#6a7684"/>
+    <path d="M-22 -18 L2 -34 L10 -6 L-8 4 Z" fill="#8593a1"/>
+    <ellipse cx="-4" cy="-26" rx="14" ry="6" fill="#2e9e6b"/>
+  </g>
+  <g transform="translate(520,306)">
+    <ellipse cx="0" cy="24" rx="32" ry="8" fill="#ffffff" opacity="0.7"/>
+    <path d="M-20 24 L-14 -14 L14 -14 L20 24 Z" fill="#ff7a1a"/>
+    <rect x="-17" y="-2" width="34" height="11" fill="#ffffff"/>
+    <path d="M-13 -14 L0 -36 L13 -14 Z" fill="#ff7a1a"/>
+    <circle cx="0" cy="-42" r="6" fill="#ff2a2a"/>
+  </g>
+
+  <!-- tesouros -->
+  <g fill="#ffd94d" stroke="#a87800" stroke-width="2">
+    <use href="#estrela" transform="translate(452,196) scale(0.9)"/>
+    <circle cx="168" cy="216" r="15"/>
+    <circle cx="168" cy="216" r="9" fill="#ffe98a"/>
+  </g>
+
+  <!-- ondas -->
+  <use href="#onda" transform="translate(30,332)"/>
+  <use href="#onda" transform="translate(210,344) scale(0.85)"/>
+  <use href="#onda" transform="translate(430,338)"/>
+  <use href="#onda" transform="translate(120,262) scale(0.7)"/>
+  <use href="#onda" transform="translate(470,262) scale(0.66)"/>
+
+  <!-- veleiro -->
+  <g transform="translate(320,252)">
+    <!-- esteira -->
+    <path d="M-96 44 Q0 62 104 44 L128 62 Q0 86 -122 62 Z" fill="#ffffff" opacity="0.55"/>
+    <!-- vela grande -->
+    <path d="M6 -148 L10 -34 L96 -26 Q48 -92 6 -148 Z" fill="#ffffff"/>
+    <path d="M13 -62 L66 -54 L78 -38 L14 -42 Z" fill="#ffb84d"/>
+    <!-- buja -->
+    <path d="M-4 -140 L-4 -36 L-84 -28 Q-46 -88 -4 -140 Z" fill="#ffb84d"/>
+    <!-- mastro e retranca -->
+    <rect x="-2" y="-156" width="7" height="128" rx="3" fill="#9a6a38"/>
+    <rect x="2" y="-38" width="98" height="6" rx="3" fill="#9a6a38" transform="rotate(-3 2 -38)"/>
+    <!-- flâmula -->
+    <polygon points="5,-158 46,-150 5,-142" fill="#ff5a3c"/>
+    <!-- casco -->
+    <path d="M-104 -22 L104 -22 L76 26 Q0 44 -68 26 Z" fill="#d63a2f"/>
+    <path d="M-104 -22 L104 -22 L98 -8 L-96 -8 Z" fill="#ffffff"/>
+    <rect x="-38" y="-40" width="66" height="20" rx="5" fill="#ffffff"/>
+    <rect x="-32" y="-35" width="54" height="10" rx="3" fill="#1a4a6a"/>
+  </g>
+
+  <!-- Título -->
+  <text x="320" y="60" text-anchor="middle"
+        font-family="Inter, Arial, Helvetica, sans-serif"
+        font-size="54" font-weight="900" letter-spacing="1"
+        fill="#ffffff" stroke="#04304f" stroke-width="9" paint-order="stroke">VELEIRO 3D</text>
+</svg>

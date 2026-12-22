@@ -1,0 +1,226 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a5c46"/>
+      <stop offset="0.55" stop-color="#0f3d2f"/>
+      <stop offset="1" stop-color="#07231b"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.42" r="0.62">
+      <stop offset="0" stop-color="#ffd94d" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ffd94d" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#fundo)"/>
+  <rect width="640" height="360" fill="url(#brilho)"/>
+  <g font-family="Inter, 'DejaVu Sans', sans-serif" font-weight="900" opacity="0.5">
+    <text x="46" y="86" font-size="54" fill="#37d67a">A</text>
+    <text x="556" y="76" font-size="46" fill="#ec4899">Z</text>
+    <text x="80" y="240" font-size="40" fill="#2aa8b8">M</text>
+    <text x="540" y="252" font-size="58" fill="#ff8c42">P</text>
+    <text x="116" y="152" font-size="30" fill="#ffd94d">E</text>
+    <text x="500" y="162" font-size="30" fill="#37d67a">O</text>
+  </g>
+<rect x="169" y="2" width="310" height="310" rx="14" fill="#0a2e23"/>
+<rect x="173" y="6" width="302" height="302" rx="10" fill="#1a5c46"/>
+<rect x="175" y="8" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="189.0" y="29.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">K</text>
+<rect x="205" y="8" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="219.0" y="29.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">E</text>
+<rect x="235" y="8" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="249.0" y="29.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">M</text>
+<rect x="265" y="8" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="279.0" y="29.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">U</text>
+<rect x="295" y="8" width="28" height="28" rx="4" fill="#ec4899"/>
+<text x="309.0" y="29.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">M</text>
+<rect x="325" y="8" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="339.0" y="29.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">B</text>
+<rect x="355" y="8" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="369.0" y="29.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">C</text>
+<rect x="385" y="8" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="399.0" y="29.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">R</text>
+<rect x="415" y="8" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="429.0" y="29.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">D</text>
+<rect x="445" y="8" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="459.0" y="29.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">L</text>
+<rect x="175" y="38" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="189.0" y="59.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">S</text>
+<rect x="205" y="38" width="28" height="28" rx="4" fill="#37d67a"/>
+<text x="219.0" y="59.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">G</text>
+<rect x="235" y="38" width="28" height="28" rx="4" fill="#37d67a"/>
+<text x="249.0" y="59.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">A</text>
+<rect x="265" y="38" width="28" height="28" rx="4" fill="#37d67a"/>
+<text x="279.0" y="59.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">T</text>
+<rect x="295" y="38" width="28" height="28" rx="4" fill="#ec4899"/>
+<text x="309.0" y="59.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">A</text>
+<rect x="325" y="38" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="339.0" y="59.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">B</text>
+<rect x="355" y="38" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="369.0" y="59.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">Q</text>
+<rect x="385" y="38" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="399.0" y="59.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">G</text>
+<rect x="415" y="38" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="429.0" y="59.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">B</text>
+<rect x="445" y="38" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="459.0" y="59.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">C</text>
+<rect x="175" y="68" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="189.0" y="89.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">N</text>
+<rect x="205" y="68" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="219.0" y="89.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">N</text>
+<rect x="235" y="68" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="249.0" y="89.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">C</text>
+<rect x="265" y="68" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="279.0" y="89.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">H</text>
+<rect x="295" y="68" width="28" height="28" rx="4" fill="#ec4899"/>
+<text x="309.0" y="89.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">C</text>
+<rect x="325" y="68" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="339.0" y="89.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">C</text>
+<rect x="355" y="68" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="369.0" y="89.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">R</text>
+<rect x="385" y="68" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="399.0" y="89.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">N</text>
+<rect x="415" y="68" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="429.0" y="89.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">B</text>
+<rect x="445" y="68" width="28" height="28" rx="4" fill="#ff8c42"/>
+<text x="459.0" y="89.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">E</text>
+<rect x="175" y="98" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="189.0" y="119.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">S</text>
+<rect x="205" y="98" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="219.0" y="119.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">D</text>
+<rect x="235" y="98" width="28" height="28" rx="4" fill="#ffd94d"/>
+<text x="249.0" y="119.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">P</text>
+<rect x="265" y="98" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="279.0" y="119.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">H</text>
+<rect x="295" y="98" width="28" height="28" rx="4" fill="#ec4899"/>
+<text x="309.0" y="119.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">A</text>
+<rect x="325" y="98" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="339.0" y="119.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">U</text>
+<rect x="355" y="98" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="369.0" y="119.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">U</text>
+<rect x="385" y="98" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="399.0" y="119.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">S</text>
+<rect x="415" y="98" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="429.0" y="119.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">B</text>
+<rect x="445" y="98" width="28" height="28" rx="4" fill="#ff8c42"/>
+<text x="459.0" y="119.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">L</text>
+<rect x="175" y="128" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="189.0" y="149.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">S</text>
+<rect x="205" y="128" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="219.0" y="149.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">S</text>
+<rect x="235" y="128" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="249.0" y="149.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">M</text>
+<rect x="265" y="128" width="28" height="28" rx="4" fill="#ffd94d"/>
+<text x="279.0" y="149.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">E</text>
+<rect x="295" y="128" width="28" height="28" rx="4" fill="#ec4899"/>
+<text x="309.0" y="149.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">C</text>
+<rect x="325" y="128" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="339.0" y="149.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">B</text>
+<rect x="355" y="128" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="369.0" y="149.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">H</text>
+<rect x="385" y="128" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="399.0" y="149.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">B</text>
+<rect x="415" y="128" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="429.0" y="149.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">R</text>
+<rect x="445" y="128" width="28" height="28" rx="4" fill="#ff8c42"/>
+<text x="459.0" y="149.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">E</text>
+<rect x="175" y="158" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="189.0" y="179.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">E</text>
+<rect x="205" y="158" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="219.0" y="179.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">J</text>
+<rect x="235" y="158" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="249.0" y="179.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">N</text>
+<rect x="265" y="158" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="279.0" y="179.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">E</text>
+<rect x="295" y="158" width="28" height="28" rx="4" fill="#ec4899"/>
+<text x="309.0" y="179.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">O</text>
+<rect x="325" y="158" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="339.0" y="179.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">R</text>
+<rect x="355" y="158" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="369.0" y="179.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">D</text>
+<rect x="385" y="158" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="399.0" y="179.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">S</text>
+<rect x="415" y="158" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="429.0" y="179.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">J</text>
+<rect x="445" y="158" width="28" height="28" rx="4" fill="#ff8c42"/>
+<text x="459.0" y="179.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">F</text>
+<rect x="175" y="188" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="189.0" y="209.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">R</text>
+<rect x="205" y="188" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="219.0" y="209.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">V</text>
+<rect x="235" y="188" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="249.0" y="209.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">F</text>
+<rect x="265" y="188" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="279.0" y="209.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">D</text>
+<rect x="295" y="188" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="309.0" y="209.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">S</text>
+<rect x="325" y="188" width="28" height="28" rx="4" fill="#ffd94d"/>
+<text x="339.0" y="209.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">X</text>
+<rect x="355" y="188" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="369.0" y="209.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">S</text>
+<rect x="385" y="188" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="399.0" y="209.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">U</text>
+<rect x="415" y="188" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="429.0" y="209.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">G</text>
+<rect x="445" y="188" width="28" height="28" rx="4" fill="#ff8c42"/>
+<text x="459.0" y="209.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">A</text>
+<rect x="175" y="218" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="189.0" y="239.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">L</text>
+<rect x="205" y="218" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="219.0" y="239.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">D</text>
+<rect x="235" y="218" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="249.0" y="239.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">R</text>
+<rect x="265" y="218" width="28" height="28" rx="4" fill="#2aa8b8"/>
+<text x="279.0" y="239.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">G</text>
+<rect x="295" y="218" width="28" height="28" rx="4" fill="#2aa8b8"/>
+<text x="309.0" y="239.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">I</text>
+<rect x="325" y="218" width="28" height="28" rx="4" fill="#2aa8b8"/>
+<text x="339.0" y="239.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">R</text>
+<rect x="355" y="218" width="28" height="28" rx="4" fill="#2aa8b8"/>
+<text x="369.0" y="239.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">A</text>
+<rect x="385" y="218" width="28" height="28" rx="4" fill="#2aa8b8"/>
+<text x="399.0" y="239.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">F</text>
+<rect x="415" y="218" width="28" height="28" rx="4" fill="#2aa8b8"/>
+<text x="429.0" y="239.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">A</text>
+<rect x="445" y="218" width="28" height="28" rx="4" fill="#ff8c42"/>
+<text x="459.0" y="239.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">N</text>
+<rect x="175" y="248" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="189.0" y="269.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">W</text>
+<rect x="205" y="248" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="219.0" y="269.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">C</text>
+<rect x="235" y="248" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="249.0" y="269.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">S</text>
+<rect x="265" y="248" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="279.0" y="269.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">B</text>
+<rect x="295" y="248" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="309.0" y="269.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">T</text>
+<rect x="325" y="248" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="339.0" y="269.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">G</text>
+<rect x="355" y="248" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="369.0" y="269.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">P</text>
+<rect x="385" y="248" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="399.0" y="269.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">V</text>
+<rect x="415" y="248" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="429.0" y="269.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">R</text>
+<rect x="445" y="248" width="28" height="28" rx="4" fill="#ff8c42"/>
+<text x="459.0" y="269.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">T</text>
+<rect x="175" y="278" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="189.0" y="299.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">N</text>
+<rect x="205" y="278" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="219.0" y="299.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">Y</text>
+<rect x="235" y="278" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="249.0" y="299.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">K</text>
+<rect x="265" y="278" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="279.0" y="299.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">O</text>
+<rect x="295" y="278" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="309.0" y="299.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">S</text>
+<rect x="325" y="278" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="339.0" y="299.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">O</text>
+<rect x="355" y="278" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="369.0" y="299.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">L</text>
+<rect x="385" y="278" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="399.0" y="299.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">J</text>
+<rect x="415" y="278" width="28" height="28" rx="4" fill="#f4fbf6"/>
+<text x="429.0" y="299.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">H</text>
+<rect x="445" y="278" width="28" height="28" rx="4" fill="#ff8c42"/>
+<text x="459.0" y="299.0" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" font-weight="900" fill="#173d2e" text-anchor="middle">E</text>
+<text x="320" y="348" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="34" font-weight="900" fill="#ffd94d" stroke="#07231b" stroke-width="6" paint-order="stroke" text-anchor="middle" letter-spacing="1">CAÇA-PALAVRAS 3D</text>
+</svg>

@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2560"/>
+      <stop offset="0.55" stop-color="#2a1a47"/>
+      <stop offset="1" stop-color="#170f1e"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.42" r="0.62">
+      <stop offset="0" stop-color="#ffd94d" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#ffd94d" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#fundo)"/>
+  <rect width="640" height="360" fill="url(#brilho)"/>
+
+  <!-- Dados flutuantes nas laterais -->
+  <g>
+    <g transform="rotate(-14 78 108)">
+      <rect x="38" y="68" width="80" height="80" rx="16" fill="#f7f2e7" stroke="#241536" stroke-width="3"/>
+      <circle cx="62" cy="92" r="10" fill="#241536"/><circle cx="94" cy="92" r="10" fill="#241536"/>
+      <circle cx="78" cy="108" r="10" fill="#c0392b"/>
+      <circle cx="62" cy="124" r="10" fill="#241536"/><circle cx="94" cy="124" r="10" fill="#241536"/>
+    </g>
+    <g transform="rotate(12 562 108)">
+      <rect x="522" y="68" width="80" height="80" rx="16" fill="#2b2b33" stroke="#f7f2e7" stroke-width="3"/>
+      <circle cx="546" cy="90" r="10" fill="#f7f2e7"/><circle cx="578" cy="90" r="10" fill="#f7f2e7"/>
+      <circle cx="546" cy="108" r="10" fill="#f7f2e7"/><circle cx="578" cy="108" r="10" fill="#f7f2e7"/>
+      <circle cx="546" cy="126" r="10" fill="#f7f2e7"/><circle cx="578" cy="126" r="10" fill="#f7f2e7"/>
+    </g>
+    <circle cx="78" cy="262" r="34" fill="#f5ead2" stroke="#c9a24d" stroke-width="5"/>
+    <circle cx="78" cy="262" r="17" fill="none" stroke="#c9a24d" stroke-width="4"/>
+    <circle cx="562" cy="262" r="34" fill="#2b2b33" stroke="#b03a2e" stroke-width="5"/>
+    <circle cx="562" cy="262" r="17" fill="none" stroke="#b03a2e" stroke-width="4"/>
+  </g>
+  <g fill="#ffd94d">
+    <path d="M140 52 l4 11 11 4 -11 4 -4 11 -4 -11 -11 -4 11 -4 Z"/>
+    <path d="M500 44 l3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3 Z"/>
+    <path d="M128 300 l3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3 Z"/>
+    <circle cx="512" cy="306" r="4"/>
+  </g>
+
+  <!-- Tabuleiro de gamão -->
+  <rect x="150" y="34" width="340" height="292" rx="16" fill="#4a2c17"/>
+  <rect x="160" y="44" width="320" height="272" rx="10" fill="#1f5c46"/>
+  <!-- barra central -->
+  <rect x="308" y="44" width="24" height="272" fill="#5d3a1e"/>
+  <!-- pontos: 6 colunas de cada lado da barra, largura 24.6 -->
+  <g>
+    <!-- cima esquerda: x=162..308 -->
+    <path d="M163 46 L186 46 L174.5 150 Z" fill="#e8d3a8"/>
+    <path d="M188 46 L211 46 L199.5 150 Z" fill="#9c4a2f"/>
+    <path d="M213 46 L236 46 L224.5 150 Z" fill="#e8d3a8"/>
+    <path d="M238 46 L261 46 L249.5 150 Z" fill="#9c4a2f"/>
+    <path d="M263 46 L286 46 L274.5 150 Z" fill="#e8d3a8"/>
+    <path d="M288 46 L306 46 L297 150 Z" fill="#9c4a2f"/>
+    <!-- cima direita: x=332..478 -->
+    <path d="M334 46 L357 46 L345.5 150 Z" fill="#e8d3a8"/>
+    <path d="M359 46 L382 46 L370.5 150 Z" fill="#9c4a2f"/>
+    <path d="M384 46 L407 46 L395.5 150 Z" fill="#e8d3a8"/>
+    <path d="M409 46 L432 46 L420.5 150 Z" fill="#9c4a2f"/>
+    <path d="M434 46 L457 46 L445.5 150 Z" fill="#e8d3a8"/>
+    <path d="M459 46 L477 46 L468 150 Z" fill="#9c4a2f"/>
+    <!-- baixo esquerda -->
+    <path d="M163 314 L186 314 L174.5 210 Z" fill="#9c4a2f"/>
+    <path d="M188 314 L211 314 L199.5 210 Z" fill="#e8d3a8"/>
+    <path d="M213 314 L236 314 L224.5 210 Z" fill="#9c4a2f"/>
+    <path d="M238 314 L261 314 L249.5 210 Z" fill="#e8d3a8"/>
+    <path d="M263 314 L286 314 L274.5 210 Z" fill="#9c4a2f"/>
+    <path d="M288 314 L306 314 L297 210 Z" fill="#e8d3a8"/>
+    <!-- baixo direita -->
+    <path d="M334 314 L357 314 L345.5 210 Z" fill="#9c4a2f"/>
+    <path d="M359 314 L382 314 L370.5 210 Z" fill="#e8d3a8"/>
+    <path d="M384 314 L407 314 L395.5 210 Z" fill="#9c4a2f"/>
+    <path d="M409 314 L432 314 L420.5 210 Z" fill="#e8d3a8"/>
+    <path d="M434 314 L457 314 L445.5 210 Z" fill="#9c4a2f"/>
+    <path d="M459 314 L477 314 L468 210 Z" fill="#e8d3a8"/>
+  </g>
+
+  <!-- Peças na posição inicial (simplificada) -->
+  <g stroke-width="2">
+    <!-- claras -->
+    <g fill="#f5ead2" stroke="#c9a24d">
+      <circle cx="468" cy="60" r="11"/><circle cx="468" cy="83" r="11"/>
+      <circle cx="174.5" cy="60" r="11"/><circle cx="174.5" cy="83" r="11"/><circle cx="174.5" cy="106" r="11"/>
+      <circle cx="297" cy="300" r="11"/><circle cx="297" cy="277" r="11"/><circle cx="297" cy="254" r="11"/>
+      <circle cx="345.5" cy="300" r="11"/><circle cx="345.5" cy="277" r="11"/><circle cx="345.5" cy="254" r="11"/><circle cx="345.5" cy="231" r="11"/>
+    </g>
+    <!-- escuras -->
+    <g fill="#2b2b33" stroke="#b03a2e">
+      <circle cx="468" cy="300" r="11"/><circle cx="468" cy="277" r="11"/>
+      <circle cx="174.5" cy="300" r="11"/><circle cx="174.5" cy="277" r="11"/><circle cx="174.5" cy="254" r="11"/>
+      <circle cx="345.5" cy="60" r="11"/><circle cx="345.5" cy="83" r="11"/><circle cx="345.5" cy="106" r="11"/>
+      <circle cx="297" cy="60" r="11"/><circle cx="297" cy="83" r="11"/><circle cx="297" cy="106" r="11"/>
+    </g>
+    <!-- peça na barra + destaque de captura -->
+    <circle cx="320" cy="180" r="11" fill="#f5ead2" stroke="#c9a24d"/>
+    <circle cx="420.5" cy="300" r="15" fill="none" stroke="#e23b2e" stroke-width="4"/>
+    <circle cx="420.5" cy="300" r="10" fill="#2b2b33" stroke="#b03a2e"/>
+  </g>
+</svg>
