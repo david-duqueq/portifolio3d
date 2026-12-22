@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Resta Um 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; }
+  body { font-family:'Inter', system-ui, sans-serif; background:#0d1526; color:#fff; }
+  #cena { position:fixed; inset:0; }
+  #cena canvas { display:block; touch-action:none; }
+
+  #hud {
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:none; align-items:stretch; justify-content:center; gap:8px; flex-wrap:nowrap;
+    padding:10px 12px; pointer-events:none;
+  }
+  body.jogando #hud { display:flex; }
+  .hud-caixa {
+    background:rgba(22,32,58,.88); border:1px solid rgba(255,255,255,.22);
+    border-radius:14px; padding:7px 14px; text-align:center; min-width:96px;
+  }
+  .hud-caixa .rotulo { font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#b9c8ee; }
+  .hud-caixa .valor { font-size:24px; font-weight:900; line-height:1.15; }
+  #hud-score { color:#ffd94d; }
+
+  #prompt {
+    position:fixed; left:50%; bottom:16px; transform:translateX(-50%);
+    z-index:14; pointer-events:none; text-align:center; display:none;
+    font-size:clamp(13px,3.4vw,20px); max-width:94vw; font-weight:900;
+    text-shadow:0 3px 14px rgba(0,0,0,.7); white-space:nowrap;
+    background:rgba(22,32,58,.88); padding:7px 20px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.3);
+  }
+  body.jogando #prompt { display:block; }
+
+  #aviso {
+    position:fixed; left:50%; top:30%; transform:translate(-50%,-50%) scale(.9);
+    z-index:16; pointer-events:none; text-align:center; opacity:0;
+    font-size:clamp(24px,6.2vw,48px); font-weight:900;
+    text-shadow:0 3px 16px rgba(0,0,0,.7); transition:opacity .25s, transform .25s;
+    white-space:nowrap; max-width:96vw;
+    background:rgba(22,32,58,.94); padding:14px 34px; border-radius:22px;
+    border:2px solid rgba(255,217,77,.8);
+  }
+  #aviso.mostrar { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #aviso small { display:block; font-size:clamp(14px,3.4vw,20px); font-weight:700; color:#dbe6ff; margin-top:4px; }
+
+  .flutuante {
+    position:fixed; z-index:15; pointer-events:none; font-weight:900;
+    transform:translate(-50%,-50%); text-shadow:0 2px 8px rgba(0,0,0,.85);
+    animation:sobe 1.15s ease-out forwards; white-space:nowrap;
+  }
+  @keyframes sobe {
+    0% { opacity:0; transform:translate(-50%,-30%) scale(.6); }
+    16% { opacity:1; transform:translate(-50%,-60%) scale(1.18); }
+    100% { opacity:0; transform:translate(-50%,-220%) scale(1); }
+  }
+
+  .tela {
+    position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+    padding:14px; background:radial-gradient(ellipse at center, rgba(5,10,22,.14), rgba(5,10,22,.62));
+  }
+  .tela.oculta { display:none; }
+  .painel {
+    width:min(480px, 100%); max-height:calc(100vh - 28px); overflow-y:auto;
+    background:rgba(22,32,58,.95); border:1px solid rgba(255,255,255,.18);
+    border-radius:22px; padding:26px 26px 22px; text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,.55); backdrop-filter:blur(8px);
+  }
+  .painel h1 { font-size:clamp(32px, 8vw, 46px); font-weight:900; letter-spacing:-.01em; color:#ffd94d; }
+  .painel h2 { font-size:clamp(24px, 6vw, 32px); font-weight:900; }
+  .como-jogar { color:#e6edff; font-size:15px; line-height:1.55; margin:10px 0 14px; }
+  .exemplos { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:0 0 18px; }
+  .exemplos span { background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.18);
+    border-radius:999px; padding:4px 11px; font-size:13px; font-weight:700; }
+  .exemplos b { color:#ffd94d; }
+  .botao {
+    display:block; width:100%; border:none; cursor:pointer; font-family:inherit;
+    font-size:19px; font-weight:900; padding:15px 20px; border-radius:15px;
+    background:linear-gradient(180deg,#f4845f,#d95d39); color:#fff;
+    box-shadow:0 8px 22px rgba(217,93,57,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .08s, filter .15s;
+  }
+  .botao:hover { filter:brightness(1.12); }
+  .botao:active { transform:scale(.97); }
+  .botao.secundario {
+    background:rgba(255,255,255,.1); box-shadow:none; border:1px solid rgba(255,255,255,.25);
+    font-size:16px; padding:12px 20px; margin-top:10px;
+  }
+  .botao:disabled { opacity:.45; cursor:default; filter:none; transform:none; }
+
+  .ranking { margin-top:20px; text-align:left; }
+  .ranking h3 { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#ffd94d; text-align:center; margin-bottom:8px; }
+  .ranking ol { list-style:none; }
+  .ranking li { display:flex; align-items:center; gap:10px; padding:6px 12px; border-radius:10px; font-size:15px; font-weight:600; }
+  .ranking li:nth-child(odd) { background:rgba(255,255,255,.06); }
+  .ranking .pos { width:26px; text-align:center; font-weight:900; color:#b9c8ee; }
+  .ranking li:nth-child(1) .pos { color:#ffd94d; }
+  .ranking li:nth-child(2) .pos { color:#e8edf5; }
+  .ranking li:nth-child(3) .pos { color:#f0a35e; }
+  .ranking .nome { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.04em; }
+  .ranking .pontos { font-weight:900; color:#ffd94d; }
+  .ranking .vazio { text-align:center; color:#b9c8ee; font-size:14px; padding:8px 0; }
+
+  .estatisticas { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:8px; margin:18px 0 6px; }
+  .estatisticas .caixa { background:rgba(255,255,255,.07); border-radius:14px; padding:12px 6px; }
+  .estatisticas .rotulo { font-size:9.5px; font-weight:800; letter-spacing:.11em; text-transform:uppercase; color:#b9c8ee; }
+  .estatisticas .valor { font-size:22px; font-weight:900; margin-top:2px; }
+  #score-final { font-size:56px; font-weight:900; color:#ffd94d; line-height:1.05; text-shadow:0 4px 24px rgba(255,180,0,.35); }
+  .rotulo-score { font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:#b9c8ee; margin-top:14px; }
+  #campo-nome {
+    width:100%; margin:16px 0 10px; padding:14px; border-radius:14px; text-align:center;
+    border:2px solid rgba(255,255,255,.25); background:rgba(0,0,0,.35); color:#fff;
+    font-family:inherit; font-size:19px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; outline:none;
+  }
+  #campo-nome:focus { border-color:#ffd94d; }
+  #msg-salvar { min-height:20px; font-size:14px; color:#37d67a; font-weight:700; margin-top:8px; }
+
+  #btn-som {
+    position:fixed; right:12px; bottom:12px; z-index:40; width:48px; height:48px;
+    border-radius:50%; border:1px solid rgba(255,255,255,.35); cursor:pointer;
+    background:rgba(22,32,58,.9); font-size:22px; line-height:1; backdrop-filter:blur(6px);
+  }
+  .btn-lateral {
+    position:fixed; right:12px; z-index:40; display:none;
+    border:1px solid rgba(255,255,255,.35); cursor:pointer; color:#fff;
+    background:rgba(22,32,58,.9); font-family:inherit; font-size:14px; font-weight:800;
+    padding:10px 16px; border-radius:999px; backdrop-filter:blur(6px);
+  }
+  #btn-encerrar { bottom:70px; }
+  #btn-dica { bottom:124px; }
+  #btn-desfazer { bottom:178px; }
+  body.jogando .btn-lateral { display:block; }
+  .btn-lateral:disabled { opacity:.4; cursor:default; }
+
+  #btn-proxima {
+    position:fixed; left:50%; bottom:64px; transform:translateX(-50%);
+    z-index:42; display:none; border:none; cursor:pointer; color:#fff;
+    font-family:inherit; font-size:18px; font-weight:900;
+    padding:14px 34px; border-radius:999px; white-space:nowrap;
+    background:linear-gradient(180deg,#f4845f,#d95d39);
+    box-shadow:0 10px 26px rgba(217,93,57,.55), inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  body.fase-fim #btn-proxima { display:block; }
+
+  @media (max-width:560px) {
+    .hud-caixa { min-width:0; flex:1; padding:6px 4px; border-radius:11px; }
+    .hud-caixa .valor { font-size:17px; }
+    .hud-caixa .rotulo { font-size:8px; letter-spacing:.08em; }
+    #hud { gap:5px; padding:8px; }
+    .painel { padding:20px 18px 16px; }
+    #prompt { bottom:232px; font-size:13px; padding:6px 14px; }
+    #btn-proxima { bottom:284px; font-size:16px; padding:12px 26px; }
+    .estatisticas .valor { font-size:18px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cena"></div>
+<div id="prompt"></div>
+<div id="aviso"></div>
+
+<div id="hud">
+  <div class="hud-caixa">
+    <div class="rotulo">Pontos</div>
+    <div class="valor" id="hud-score">0</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo" id="hud-fase-rotulo">Fase</div>
+    <div class="valor" id="hud-fase">1/3</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo" id="hud-pinos-rotulo">Pinos · meta 1</div>
+    <div class="valor" id="hud-pinos">32</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Tempo</div>
+    <div class="valor" id="hud-tempo">0:00</div>
+  </div>
+</div>
+
+<button class="btn-lateral" id="btn-desfazer" title="Desfazer o último salto (-10)">↩️ Desfazer −10</button>
+<button class="btn-lateral" id="btn-dica" title="Mostrar um salto promissor (-30)">💡 Dica −30</button>
+<button class="btn-lateral" id="btn-encerrar" title="Encerrar esta fase">🏁 Encerrar fase</button>
+<button id="btn-proxima">Próxima fase ▶</button>
+<button id="btn-som" title="Ligar/desligar som">🔊</button>
+
+<div class="tela" id="tela-inicio">
+  <div class="painel">
+    <h1>🔴 Resta Um 3D</h1>
+    <p class="como-jogar">O clássico <b>resta um</b> em 3 fases: <b>Cruz Clássica</b> (32 pinos, meta <b>1</b>),
+      <b>Diamante</b> (24 pinos, meta <b>5</b>) e <b>Europeu</b> (36 pinos, meta <b>2</b>).
+      <b>Toque num pino</b> e depois numa <b>casa destacada</b>: ele <b>salta</b> sobre o vizinho
+      para a casa vazia e <b>captura</b> o pino do meio. Só vale salto <b>reto</b> (sem diagonal).
+      A fase acaba quando <b>não houver mais saltos</b> — quanto <b>menos pinos restarem</b>, maior o bônus!</p>
+    <div class="exemplos">
+      <span>🦘 salto <b>10</b></span><span>🎯 meta da fase <b>1000</b></span>
+      <span>⭐ 1 pino no centro <b>+250</b></span><span>⏱️ tempo <b>até 900</b></span>
+      <span>↩️ desfazer <b>−10</b></span><span>💡 dica <b>−30</b></span>
+    </div>
+    <button class="botao" id="btn-jogar">▶ Jogar</button>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-inicio"><li class="vazio">Carregando…</li></ol>
+    </div>
+  </div>
+</div>
+
+<div class="tela oculta" id="tela-fim">
+  <div class="painel">
+    <h2 id="fim-titulo">🔴 Fim da partida!</h2>
+    <div class="rotulo-score">Sua pontuação</div>
+    <div id="score-final">0</div>
+    <div class="estatisticas">
+      <div class="caixa"><div class="rotulo">Pinos restantes</div><div class="valor" id="fim-pinos">0</div></div>
+      <div class="caixa"><div class="rotulo">Saltos</div><div class="valor" id="fim-saltos">0</div></div>
+      <div class="caixa"><div class="rotulo">Recorde</div><div class="valor" id="fim-recorde">0</div></div>
+      <div class="caixa"><div class="rotulo">Tempo</div><div class="valor" id="fim-tempo">0:00</div></div>
+    </div>
+    <input id="campo-nome" type="text" maxlength="20" placeholder="SEU NOME" autocomplete="off">
+    <button class="botao" id="btn-salvar">💾 Salvar no ranking</button>
+    <div id="msg-salvar"></div>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-fim"><li class="vazio">Carregando…</li></ol>
+    </div>
+    <button class="botao" id="btn-denovo" style="margin-top:18px">🔁 Jogar de novo</button>
+    <button class="botao secundario" id="btn-sair-fim">⬅ Sair</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   Resta Um 3D (peg solitaire) — arquivo único, 3 fases:
+   1) Cruz Clássica (inglês): 7×7 com cantos cortados, 33 casas,
+      32 pinos, centro vazio. Meta: restar 1 pino (solução
+      conhecida termina no centro).
+   2) Diamante: |r−3|+|c−3| ≤ 3, 25 casas, 24 pinos. Busca
+      exaustiva prova que o mínimo possível é 5 pinos — meta 5.
+   3) Europeu (francês): 37 casas, 36 pinos. Meta: restar 2
+      (sequência conhecida verificada por replay).
+   Regras: salto ortogonal de 2 casas sobre um pino vizinho para
+   casa vazia dentro do tabuleiro; o pino saltado é capturado.
+   A fase termina sem saltos legais (ou ao encerrar); desfazer
+   custa 10 e a dica custa 30 (exige saldo).
+   Pontos: salto 10 (máx. teórico 31+23+35 = 89 saltos = 890),
+   bônus da fase pela distância à meta (meta ou menos 1000,
+   +1 → 600, +2 → 400, +3 → 250, +4 → 150, +5 → 100, +6 → 60,
+   +7 → 30, mais → 10; máx. 3×1000 = 3000), 1 pino no centro
+   +250 por fase (máx. 750), tempo max(0, 900 − 2×segundos).
+   Teto teórico (soma dos máximos): 890+3000+750+900 = 5540;
+   cap sugerido p/ a regra do Firebase (board-resta-um): 5540.
+   Partida forte plausível (metas batidas, ~4 min): ~4.300.
+   ============================================================ */
+
+var URL_RANKING = 'https://david-duque-default-rtdb.firebaseio.com/board-resta-um.json';
+var CHAVE_RECORDE = 'restaum3d-recorde';
+var CHAVE_NOME = 'restaum3d-nome';
+var CHAVE_LOCAL = 'restaum3d-ranking-local';
+
+function el(id) { return document.getElementById(id); }
+
+/* ================= Motor de regras =================
+   tab[49]: -1 = fora do tabuleiro, 0 = casa vazia, 1 = pino.
+   índice = linha*7 + coluna; linha 0 é o fundo do tabuleiro. */
+
+var DIRECOES = [[-1, 0], [1, 0], [0, -1], [0, 1]]; // só ortogonal
+
+function casasCruz(r, c) { return (r >= 2 && r <= 4) || (c >= 2 && c <= 4); }
+function casasDiamante(r, c) { return Math.abs(r - 3) + Math.abs(c - 3) <= 3; }
+function casasEuropeu(r, c) {
+  if ((r === 0 || r === 6) && (c === 0 || c === 1 || c === 5 || c === 6)) return false;
+  if ((r === 1 || r === 5) && (c === 0 || c === 6)) return false;
+  return true;
+}
+
+/* Sequências de referência (verificadas por replay): usadas pelo
+   piloto de vídeo, pelos testes e pela dica quando o jogador está
+   seguindo a linha conhecida. Formato: [deLinha,deColuna,paraLinha,paraColuna]. */
+var FASES = [
+  {
+    nome: 'Cruz Clássica', meta: 1, casas: casasCruz,
+    solucao: [[1,3,3,3],[2,1,2,3],[4,2,2,2],[4,4,4,2],[2,4,4,4],[3,6,3,4],[5,2,3,2],[5,4,5,2],
+      [6,2,4,2],[3,2,5,2],[4,0,4,2],[0,4,2,4],[0,2,0,4],[2,0,4,0],[1,2,3,2],[3,4,5,4],
+      [4,6,4,4],[5,4,3,4],[3,4,1,4],[2,6,2,4],[6,4,6,2],[2,3,2,5],[0,4,2,4],[2,5,2,3],
+      [2,3,4,3],[4,3,4,1],[6,2,4,2],[3,2,5,2],[4,0,4,2],[5,2,3,2],[3,1,3,3]]
+  },
+  {
+    nome: 'Diamante', meta: 5, casas: casasDiamante,
+    solucao: [[1,3,3,3],[2,1,2,3],[3,3,1,3],[3,5,3,3],[5,4,3,4],[3,3,3,5],[0,3,2,3],[5,3,3,3],
+      [3,6,3,4],[4,2,2,2],[3,0,3,2],[3,3,3,1],[1,2,3,2],[3,1,3,3],[3,3,1,3],[2,5,2,3],
+      [1,3,3,3],[3,3,3,5],[4,5,2,5]]
+  },
+  {
+    nome: 'Europeu', meta: 2, casas: casasEuropeu,
+    solucao: [[1,3,3,3],[2,1,2,3],[4,2,2,2],[4,4,4,2],[2,4,4,4],[3,6,3,4],[6,3,4,3],[5,1,5,3],
+      [4,3,6,3],[5,5,5,3],[1,5,3,5],[0,4,2,4],[0,2,0,4],[3,4,5,4],[3,0,3,2],[3,2,3,4],
+      [6,4,4,4],[2,3,2,5],[2,6,2,4],[3,4,1,4],[0,4,2,4],[4,5,2,5],[2,5,2,3],[6,3,4,3],
+      [2,3,2,1],[2,0,2,2],[1,2,3,2],[3,2,5,2],[4,0,4,2],[4,3,4,1],[6,2,4,2],[4,1,4,3],
+      [4,3,4,5],[4,6,4,4]]
+  }
+];
+
+function tabuleiroInicial(fase) {
+  var tab = new Array(49).fill(-1);
+  for (var r = 0; r < 7; r++) {
+    for (var c = 0; c < 7; c++) {
+      if (FASES[fase].casas(r, c)) tab[r * 7 + c] = 1;
+    }
+  }
+  tab[3 * 7 + 3] = 0; // centro vazio
+  return tab;
+}
+
+function contarPinos(tab) {
+  var n = 0;
+  for (var i = 0; i < 49; i++) if (tab[i] === 1) n++;
+  return n;
+}
+
+// Salto legal? Origem com pino, meio com pino, destino casa vazia
+// do tabuleiro, distância ortogonal de exatamente 2.
+function saltoLegal(tab, deR, deC, paraR, paraC) {
+  var dr = paraR - deR, dc = paraC - deC;
+  if (!((Math.abs(dr) === 2 && dc === 0) || (Math.abs(dc) === 2 && dr === 0))) return false;
+  if (paraR < 0 || paraR > 6 || paraC < 0 || paraC > 6) return false;
+  if (deR < 0 || deR > 6 || deC < 0 || deC > 6) return false;
+  var meioR = deR + dr / 2, meioC = deC + dc / 2;
+  return tab[deR * 7 + deC] === 1 &&
+         tab[meioR * 7 + meioC] === 1 &&
+         tab[paraR * 7 + paraC] === 0;
+}
+
+function saltosDoPino(tab, r, c) {
+  var res = [];
+  if (tab[r * 7 + c] !== 1) return res;
+  DIRECOES.forEach(function (d) {
+    var paraR = r + 2 * d[0], paraC = c + 2 * d[1];
+    if (saltoLegal(tab, r, c, paraR, paraC)) {
+      res.push({ deR: r, deC: c, paraR: paraR, paraC: paraC,
+                 meioR: r + d[0], meioC: c + d[1] });
+    }
+  });
+  return res;
+}
+
+function todosSaltos(tab) {
+  var res = [];
+  for (var r = 0; r < 7; r++) {
+    for (var c = 0; c < 7; c++) {
+      if (tab[r * 7 + c] === 1) res = res.concat(saltosDoPino(tab, r, c));
+    }
+  }
+  return res;
+}
+
+function aplicarSalto(tab, salto) {
+  var novo = tab.slice();
+  novo[salto.deR * 7 + salto.deC] = 0;
+  novo[salto.meioR * 7 + salto.meioC] = 0;
+  novo[salto.paraR * 7 + salto.paraC] = 1;
+  return novo;
+}
+
+// Bônus da fase pelos pinos restantes em relação à meta.
+function bonusDaFase(pinosRestantes, meta) {
+  var acima = pinosRestantes - meta;
+  if (acima <= 0) return 1000;
+  var tabela = [600, 400, 250, 150, 100, 60, 30];
+  return acima <= tabela.length ? tabela[acima - 1] : 10;
+}
+
+/* Estados da linha de referência de cada fase (p/ dica/piloto):
+   ESTADOS_SOLUCAO[fase][k] = tabuleiro após k saltos da solução. */
+var ESTADOS_SOLUCAO = FASES.map(function (faseDef, f) {
+  var tab = tabuleiroInicial(f);
+  var estados = [tab.join(',')];
+  faseDef.solucao.forEach(function (s) {
+    tab = aplicarSalto(tab, { deR: s[0], deC: s[1], paraR: s[2], paraC: s[3],
+                              meioR: (s[0] + s[2]) / 2, meioC: (s[1] + s[3]) / 2 });
+    estados.push(tab.join(','));
+  });
+  return estados;
+});
+
+// Se o tabuleiro está na linha de referência, devolve o próximo
+// salto dela; senão null.
+function proximoSaltoReferencia(fase, tab) {
+  var chave = tab.join(',');
+  var k = ESTADOS_SOLUCAO[fase].indexOf(chave);
+  if (k < 0 || k >= FASES[fase].solucao.length) return null;
+  var s = FASES[fase].solucao[k];
+  return { deR: s[0], deC: s[1], paraR: s[2], paraC: s[3],
+           meioR: (s[0] + s[2]) / 2, meioC: (s[1] + s[3]) / 2 };
+}
+
+/* Dica fora da linha conhecida: busca em profundidade limitada
+   (com teto de nós) avaliando mobilidade e pinos isolados, e
+   sugere o primeiro salto mais promissor. Não promete solução. */
+function avaliarPosicao(tab) {
+  var mobilidade = todosSaltos(tab).length;
+  var isolados = 0, distCentro = 0;
+  for (var r = 0; r < 7; r++) {
+    for (var c = 0; c < 7; c++) {
+      if (tab[r * 7 + c] !== 1) continue;
+      distCentro += Math.abs(r - 3) + Math.abs(c - 3);
+      var vizinho = false;
+      DIRECOES.forEach(function (d) {
+        var rr = r + d[0], cc = c + d[1];
+        if (rr >= 0 && rr < 7 && cc >= 0 && cc < 7 && tab[rr * 7 + cc] === 1) vizinho = true;
+      });
+      if (!vizinho) isolados++;
+    }
+  }
+  return mobilidade * 6 - isolados * 9 - distCentro * 0.4;
+}
+
+function saltoSugerido(fase, tab) {
+  var referencia = proximoSaltoReferencia(fase, tab);
+  if (referencia) return referencia;
+  var saltos = todosSaltos(tab);
+  if (!saltos.length) return null;
+  var pinos = contarPinos(tab);
+  var profundidade = pinos > 22 ? 6 : pinos > 14 ? 8 : 10;
+  var nos = 0, TETO_NOS = 90000;
+  var memo = {};
+  function busca(t, prof) {
+    if (prof === 0 || nos > TETO_NOS) return avaliarPosicao(t);
+    var chave = t.join(',') + '|' + prof;
+    if (memo[chave] !== undefined) return memo[chave];
+    nos++;
+    var opcoes = todosSaltos(t);
+    if (!opcoes.length) {
+      // Travou: quanto mais pinos sobraram, pior.
+      var valor = -500 - contarPinos(t) * 40;
+      memo[chave] = valor;
+      return valor;
+    }
+    var melhor = -Infinity;
+    for (var i = 0; i < opcoes.length; i++) {
+      var v = busca(aplicarSalto(t, opcoes[i]), prof - 1);
+      if (v > melhor) melhor = v;
+      if (nos > TETO_NOS) break;
+    }
+    memo[chave] = melhor;
+    return melhor;
+  }
+  var melhorSalto = saltos[0], melhorValor = -Infinity;
+  saltos.forEach(function (salto) {
+    var v = busca(aplicarSalto(tab, salto), profundidade - 1);
+    if (v > melhorValor) { melhorValor = v; melhorSalto = salto; }
+  });
+  return melhorSalto;
+}
+</script>
+<script>
+'use strict';
+/* ================= Estado da partida ================= */
+var fase = 0;
+var tab = tabuleiroInicial(0);
+var estado = 'inicio'; // inicio | jogando | fase-fim | fim
+var animando = false;
+var selecionado = null; // {r,c}
+var destinos = []; // saltos do pino selecionado
+var dicaAtual = null; // salto sugerido destacado
+var cursor = null; // {r,c} foco do teclado
+var historico = []; // tabuleiros anteriores da fase (desfazer)
+var score = 0;
+var saltosFeitos = 0;
+var pinosPorFase = [];
+var tempoPartida = 0;
+var ultimoRelogio = 0;
+var salvo = false;
+var recorde = 0;
+var VELOCIDADE = 1; // piloto de vídeo pode acelerar
+try { recorde = parseInt(localStorage.getItem(CHAVE_RECORDE), 10) || 0; } catch (e) {}
+
+/* ================= Cena 3D ================= */
+var cena = new THREE.Scene();
+cena.background = new THREE.Color(0x0d1526);
+cena.fog = new THREE.Fog(0x0d1526, 28, 52);
+var camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 100);
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+el('cena').appendChild(renderer.domElement);
+
+cena.add(new THREE.AmbientLight(0xfff2dd, 0.55));
+var luzSol = new THREE.DirectionalLight(0xffe9c4, 0.95);
+luzSol.position.set(7, 13, 6);
+luzSol.castShadow = true;
+luzSol.shadow.mapSize.set(2048, 2048);
+luzSol.shadow.camera.left = -8; luzSol.shadow.camera.right = 8;
+luzSol.shadow.camera.top = 8; luzSol.shadow.camera.bottom = -8;
+cena.add(luzSol);
+var luzPreenchimento = new THREE.DirectionalLight(0xbcd3ff, 0.3);
+luzPreenchimento.position.set(-8, 7, -5);
+cena.add(luzPreenchimento);
+
+var mesa = new THREE.Mesh(
+  new THREE.CylinderGeometry(13, 13, 0.4, 48),
+  new THREE.MeshStandardMaterial({ color: 0x16233f, roughness: 0.95 }));
+mesa.position.y = -0.62;
+mesa.receiveShadow = true;
+cena.add(mesa);
+
+var grupoTabuleiro = new THREE.Group();
+cena.add(grupoTabuleiro);
+
+var CELULA = 1.02;
+function posicaoCasa(r, c) {
+  return new THREE.Vector3((c - 3) * CELULA, 0, (r - 3) * CELULA);
+}
+
+var alvosClicaveis = [];
+var grupoCasas = new THREE.Group();
+grupoTabuleiro.add(grupoCasas);
+
+function montarTabuleiro() {
+  while (grupoCasas.children.length) grupoCasas.remove(grupoCasas.children[0]);
+  alvosClicaveis = [];
+  var matCaixa = new THREE.MeshStandardMaterial({ color: 0x4a2c17, roughness: 0.6 });
+  var caixa = new THREE.Mesh(new THREE.BoxGeometry(8.35, 0.42, 8.35), matCaixa);
+  caixa.position.y = -0.24;
+  caixa.castShadow = true; caixa.receiveShadow = true;
+  grupoCasas.add(caixa);
+  var matCasaA = new THREE.MeshStandardMaterial({ color: 0xa9713f, roughness: 0.75 });
+  var matCasaB = new THREE.MeshStandardMaterial({ color: 0x96622f, roughness: 0.75 });
+  var matBuraco = new THREE.MeshStandardMaterial({ color: 0x35200f, roughness: 0.95 });
+  var geoCasa = new THREE.BoxGeometry(0.97, 0.12, 0.97);
+  var geoBuraco = new THREE.CylinderGeometry(0.3, 0.3, 0.05, 28);
+  var geoBorda = new THREE.TorusGeometry(0.3, 0.035, 10, 32);
+  var matBorda = new THREE.MeshStandardMaterial({ color: 0x6e451f, roughness: 0.7 });
+  for (var r = 0; r < 7; r++) {
+    for (var c = 0; c < 7; c++) {
+      if (tab[r * 7 + c] === -1) continue;
+      var casa = new THREE.Mesh(geoCasa, (r + c) % 2 === 0 ? matCasaA : matCasaB);
+      var pos = posicaoCasa(r, c);
+      casa.position.set(pos.x, 0.06, pos.z);
+      casa.receiveShadow = true;
+      casa.userData.casa = { r: r, c: c };
+      grupoCasas.add(casa);
+      alvosClicaveis.push(casa);
+      var buraco = new THREE.Mesh(geoBuraco, matBuraco);
+      buraco.position.set(pos.x, 0.125, pos.z);
+      buraco.userData.casa = { r: r, c: c };
+      grupoCasas.add(buraco);
+      var borda = new THREE.Mesh(geoBorda, matBorda);
+      borda.rotation.x = Math.PI / 2;
+      borda.position.set(pos.x, 0.13, pos.z);
+      grupoCasas.add(borda);
+    }
+  }
+}
+
+/* Pinos: base + haste + cabeça esférica, coral brilhante */
+var matPino = new THREE.MeshStandardMaterial({ color: 0xe63946, roughness: 0.3 });
+var matPinoTopo = new THREE.MeshStandardMaterial({ color: 0xff6b5e, roughness: 0.25 });
+var geoBase = new THREE.CylinderGeometry(0.27, 0.3, 0.12, 28);
+var geoHaste = new THREE.CylinderGeometry(0.15, 0.21, 0.34, 24);
+var geoCabeca = new THREE.SphereGeometry(0.24, 28, 22);
+
+function criarPinoMesh() {
+  var grupo = new THREE.Group();
+  var base = new THREE.Mesh(geoBase, matPino);
+  base.position.y = 0.06;
+  var haste = new THREE.Mesh(geoHaste, matPino);
+  haste.position.y = 0.29;
+  var cabeca = new THREE.Mesh(geoCabeca, matPinoTopo);
+  cabeca.position.y = 0.58;
+  [base, haste, cabeca].forEach(function (m) {
+    m.castShadow = true; m.receiveShadow = true;
+    grupo.add(m);
+  });
+  return grupo;
+}
+
+var grupoPinos = new THREE.Group();
+grupoTabuleiro.add(grupoPinos);
+var meshesPorCasa = {}; // indice -> mesh
+
+function reconstruirPinos() {
+  while (grupoPinos.children.length) grupoPinos.remove(grupoPinos.children[0]);
+  meshesPorCasa = {};
+  for (var i = 0; i < 49; i++) {
+    if (tab[i] !== 1) continue;
+    var r = Math.floor(i / 7), c = i % 7;
+    var mesh = criarPinoMesh();
+    var pos = posicaoCasa(r, c);
+    var elevado = selecionado && selecionado.r === r && selecionado.c === c;
+    mesh.position.set(pos.x, elevado ? 0.42 : 0.13, pos.z);
+    mesh.userData.casa = { r: r, c: c };
+    mesh.traverse(function (o) { o.userData.casa = { r: r, c: c }; });
+    grupoPinos.add(mesh);
+    meshesPorCasa[i] = mesh;
+  }
+}
+
+/* Destaques: destinos do selecionado, dica e cursor do teclado */
+var grupoDestaques = new THREE.Group();
+grupoTabuleiro.add(grupoDestaques);
+var aneisPulsantes = [];
+
+function anelDestaque(r, c, cor, raio, opacidade) {
+  var pos = posicaoCasa(r, c);
+  var anel = new THREE.Mesh(
+    new THREE.TorusGeometry(raio, 0.045, 10, 40),
+    new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: opacidade }));
+  anel.rotation.x = Math.PI / 2;
+  anel.position.set(pos.x, 0.17, pos.z);
+  anel.userData.casa = { r: r, c: c };
+  grupoDestaques.add(anel);
+  aneisPulsantes.push(anel);
+  return anel;
+}
+
+function redesenharDestaques() {
+  while (grupoDestaques.children.length) grupoDestaques.remove(grupoDestaques.children[0]);
+  aneisPulsantes = [];
+  if (estado !== 'jogando' || animando) return;
+  // Pinos que podem saltar ganham um pontinho dourado discreto
+  if (!selecionado && !dicaAtual) {
+    var vistos = {};
+    todosSaltos(tab).forEach(function (salto) {
+      var chave = salto.deR * 7 + salto.deC;
+      if (vistos[chave]) return;
+      vistos[chave] = true;
+      var pos = posicaoCasa(salto.deR, salto.deC);
+      var ponto = new THREE.Mesh(
+        new THREE.SphereGeometry(0.07, 14, 12),
+        new THREE.MeshBasicMaterial({ color: 0xffd94d, transparent: true, opacity: 0.95 }));
+      ponto.position.set(pos.x, 0.95, pos.z);
+      grupoDestaques.add(ponto);
+    });
+  }
+  if (selecionado) {
+    anelDestaque(selecionado.r, selecionado.c, 0xffd94d, 0.4, 0.95);
+    destinos.forEach(function (salto) {
+      var pos = posicaoCasa(salto.paraR, salto.paraC);
+      var fantasma = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.26, 0.26, 0.05, 28),
+        new THREE.MeshBasicMaterial({ color: 0xffd94d, transparent: true, opacity: 0.45 }));
+      fantasma.position.set(pos.x, 0.16, pos.z);
+      fantasma.userData.casa = { r: salto.paraR, c: salto.paraC };
+      grupoDestaques.add(fantasma);
+      anelDestaque(salto.paraR, salto.paraC, 0xffd94d, 0.38, 0.95);
+    });
+  }
+  if (dicaAtual) {
+    anelDestaque(dicaAtual.deR, dicaAtual.deC, 0x37d67a, 0.44, 0.98);
+    anelDestaque(dicaAtual.paraR, dicaAtual.paraC, 0x37d67a, 0.38, 0.98);
+  }
+  if (cursor) anelDestaque(cursor.r, cursor.c, 0xffffff, 0.5, 0.9);
+}
+
+/* Som */
+var audioCtx = null, somLigado = true;
+function iniciarAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function bip(freq, dur, tipo, vol, atraso) {
+  if (!somLigado || !audioCtx) return;
+  var t = audioCtx.currentTime + (atraso || 0);
+  var osc = audioCtx.createOscillator(), ganho = audioCtx.createGain();
+  osc.type = tipo || 'sine';
+  osc.frequency.setValueAtTime(freq, t);
+  ganho.gain.setValueAtTime(vol || 0.12, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(ganho).connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + dur);
+}
+function somSelecionar() { bip(620, 0.07, 'triangle', 0.09); }
+function somSaltar() {
+  bip(420, 0.1, 'triangle', 0.11);
+  bip(760, 0.12, 'triangle', 0.11, 0.12);
+  bip(240, 0.09, 'sine', 0.1, 0.24);
+}
+function somErro() { bip(160, 0.16, 'sawtooth', 0.06); }
+function somFase() { bip(784, 0.14, 'triangle', 0.13); bip(1046, 0.22, 'triangle', 0.13, 0.11); }
+function somFim(vitoria) {
+  var notas = vitoria ? [523, 659, 784, 1046, 1318] : [392, 330, 262, 196];
+  notas.forEach(function (f, i) { bip(f, 0.22, 'triangle', 0.13, i * 0.13); });
+}
+
+/* HUD / avisos */
+function formatarTempo(seg) {
+  seg = Math.max(0, Math.floor(seg));
+  return Math.floor(seg / 60) + ':' + ('0' + (seg % 60)).slice(-2);
+}
+function atualizarHUD() {
+  el('hud-score').textContent = score;
+  el('hud-fase-rotulo').textContent = FASES[fase].nome;
+  el('hud-fase').textContent = (fase + 1) + '/3';
+  el('hud-pinos-rotulo').textContent = 'Pinos · meta ' + FASES[fase].meta;
+  el('hud-pinos').textContent = contarPinos(tab);
+  el('hud-tempo').textContent = formatarTempo(tempoPartida);
+  el('btn-desfazer').disabled = !historico.length || animando ||
+    (estado !== 'jogando' && estado !== 'fase-fim');
+  el('btn-dica').disabled = estado !== 'jogando' || animando || score < 30;
+  el('btn-encerrar').disabled = estado !== 'jogando' || animando;
+}
+function mostrarPrompt(texto) { el('prompt').textContent = texto; }
+var avisoTimer = null;
+function mostrarAviso(html, ms) {
+  var aviso = el('aviso');
+  aviso.innerHTML = html;
+  aviso.classList.add('mostrar');
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(function () { aviso.classList.remove('mostrar'); }, (ms || 1500) / VELOCIDADE);
+}
+function pontosFlutuantes(r, c, texto, cor) {
+  var pos = posicaoCasa(r, c);
+  pos.y = 1.1;
+  grupoTabuleiro.localToWorld(pos);
+  pos.project(camera);
+  var div = document.createElement('div');
+  div.className = 'flutuante';
+  div.textContent = texto;
+  div.style.left = ((pos.x * 0.5 + 0.5) * innerWidth) + 'px';
+  div.style.top = ((-pos.y * 0.5 + 0.5) * innerHeight) + 'px';
+  div.style.color = cor || '#ffd94d';
+  div.style.fontSize = '26px';
+  document.body.appendChild(div);
+  setTimeout(function () { div.remove(); }, 1200);
+}
+
+/* Animação genérica de meshes */
+var animacoes = [];
+function animarMesh(mesh, para, alturaSalto, dur, aoFim, escalaFinal, atraso) {
+  animacoes.push({
+    mesh: mesh, de: mesh.position.clone(), para: para.clone(),
+    escalaDe: mesh.scale.x, escalaPara: escalaFinal === undefined ? 1 : escalaFinal,
+    inicio: performance.now() + (atraso || 0) / VELOCIDADE, dur: dur / VELOCIDADE,
+    salto: alturaSalto, aoFim: aoFim
+  });
+}
+function atualizarAnimacoes(agora) {
+  for (var i = animacoes.length - 1; i >= 0; i--) {
+    var a = animacoes[i];
+    if (agora < a.inicio) continue;
+    var t = Math.min(1, (agora - a.inicio) / a.dur);
+    var e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    a.mesh.position.lerpVectors(a.de, a.para, e);
+    a.mesh.position.y = a.de.y + (a.para.y - a.de.y) * e + Math.sin(t * Math.PI) * a.salto;
+    var esc = a.escalaDe + (a.escalaPara - a.escalaDe) * e;
+    a.mesh.scale.set(esc, esc, esc);
+    if (t >= 1) {
+      a.mesh.position.copy(a.para);
+      animacoes.splice(i, 1);
+      if (a.aoFim) a.aoFim();
+    }
+  }
+}
+var geracao = 0; // invalida timers de fases/cenários anteriores
+function esperar(ms, fn) {
+  var g = geracao;
+  setTimeout(function () { if (g === geracao) fn(); }, ms / VELOCIDADE);
+}
+</script>
+<script>
+'use strict';
+/* ================= Fluxo da partida ================= */
+function iniciarPartida() {
+  iniciarAudio();
+  geracao++;
+  fase = 0;
+  score = 0; saltosFeitos = 0; pinosPorFase = [];
+  tempoPartida = 0; salvo = false;
+  document.body.classList.add('jogando');
+  document.body.classList.remove('fase-fim');
+  el('tela-inicio').classList.add('oculta');
+  el('tela-fim').classList.add('oculta');
+  ajustarCamera();
+  iniciarFase(0);
+}
+
+function iniciarFase(n) {
+  fase = n;
+  tab = tabuleiroInicial(n);
+  estado = 'jogando';
+  animando = false; animacoes = [];
+  selecionado = null; destinos = []; dicaAtual = null; cursor = null;
+  historico = [];
+  document.body.classList.remove('fase-fim');
+  montarTabuleiro();
+  reconstruirPinos();
+  redesenharDestaques();
+  atualizarHUD();
+  mostrarAviso('🔴 Fase ' + (n + 1) + ': ' + FASES[n].nome +
+    '<small>' + contarPinos(tab) + ' pinos — meta: restar ' + FASES[n].meta + '!</small>', 1500);
+  mostrarPrompt('Toque num pino com ponto dourado e salte! 🔴');
+}
+
+function selecionar(r, c) {
+  selecionado = { r: r, c: c };
+  destinos = saltosDoPino(tab, r, c);
+  reconstruirPinos();
+  redesenharDestaques();
+  somSelecionar();
+  mostrarPrompt(destinos.length
+    ? 'Agora toque numa casa destacada para saltar! 🦘'
+    : 'Esse pino não tem salto. Escolha outro! 🔴');
+}
+
+function limparSelecao() {
+  selecionado = null; destinos = [];
+  reconstruirPinos();
+  redesenharDestaques();
+}
+
+function executarSalto(salto) {
+  if (estado !== 'jogando' || animando) return false;
+  if (!saltoLegal(tab, salto.deR, salto.deC, salto.paraR, salto.paraC)) return false;
+  historico.push(tab.slice());
+  tab = aplicarSalto(tab, salto);
+  saltosFeitos++;
+  score += 10;
+  selecionado = null; destinos = []; dicaAtual = null; cursor = null;
+  animando = true;
+  redesenharDestaques();
+  atualizarHUD();
+  pontosFlutuantes(salto.paraR, salto.paraC, '+10 🦘', '#ffd94d');
+  somSaltar();
+
+  var meshSalta = meshesPorCasa[salto.deR * 7 + salto.deC];
+  var meshCapturado = meshesPorCasa[salto.meioR * 7 + salto.meioC];
+  var posDestino = posicaoCasa(salto.paraR, salto.paraC);
+  var restantes = 0;
+  function pronto() {
+    restantes--;
+    if (restantes === 0) {
+      animando = false;
+      reconstruirPinos();
+      redesenharDestaques();
+      atualizarHUD();
+      aposSalto();
+    }
+  }
+  if (meshSalta) {
+    restantes++;
+    meshSalta.position.y = 0.42;
+    animarMesh(meshSalta, new THREE.Vector3(posDestino.x, 0.13, posDestino.z),
+               0.85, 420, pronto);
+  }
+  if (meshCapturado) {
+    restantes++;
+    var posMeio = posicaoCasa(salto.meioR, salto.meioC);
+    animarMesh(meshCapturado, new THREE.Vector3(posMeio.x, 1.15, posMeio.z),
+               0.2, 380, pronto, 0.01, 130);
+  }
+  if (!restantes) { animando = false; reconstruirPinos(); aposSalto(); }
+  return true;
+}
+
+function aposSalto() {
+  if (estado !== 'jogando') return;
+  var pinos = contarPinos(tab);
+  if (pinos === 1) {
+    mostrarPrompt('Restou um! 🎉');
+    encerrarFaseAtual(true);
+    return;
+  }
+  if (!todosSaltos(tab).length) {
+    encerrarFaseAtual(false);
+    return;
+  }
+  mostrarPrompt('Restam ' + pinos + ' pinos (meta ' + FASES[fase].meta + '). Continue! 🔴');
+}
+
+function bonusAtualDaFase() {
+  var pinos = contarPinos(tab);
+  var bonus = bonusDaFase(pinos, FASES[fase].meta);
+  if (pinos === 1 && tab[3 * 7 + 3] === 1) bonus += 250;
+  return bonus;
+}
+
+// Fase sem saltos (ou encerrada): mostra o bônus e espera o
+// jogador avançar — ainda dá para desfazer e tentar de novo.
+function encerrarFaseAtual(restouUm) {
+  if (estado !== 'jogando') return;
+  estado = 'fase-fim';
+  selecionado = null; destinos = []; dicaAtual = null;
+  document.body.classList.add('fase-fim');
+  el('btn-proxima').textContent = fase < 2 ? 'Próxima fase ▶' : 'Ver resultado 🏁';
+  reconstruirPinos();
+  redesenharDestaques();
+  atualizarHUD();
+  var pinos = contarPinos(tab);
+  var bonus = bonusAtualDaFase();
+  var centro = pinos === 1 && tab[3 * 7 + 3] === 1;
+  somFase();
+  if (restouUm && centro) {
+    mostrarAviso('⭐ Restou um no centro!<small>Bônus da fase: +' + bonus + ' (meta + centro)</small>', 2400);
+  } else if (pinos <= FASES[fase].meta) {
+    mostrarAviso('🎯 Meta batida: ' + pinos + ' pino' + (pinos === 1 ? '' : 's') +
+      '!<small>Bônus da fase: +' + bonus + '</small>', 2400);
+  } else {
+    mostrarAviso('🏁 Fase ' + (fase + 1) + ' encerrada: ' + pinos + ' pinos' +
+      '<small>Meta era ' + FASES[fase].meta + ' · bônus +' + bonus +
+      ' · ↩️ desfazer ainda vale</small>', 2400);
+  }
+  mostrarPrompt('Bônus +' + bonus + ' — avance ou desfaça para tentar melhor!');
+}
+
+function proximaFase() {
+  if (estado !== 'fase-fim') return;
+  var pinos = contarPinos(tab);
+  pinosPorFase[fase] = pinos;
+  score += bonusAtualDaFase();
+  document.body.classList.remove('fase-fim');
+  atualizarHUD();
+  if (fase < 2) iniciarFase(fase + 1);
+  else encerrarPartida();
+}
+
+function desfazer() {
+  if (animando || !historico.length) return false;
+  if (estado !== 'jogando' && estado !== 'fase-fim') return false;
+  tab = historico.pop();
+  score -= 10;
+  saltosFeitos--;
+  estado = 'jogando';
+  document.body.classList.remove('fase-fim');
+  selecionado = null; destinos = []; dicaAtual = null;
+  reconstruirPinos();
+  redesenharDestaques();
+  atualizarHUD();
+  mostrarPrompt('Salto desfeito (−10). Restam ' + contarPinos(tab) + ' pinos. ↩️');
+  return true;
+}
+
+function pedirDica() {
+  if (estado !== 'jogando' || animando || score < 30) return null;
+  var salto = saltoSugerido(fase, tab);
+  if (!salto) return null;
+  score -= 30;
+  dicaAtual = salto;
+  selecionado = null; destinos = [];
+  reconstruirPinos();
+  redesenharDestaques();
+  atualizarHUD();
+  somSelecionar();
+  mostrarPrompt('💡 Dica (−30): salte o pino do anel verde!');
+  return salto;
+}
+
+function encerrarPartida() {
+  estado = 'fim';
+  document.body.classList.remove('jogando');
+  document.body.classList.remove('fase-fim');
+  redesenharDestaques();
+  var totalPinos = pinosPorFase.reduce(function (a, b) { return a + b; }, 0);
+  var bonusTempo = Math.max(0, 900 - 2 * Math.floor(tempoPartida));
+  score += bonusTempo;
+  var titulo;
+  if (totalPinos <= 8) titulo = '🏆 Mestre do Resta Um!';
+  else if (totalPinos <= 12) titulo = '🎉 Quase perfeito!';
+  else if (totalPinos <= 18) titulo = '🔴 Bom jogo!';
+  else titulo = '🔴 Fim da partida!';
+  mostrarAviso(titulo + '<small>Restaram ' + totalPinos + ' pinos no total (metas: 1+5+2)' +
+    (bonusTempo ? ' · bônus de tempo +' + bonusTempo : '') + '</small>', 2400);
+  somFim(totalPinos <= 12);
+  if (score > recorde) {
+    recorde = score;
+    try { localStorage.setItem(CHAVE_RECORDE, String(recorde)); } catch (e) {}
+  }
+  el('fim-titulo').textContent = titulo;
+  el('score-final').textContent = score;
+  el('fim-pinos').textContent = totalPinos;
+  el('fim-saltos').textContent = saltosFeitos;
+  el('fim-recorde').textContent = recorde;
+  el('fim-tempo').textContent = formatarTempo(tempoPartida);
+  try { el('campo-nome').value = localStorage.getItem(CHAVE_NOME) || ''; } catch (e) {}
+  el('btn-salvar').disabled = false;
+  el('msg-salvar').textContent = '';
+  salvo = false;
+  atualizarHUD();
+  carregarRanking(el('ranking-fim'));
+  setTimeout(function () { if (estado === 'fim') el('tela-fim').classList.remove('oculta'); }, 1000 / VELOCIDADE);
+}
+
+/* Entrada: toque/clique e teclado */
+function tocarNaCasa(r, c) {
+  if (estado !== 'jogando' || animando) return false;
+  // Destino destacado do pino selecionado?
+  for (var i = 0; i < destinos.length; i++) {
+    if (destinos[i].paraR === r && destinos[i].paraC === c) {
+      return executarSalto(destinos[i]);
+    }
+  }
+  if (tab[r * 7 + c] === 1) {
+    if (selecionado && selecionado.r === r && selecionado.c === c) {
+      limparSelecao();
+      mostrarPrompt('Toque num pino com ponto dourado e salte! 🔴');
+    } else {
+      dicaAtual = null;
+      selecionar(r, c);
+    }
+    return true;
+  }
+  if (tab[r * 7 + c] === 0) {
+    somErro();
+    mostrarPrompt(selecionado
+      ? 'Salto inválido: pule sobre um pino vizinho até a casa destacada! 🦘'
+      : 'Primeiro toque num pino para selecionar! 🔴');
+    return false;
+  }
+  return false;
+}
+
+var raio = new THREE.Raycaster();
+renderer.domElement.addEventListener('pointerdown', function (e) {
+  e.preventDefault();
+  iniciarAudio();
+  if (estado !== 'jogando' || animando) return;
+  var ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  raio.setFromCamera(ndc, camera);
+  var alvos = raio.intersectObjects([grupoPinos, grupoDestaques].concat(alvosClicaveis), true);
+  for (var i = 0; i < alvos.length; i++) {
+    var obj = alvos[i].object;
+    while (obj && obj.userData.casa === undefined) obj = obj.parent;
+    if (obj && obj.userData.casa) {
+      tocarNaCasa(obj.userData.casa.r, obj.userData.casa.c);
+      return;
+    }
+  }
+});
+
+document.addEventListener('keydown', function (e) {
+  if (estado === 'fase-fim' && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault(); proximaFase(); return;
+  }
+  if (estado !== 'jogando' || animando) return;
+  var teclas = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+  if (teclas.indexOf(e.key) >= 0) {
+    e.preventDefault();
+    if (!cursor) cursor = { r: 3, c: 3 };
+    {
+      if (e.key === 'ArrowUp') cursor.r = Math.max(0, cursor.r - 1);
+      if (e.key === 'ArrowDown') cursor.r = Math.min(6, cursor.r + 1);
+      if (e.key === 'ArrowLeft') cursor.c = Math.max(0, cursor.c - 1);
+      if (e.key === 'ArrowRight') cursor.c = Math.min(6, cursor.c + 1);
+    }
+    redesenharDestaques();
+  } else if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    if (cursor) tocarNaCasa(cursor.r, cursor.c);
+  } else if (e.key === 'Escape') {
+    cursor = null; limparSelecao();
+  } else if (e.key === 'u' || e.key === 'U' || e.key === 'z' || e.key === 'Z') {
+    desfazer();
+  } else if (e.key === 'd' || e.key === 'D' || e.key === 'h' || e.key === 'H') {
+    pedirDica();
+  }
+});
+
+/* Ranking (Firebase com fallback local); campo t sempre string */
+function lerLocal() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_LOCAL)) || []; }
+  catch (e) { return []; }
+}
+function gravarLocal(lista) {
+  try { localStorage.setItem(CHAVE_LOCAL, JSON.stringify(lista.slice(0, 50))); } catch (e) {}
+}
+function ordenar(lista) {
+  return lista
+    .filter(function (e) { return e && typeof e.s === 'number' && e.n; })
+    .sort(function (a, b) { return b.s - a.s; })
+    .slice(0, 10);
+}
+function mostrarRanking(ol, lista) {
+  ol.innerHTML = '';
+  if (!lista.length) {
+    var vazio = document.createElement('li');
+    vazio.className = 'vazio';
+    vazio.textContent = 'Nenhuma pontuação ainda. Seja o primeiro!';
+    ol.appendChild(vazio);
+    return;
+  }
+  lista.forEach(function (entrada, i) {
+    var li = document.createElement('li');
+    var pos = document.createElement('span'); pos.className = 'pos'; pos.textContent = (i + 1) + 'º';
+    var nome = document.createElement('span'); nome.className = 'nome';
+    nome.textContent = String(entrada.n).slice(0, 20);
+    var pontos = document.createElement('span'); pontos.className = 'pontos';
+    pontos.textContent = entrada.s;
+    li.appendChild(pos); li.appendChild(nome); li.appendChild(pontos);
+    ol.appendChild(li);
+  });
+}
+function carregarRanking(ol) {
+  fetch(URL_RANKING + '?orderBy="s"&limitToLast=10')
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (dados) {
+      var lista = dados ? Object.keys(dados).map(function (k) { return dados[k]; }) : [];
+      mostrarRanking(ol, ordenar(lista));
+    })
+    .catch(function () { mostrarRanking(ol, ordenar(lerLocal())); });
+}
+function salvarRanking() {
+  if (salvo) return;
+  var nome = (el('campo-nome').value || '').trim().toUpperCase().slice(0, 20) || 'JOGADOR';
+  el('campo-nome').value = nome;
+  try { localStorage.setItem(CHAVE_NOME, nome); } catch (e) {}
+  salvo = true;
+  el('btn-salvar').disabled = true;
+  el('msg-salvar').textContent = 'Salvando…';
+  var entrada = { n: nome, s: score, d: Date.now(), t: String(formatarTempo(tempoPartida)) };
+  fetch(URL_RANKING, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entrada)
+  })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function () {
+      el('msg-salvar').textContent = '✅ Pontuação salva no ranking!';
+      carregarRanking(el('ranking-fim'));
+      carregarRanking(el('ranking-inicio'));
+    })
+    .catch(function () {
+      var lista = lerLocal();
+      lista.push(entrada);
+      lista.sort(function (a, b) { return b.s - a.s; });
+      gravarLocal(lista);
+      el('msg-salvar').textContent = '✅ Pontuação salva neste aparelho!';
+      mostrarRanking(el('ranking-fim'), ordenar(lerLocal()));
+      mostrarRanking(el('ranking-inicio'), ordenar(lerLocal()));
+    });
+}
+
+/* Botões */
+el('btn-jogar').addEventListener('click', iniciarPartida);
+el('btn-som').addEventListener('click', function () {
+  somLigado = !somLigado;
+  this.textContent = somLigado ? '🔊' : '🔇';
+  if (somLigado) iniciarAudio();
+});
+el('btn-denovo').addEventListener('click', iniciarPartida);
+el('btn-salvar').addEventListener('click', salvarRanking);
+el('btn-sair-fim').addEventListener('click', function () { location.href = '../../'; });
+el('btn-desfazer').addEventListener('click', desfazer);
+el('btn-dica').addEventListener('click', pedirDica);
+el('btn-encerrar').addEventListener('click', function () { encerrarFaseAtual(false); });
+el('btn-proxima').addEventListener('click', proximaFase);
+el('campo-nome').addEventListener('keydown', function (e) { if (e.key === 'Enter') salvarRanking(); });
+
+/* Câmera: tabuleiro inteiro na tela, celular e computador */
+function ajustarCamera() {
+  var aspecto = innerWidth / innerHeight;
+  camera.aspect = aspecto;
+  camera.fov = aspecto < 1 ? 50 : 42;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  var tanV = Math.tan(camera.fov * Math.PI / 360);
+  var meiaLarg = 4.6;
+  var meiaAlt = aspecto < 1 ? 4.3 : 4.0;
+  var dist = Math.max(meiaLarg / (tanV * aspecto), meiaAlt / tanV, 10);
+  var elevacao = 50 * Math.PI / 180;
+  camera.position.set(0, dist * Math.sin(elevacao), dist * Math.cos(elevacao));
+  camera.lookAt(0, 0, aspecto < 1 ? 0.15 : 0.3);
+}
+addEventListener('resize', ajustarCamera);
+
+/* Loop principal */
+function animar() {
+  requestAnimationFrame(animar);
+  var agora = performance.now();
+  if (estado === 'jogando' && ultimoRelogio) {
+    tempoPartida += (agora - ultimoRelogio) / 1000;
+    el('hud-tempo').textContent = formatarTempo(tempoPartida);
+  }
+  ultimoRelogio = agora;
+  atualizarAnimacoes(agora);
+  var pulso = 1 + Math.sin(agora / 220) * 0.07;
+  aneisPulsantes.forEach(function (anel) { anel.scale.set(pulso, pulso, 1); });
+  if (estado === 'inicio') {
+    var t = agora / 9000;
+    var dist = camera.position.length();
+    camera.position.x = Math.sin(t) * dist * 0.28;
+    camera.lookAt(0, 0, 0.2);
+  }
+  renderer.render(cena, camera);
+}
+
+/* Gancho de teste (não aparece para o jogador) */
+window.__jogo = {
+  estado: function () {
+    return {
+      faseJogo: estado, fase: fase, nomeFase: FASES[fase].nome,
+      meta: FASES[fase].meta, animando: animando,
+      tabuleiro: tab.slice(), pinos: contarPinos(tab),
+      score: score, saltos: saltosFeitos, tempo: Math.round(tempoPartida),
+      selecionado: selecionado, pinosPorFase: pinosPorFase.slice(),
+      saltosValidos: todosSaltos(tab).length,
+      historico: historico.length
+    };
+  },
+  saltosValidos: function () {
+    return todosSaltos(tab).map(function (s) {
+      return { de: [s.deR, s.deC], para: [s.paraR, s.paraC], meio: [s.meioR, s.meioC] };
+    });
+  },
+  saltoLegal: function (deR, deC, paraR, paraC) {
+    return saltoLegal(tab, deR, deC, paraR, paraC);
+  },
+  tocar: function (r, c) { return tocarNaCasa(r, c); },
+  saltar: function (deR, deC, paraR, paraC) {
+    return executarSalto({ deR: deR, deC: deC, paraR: paraR, paraC: paraC,
+                           meioR: (deR + paraR) / 2, meioC: (deC + paraC) / 2 });
+  },
+  // Próximo salto da linha de referência (piloto/testes), se estiver nela
+  proximoDaSolucao: function () {
+    var s = proximoSaltoReferencia(fase, tab);
+    return s ? { de: [s.deR, s.deC], para: [s.paraR, s.paraC] } : null;
+  },
+  solucao: function (f) { return FASES[f === undefined ? fase : f].solucao; },
+  desfazer: function () { return desfazer(); },
+  dica: function () {
+    var s = pedirDica();
+    return s ? { de: [s.deR, s.deC], para: [s.paraR, s.paraC] } : null;
+  },
+  encerrarFase: function () { encerrarFaseAtual(false); },
+  proximaFase: function () { proximaFase(); },
+  bonusDaFase: function (pinos, meta) { return bonusDaFase(pinos, meta); },
+  irParaFase: function (n) {
+    geracao++;
+    document.body.classList.add('jogando');
+    el('tela-inicio').classList.add('oculta');
+    el('tela-fim').classList.add('oculta');
+    iniciarFase(n);
+    return this.estado();
+  },
+  // Carrega um cenário: {fase, tabuleiro: 49 chars '#'=pino '.'=vazio
+  // ' '=fora, score, tempo, saltos} e segue o fluxo normal.
+  cenario: function (c) {
+    geracao++;
+    fase = c.fase || 0;
+    tab = c.tabuleiro.split('').map(function (ch) {
+      return ch === '#' ? 1 : ch === '.' ? 0 : -1;
+    });
+    estado = 'jogando';
+    animando = false; animacoes = [];
+    selecionado = null; destinos = []; dicaAtual = null; cursor = null;
+    historico = [];
+    if (c.score !== undefined) score = c.score;
+    if (c.tempo !== undefined) tempoPartida = c.tempo;
+    if (c.saltos !== undefined) saltosFeitos = c.saltos;
+    if (c.pinosPorFase !== undefined) pinosPorFase = c.pinosPorFase.slice();
+    document.body.classList.add('jogando');
+    document.body.classList.remove('fase-fim');
+    el('tela-inicio').classList.add('oculta');
+    el('tela-fim').classList.add('oculta');
+    montarTabuleiro();
+    reconstruirPinos();
+    redesenharDestaques();
+    atualizarHUD();
+    if (contarPinos(tab) === 1) encerrarFaseAtual(true);
+    else if (!todosSaltos(tab).length) encerrarFaseAtual(false);
+    return this.estado();
+  },
+  acelerar: function (v) { VELOCIDADE = v || 1; },
+  // Coordenadas de tela de uma casa (p/ toques reais nos testes)
+  alvoTela: function (r, c) {
+    var pos = posicaoCasa(r, c);
+    pos.y = 0.45;
+    grupoTabuleiro.localToWorld(pos);
+    pos.project(camera);
+    return { x: (pos.x * 0.5 + 0.5) * innerWidth, y: (-pos.y * 0.5 + 0.5) * innerHeight };
+  }
+};
+
+/* Começo */
+montarTabuleiro();
+reconstruirPinos();
+redesenharDestaques();
+ajustarCamera();
+atualizarHUD();
+carregarRanking(el('ranking-inicio'));
+animar();
+</script>
+
+<style>#btn-voltar-inicio{position:fixed;left:16px;bottom:16px;z-index:60;background:rgba(15,23,42,.8);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:10px 18px;font-family:Inter,sans-serif;font-weight:700;font-size:15px;cursor:pointer;backdrop-filter:blur(10px);touch-action:manipulation}
+#btn-voltar-inicio:hover{background:rgba(255,255,255,.25)}
+@media (max-width:640px){#btn-voltar-inicio{left:10px;bottom:10px;padding:9px 15px;font-size:14px}}</style>
+<button id="btn-voltar-inicio" title="Sair do jogo e voltar ao site">⬅ Sair</button>
+<script>(function(){var b=document.getElementById('btn-voltar-inicio');
+['pointerdown','touchstart','mousedown'].forEach(function(ev){b.addEventListener(ev,function(e){e.stopPropagation();},{passive:true});});
+b.addEventListener('click',function(e){e.stopPropagation();location.href='../../';});})();</script>
+</body>
+</html>
