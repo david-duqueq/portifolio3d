@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Foguete Infinito 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; }
+  body { font-family:'Inter', system-ui, sans-serif; background:#05081f; color:#fff; }
+  #cena { position:fixed; inset:0; }
+  #cena canvas { display:block; touch-action:none; }
+  #btn-sair {
+    position:fixed; left:12px; top:12px; z-index:45; cursor:pointer;
+    font-family:inherit; font-size:16px; font-weight:900; color:#fff;
+    background:rgba(8,16,48,.82); border:1px solid rgba(255,255,255,.4);
+    border-radius:999px; padding:9px 18px; backdrop-filter:blur(6px);
+    box-shadow:0 6px 18px rgba(0,0,10,.5);
+  }
+  #btn-sair:hover { filter:brightness(1.35); }
+  #btn-sair:active { transform:scale(.96); }
+  #hud {
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:none; align-items:stretch; justify-content:center; gap:8px; flex-wrap:wrap;
+    padding:10px 64px 10px 118px; pointer-events:none;
+  }
+  body.jogando #hud { display:flex; }
+  .hud-caixa {
+    background:rgba(8,16,48,.7); border:1px solid rgba(140,200,255,.35);
+    border-radius:14px; padding:6px 10px; text-align:center; min-width:74px;
+    backdrop-filter:blur(4px);
+  }
+  .hud-caixa .rotulo { font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#9fd4ff; }
+  .hud-caixa .valor { font-size:24px; font-weight:900; line-height:1.15; font-variant-numeric:tabular-nums; }
+  #hud-score { color:#ffd94d; }
+  #hud-vidas { letter-spacing:2px; }
+  #aviso {
+    position:fixed; left:50%; top:24%; transform:translate(-50%,-50%) scale(.9);
+    z-index:14; pointer-events:none; text-align:center; opacity:0;
+    font-size:clamp(26px,6vw,44px); font-weight:900; white-space:nowrap; max-width:96vw;
+    text-shadow:0 3px 14px rgba(0,0,20,.9); transition:opacity .25s, transform .25s;
+  }
+  #aviso.mostrar { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  .flutuante {
+    position:fixed; left:50%; top:52%; z-index:15; pointer-events:none; font-weight:900;
+    font-size:clamp(20px,4.5vw,30px); color:#ffd94d;
+    transform:translate(-50%,-50%); text-shadow:0 2px 8px rgba(0,0,20,.9);
+    animation:sobe 1.15s ease-out forwards; white-space:nowrap;
+  }
+  @keyframes sobe {
+    0% { opacity:0; transform:translate(-50%,-30%) scale(.6); }
+    16% { opacity:1; transform:translate(-50%,-60%) scale(1.18); }
+    100% { opacity:0; transform:translate(-50%,-230%) scale(1); }
+  }
+  #flash {
+    position:fixed; inset:0; z-index:16; pointer-events:none; opacity:0;
+    background:radial-gradient(ellipse at center, rgba(255,40,40,0) 42%, rgba(255,30,30,.55) 100%);
+    transition:opacity .45s;
+  }
+  .tela {
+    position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+    padding:14px; background:radial-gradient(ellipse at center, rgba(8,16,48,.05), rgba(8,16,48,.5));
+    overflow-y:auto;
+  }
+  .tela.oculta { display:none; }
+  .painel {
+    width:min(470px, 100%); max-height:calc(100vh - 28px); overflow-y:auto;
+    background:rgba(8,16,48,.92); border:1px solid rgba(140,200,255,.3);
+    border-radius:22px; padding:26px 26px 22px; text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,20,.6); backdrop-filter:blur(8px);
+  }
+  .painel h1 { font-size:clamp(25px, 6.5vw, 38px); font-weight:900; letter-spacing:-.01em; }
+  .painel h2 { font-size:clamp(24px, 6vw, 32px); font-weight:900; }
+  .como-jogar { color:#dceeff; font-size:15px; line-height:1.55; margin:10px 0 14px; }
+  .itens { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:0 0 18px; }
+  .itens span { background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.2);
+    border-radius:999px; padding:4px 11px; font-size:13px; font-weight:700; }
+  .itens b { color:#ffd94d; }
+  .botao {
+    display:block; width:100%; border:none; cursor:pointer; font-family:inherit;
+    font-size:19px; font-weight:900; padding:15px 20px; border-radius:15px;
+    background:linear-gradient(180deg,#2ebe5a,#1d9447); color:#fff;
+    box-shadow:0 8px 22px rgba(29,148,71,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .08s, filter .15s;
+  }
+  .botao:hover { filter:brightness(1.1); }
+  .botao:active { transform:scale(.97); }
+  .botao.secundario {
+    background:rgba(255,255,255,.1); box-shadow:none; border:1px solid rgba(255,255,255,.25);
+    font-size:16px; padding:12px 20px; margin-top:10px;
+  }
+  .botao:disabled { opacity:.45; cursor:default; filter:none; transform:none; }
+  .ranking { margin-top:20px; text-align:left; }
+  .ranking h3 { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#ffd94d; text-align:center; margin-bottom:8px; }
+  .ranking ol { list-style:none; }
+  .ranking li { display:flex; align-items:center; gap:10px; padding:6px 12px; border-radius:10px; font-size:15px; font-weight:600; }
+  .ranking li:nth-child(odd) { background:rgba(255,255,255,.06); }
+  .ranking .pos { width:26px; text-align:center; font-weight:900; color:#9fd4ff; }
+  .ranking li:nth-child(1) .pos { color:#ffd94d; }
+  .ranking li:nth-child(2) .pos { color:#e8edf5; }
+  .ranking li:nth-child(3) .pos { color:#f0a35e; }
+  .ranking .nome { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.04em; }
+  .ranking .pontos { font-weight:900; color:#ffd94d; font-variant-numeric:tabular-nums; }
+  .ranking .vazio { text-align:center; color:#9fd4ff; font-size:14px; padding:8px 0; }
+  .estatisticas { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin:18px 0 6px; }
+  .estatisticas .caixa { background:rgba(255,255,255,.07); border-radius:14px; padding:12px 8px; }
+  .estatisticas .rotulo { font-size:10px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; color:#9fd4ff; }
+  .estatisticas .valor { font-size:20px; font-weight:900; margin-top:2px; white-space:nowrap; }
+  #score-final { font-size:56px; font-weight:900; color:#ffd94d; line-height:1.05; text-shadow:0 4px 24px rgba(255,180,0,.35); }
+  .rotulo-score { font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:#9fd4ff; margin-top:14px; }
+  #campo-nome {
+    width:100%; margin:16px 0 10px; padding:14px; border-radius:14px; text-align:center;
+    border:2px solid rgba(255,255,255,.25); background:rgba(0,0,0,.35); color:#fff;
+    font-family:inherit; font-size:19px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; outline:none;
+  }
+  #campo-nome:focus { border-color:#ffd94d; }
+  #msg-salvar { min-height:20px; font-size:14px; color:#37d67a; font-weight:700; margin-top:8px; }
+  #btn-som {
+    position:fixed; right:12px; top:12px; z-index:40; width:48px; height:48px;
+    border-radius:50%; border:1px solid rgba(255,255,255,.35); cursor:pointer;
+    background:rgba(8,16,48,.75); font-size:22px; line-height:1; backdrop-filter:blur(6px);
+  }
+  #tela-pausa { background:rgba(8,16,48,.6); cursor:pointer; z-index:35; }
+  #tela-pausa .grande { font-size:clamp(28px,6vw,44px); font-weight:900; text-align:center; }
+  #tela-pausa p { margin-top:8px; color:#dceeff; font-weight:600; text-align:center; }
+  @media (max-height:700px) {
+    .painel { padding:16px 20px 14px; }
+    .como-jogar { font-size:13.5px; margin:7px 0 9px; }
+    .itens { margin-bottom:11px; }
+    #score-final { font-size:42px; }
+    .estatisticas { margin:11px 0 2px; }
+    #campo-nome { margin:10px 0 8px; padding:11px; }
+    .ranking { margin-top:12px; }
+  }
+  @media (max-width:560px) {
+    .hud-caixa { min-width:0; padding:6px 8px; border-radius:11px; }
+    .hud-caixa .valor { font-size:16px; }
+    .hud-caixa .rotulo { font-size:8.5px; }
+    #hud { gap:5px; padding:58px 8px 8px; }
+    .painel { padding:20px 18px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cena"></div>
+<div id="aviso"></div>
+<div id="flash"></div>
+<button id="btn-sair" title="Voltar para o site">⬅ Sair</button>
+
+<div id="hud">
+  <div class="hud-caixa"><div class="rotulo">Pontos</div><div class="valor" id="hud-score">0</div></div>
+  <div class="hud-caixa"><div class="rotulo">Altitude</div><div class="valor" id="hud-altitude">0 km</div></div>
+  <div class="hud-caixa"><div class="rotulo">Coletados</div><div class="valor" id="hud-coletados">🪙 0</div></div>
+  <div class="hud-caixa"><div class="rotulo">Vidas</div><div class="valor" id="hud-vidas">❤️❤️❤️</div></div>
+</div>
+
+<button id="btn-som" title="Ligar/desligar som" aria-label="Ligar ou desligar som">🔊</button>
+
+<div class="tela" id="tela-inicio">
+  <div class="painel">
+    <h1>🚀 Foguete Infinito 3D</h1>
+    <p class="como-jogar">Pilote o foguete pelo espaço! <b>Arraste o dedo</b> (ou <b>mova o mouse</b>,
+      ou use as <b>setas</b>/<b>WASD</b>) para desviar de <b>asteroides</b> ☄️,
+      <b>satélites</b> 🛰️ e <b>OVNIs</b> 🛸 — em cada fileira sempre há uma
+      <b>faixa livre</b>! Pegue <b>moedas</b>, <b>combustível</b> e <b>estrelas</b>.
+      Você tem <b>3 vidas</b> e a velocidade só aumenta!</p>
+    <div class="itens">
+      <span>📏 Distância <b>1 pt/m</b></span><span>🪙 Moeda <b>+20</b></span>
+      <span>⛽ Combustível <b>+40</b></span><span>⭐ Estrela <b>+100</b></span>
+      <span>😱 Quase! <b>+15</b></span>
+    </div>
+    <button class="botao" id="btn-jogar">▶ Decolar</button>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-inicio"><li class="vazio">Carregando…</li></ol>
+    </div>
+  </div>
+</div>
+
+<div class="tela oculta" id="tela-fim">
+  <div class="painel">
+    <h2>💥 O foguete explodiu!</h2>
+    <div class="rotulo-score">Sua pontuação</div>
+    <div id="score-final">0</div>
+    <div class="estatisticas">
+      <div class="caixa"><div class="rotulo">Altitude</div><div class="valor" id="fim-altitude">0 km</div></div>
+      <div class="caixa"><div class="rotulo">Coletados</div><div class="valor" id="fim-coletados">🪙 0</div></div>
+      <div class="caixa"><div class="rotulo">Quase! 😱</div><div class="valor" id="fim-quase">0</div></div>
+    </div>
+    <input id="campo-nome" type="text" maxlength="20" placeholder="SEU NOME" autocomplete="off">
+    <button class="botao" id="btn-salvar">💾 Salvar no ranking</button>
+    <div id="msg-salvar"></div>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-fim"><li class="vazio">Carregando…</li></ol>
+    </div>
+    <button class="botao" id="btn-denovo" style="margin-top:18px">🔁 Decolar de novo</button>
+    <button class="botao secundario" id="btn-sair-fim">⬅ Sair</button>
+  </div>
+</div>
+
+<div class="tela oculta" id="tela-pausa">
+  <div>
+    <div class="grande">⏸️ Pausado</div>
+    <p>Toque ou aperte qualquer tecla para continuar</p>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   Foguete Infinito 3D — jogo de navegador em arquivo único
+   O foguete voa sozinho para a frente pelo espaço; o jogador
+   pilota nos dois eixos: arrastar o dedo, mover o mouse ou
+   setas/WASD. Desviar de asteroides, satélites e OVNIs;
+   coletar moedas, combustível e estrelas.
+   Sempre escapável por construção: os obstáculos nascem em
+   fileiras (espaçamento ~26 unidades em z, surgem a 85 m);
+   em cada fileira pelo menos UMA das 4 faixas de altitude
+   fica livre (2 faixas ocupadas no começo, até 3 depois de
+   ~35 s), a faixa livre nunca salta mais de 2 faixas da
+   fileira anterior e o foguete manobra a ~15 un/s — cruza
+   2 faixas (5,6 un) em ~0,5 s, bem menos que os ~3 s de
+   aviso desde que a fileira surge. Dentro de uma faixa
+   ocupada também sempre há vão lateral (obstáculos da mesma
+   faixa ficam a pelo menos 4 un um do outro em x).
+   Pontuação: distância 1 pt/m + moeda 20 + combustível 40 +
+            estrela 100 + "quase!" (passar raspando) 15.
+   Velocidade 15 -> 30 un/s. Cap do board (padrão dos
+   infinitos): 500.000.
+   3 vidas: cada colisão custa 1 (2 s de invencibilidade).
+   ============================================================ */
+
+var FAIXAS_Y = [3.4, 6.2, 9.0, 11.8];       // faixas de altitude
+var LIMITE_Y_MIN = 2.6, LIMITE_Y_MAX = 12.6;
+var RAIO_FOGUETE = 0.95;
+var VEL_INICIAL = 15, VEL_MAXIMA = 30;
+var BONUS = { moeda: 20, combustivel: 40, estrela: 100 };
+var BONUS_QUASE = 15;
+var VIDAS_INICIAIS = 3;
+var URL_RANKING = 'https://david-duque-default-rtdb.firebaseio.com/board-foguete.json';
+var CHAVE_LOCAL = 'foguete3d_board_local';
+var CHAVE_NOME = 'foguete3d_nome';
+
+function el(id) { return document.getElementById(id); }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function aleatorio(a, b) { return a + Math.random() * (b - a); }
+function material(cor) { return new THREE.MeshLambertMaterial({ color: cor }); }
+
+var estado = 'inicio'; // inicio | jogando | pausado | explodindo | fim
+var foguete = { x: 0, y: 7.6, vx: 0, vy: 0 };
+var alvoX = 0, alvoY = 7.6, usandoAlvo = false;
+var teclas = { esq: false, dir: false, cima: false, baixo: false };
+var limiteX = 11;
+var velocidade = VEL_INICIAL;
+var distancia = 0, bonus = 0, coletados = 0, quase = 0;
+var vidas = VIDAS_INICIAIS;
+var tempoPartida = 0, tempoTotal = 0, avisoAte = 0;
+var invencivelAte = 0, tempoExplodindo = 0, tremor = 0, salvo = false;
+var timerFileira = 1.4, ultimaFaixaLivre = 1, proximoBip = 6;
+
+function pontuacao() { return Math.floor(distancia) + bonus; }
+function altitudeKm() { return Math.floor(distancia * 10); } // 1 un = 10 km de altitude
+
+// ---------- Cena ----------
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+el('cena').appendChild(renderer.domElement);
+var canvas = renderer.domElement;
+
+var cena = new THREE.Scene();
+cena.fog = new THREE.Fog(0x05081f, 55, 175);
+var camera = new THREE.PerspectiveCamera(55, 1, 0.1, 900);
+
+cena.add(new THREE.HemisphereLight(0xbdd8ff, 0x1a1440, 0.85));
+var luzSol = new THREE.DirectionalLight(0xfff2d8, 1.15);
+luzSol.position.set(30, 45, 35);
+cena.add(luzSol);
+var luzMotor = new THREE.PointLight(0xff8a2a, 1.4, 16);
+cena.add(luzMotor);
+
+// Céu espacial (gradiente escuro) que segue a câmera
+var grupoFundo = new THREE.Group();
+cena.add(grupoFundo);
+(function criarFundo() {
+  var mat = new THREE.ShaderMaterial({
+    fog: false, depthWrite: false,
+    uniforms: {
+      topo:  { value: new THREE.Color(0x02030f) },
+      meio:  { value: new THREE.Color(0x0a1140) },
+      baixo: { value: new THREE.Color(0x1c1a55) }
+    },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: [
+      'uniform vec3 topo; uniform vec3 meio; uniform vec3 baixo; varying vec2 vUv;',
+      'void main(){',
+      '  vec3 cor = vUv.y < 0.42 ? mix(baixo, meio, vUv.y / 0.42) : mix(meio, topo, (vUv.y - 0.42) / 0.58);',
+      '  gl_FragColor = vec4(cor, 1.0);',
+      '}'
+    ].join('\n')
+  });
+  var fundo = new THREE.Mesh(new THREE.PlaneGeometry(1400, 560), mat);
+  fundo.position.set(0, 90, -320);
+  grupoFundo.add(fundo);
+})();
+
+// ---------- Texturas de canvas ----------
+function texturaCanvas(desenhar, tamanho) {
+  var c = document.createElement('canvas');
+  c.width = c.height = tamanho || 256;
+  desenhar(c.getContext('2d'), c.width);
+  var tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+var texBrilhoP = texturaCanvas(function (g) {
+  var grad = g.createRadialGradient(128, 128, 8, 128, 128, 120);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.4, 'rgba(255,255,255,0.55)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 256, 256);
+});
+texBrilhoP.wrapS = texBrilhoP.wrapT = THREE.ClampToEdgeWrapping;
+
+// ---------- Estrelas de fundo (duas camadas que passam) ----------
+var camadasEstrelas = [];
+function criarCamadaEstrelas(quantidade, tamanho, espalhaX, espalhaY, fatorVel) {
+  var pos = new Float32Array(quantidade * 3);
+  var cor = new Float32Array(quantidade * 3);
+  var cTmp = new THREE.Color();
+  var cores = [0xffffff, 0xcfe6ff, 0xffe9b8, 0xffd0e0];
+  for (var i = 0; i < quantidade; i++) {
+    pos[i * 3] = aleatorio(-espalhaX, espalhaX);
+    pos[i * 3 + 1] = aleatorio(-6, espalhaY);
+    pos[i * 3 + 2] = aleatorio(-190, 14);
+    cTmp.set(cores[Math.floor(Math.random() * cores.length)]);
+    cor[i * 3] = cTmp.r; cor[i * 3 + 1] = cTmp.g; cor[i * 3 + 2] = cTmp.b;
+  }
+  var geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(cor, 3));
+  var pontos = new THREE.Points(geo, new THREE.PointsMaterial({
+    size: tamanho, map: texBrilhoP, transparent: true, opacity: 0.95,
+    depthWrite: false, alphaTest: 0.02, vertexColors: true, fog: false
+  }));
+  pontos.frustumCulled = false;
+  cena.add(pontos);
+  camadasEstrelas.push({ geo: geo, pos: pos, quantidade: quantidade,
+                         espalhaX: espalhaX, espalhaY: espalhaY, fatorVel: fatorVel });
+}
+criarCamadaEstrelas(650, 0.55, 130, 95, 0.22);   // longe, devagar
+criarCamadaEstrelas(320, 0.95, 55, 42, 0.55);    // perto, mais rápido
+function atualizarEstrelas(dt, vel) {
+  camadasEstrelas.forEach(function (camada) {
+    for (var i = 0; i < camada.quantidade; i++) {
+      camada.pos[i * 3 + 2] += vel * camada.fatorVel * dt;
+      if (camada.pos[i * 3 + 2] > 14) {
+        camada.pos[i * 3 + 2] -= 204;
+        camada.pos[i * 3] = aleatorio(-camada.espalhaX, camada.espalhaX);
+        camada.pos[i * 3 + 1] = aleatorio(-6, camada.espalhaY);
+      }
+    }
+    camada.geo.attributes.position.needsUpdate = true;
+  });
+}
+
+// ---------- Planetas e nebulosas passando ----------
+var decorativos = [];
+var PALETAS_PLANETA = [
+  { base: '#3a9bd8', faixa: '#2a7fc4', faixa2: '#7fd35e' },   // tipo Terra
+  { base: '#e8b878', faixa: '#c98a4a', faixa2: '#f2d8a8' },   // tipo Júpiter
+  { base: '#d86a4a', faixa: '#b84a2e', faixa2: '#f0a878' },   // tipo Marte
+  { base: '#7fd8d0', faixa: '#4ab8b0', faixa2: '#c8f2ec' },   // gelado
+  { base: '#b88ae8', faixa: '#8a5ec4', faixa2: '#e0c8f7' }    // roxo
+];
+function texturaPlaneta(paleta) {
+  var tex = texturaCanvas(function (g, t) {
+    g.fillStyle = paleta.base;
+    g.fillRect(0, 0, t, t);
+    for (var i = 0; i < 9; i++) {
+      g.fillStyle = i % 2 ? paleta.faixa : paleta.faixa2;
+      g.globalAlpha = 0.5;
+      var y = (i / 9) * t + aleatorio(-6, 6);
+      g.fillRect(0, y, t, aleatorio(10, 30));
+    }
+    g.globalAlpha = 0.35;
+    for (var j = 0; j < 26; j++) {
+      g.fillStyle = Math.random() < 0.5 ? paleta.faixa : paleta.faixa2;
+      g.beginPath();
+      g.ellipse(Math.random() * t, Math.random() * t, aleatorio(12, 44), aleatorio(5, 14), 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+  }, 256);
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  return tex;
+}
+function criarPlaneta() {
+  var grupo = new THREE.Group();
+  var paleta = PALETAS_PLANETA[Math.floor(Math.random() * PALETAS_PLANETA.length)];
+  var raio = aleatorio(4.5, 9);
+  var esfera = new THREE.Mesh(new THREE.SphereGeometry(raio, 28, 22),
+    new THREE.MeshLambertMaterial({ map: texturaPlaneta(paleta), emissive: 0x181828 }));
+  grupo.add(esfera);
+  if (Math.random() < 0.4) {  // anel tipo Saturno
+    var anel = new THREE.Mesh(new THREE.RingGeometry(raio * 1.35, raio * 2.05, 40),
+      new THREE.MeshBasicMaterial({ color: 0xe8d8b0, transparent: true, opacity: 0.55,
+                                    side: THREE.DoubleSide, fog: false }));
+    anel.rotation.x = Math.PI / 2.35;
+    anel.rotation.y = 0.25;
+    grupo.add(anel);
+  }
+  if (Math.random() < 0.5) {  // lua companheira
+    var lua = new THREE.Mesh(new THREE.SphereGeometry(raio * 0.28, 16, 12), material(0xc8ccd4));
+    lua.position.set(raio * 1.7, raio * 0.55, 0);
+    grupo.add(lua);
+  }
+  grupo.userData.raio = raio;
+  return grupo;
+}
+function criarNebulosa() {
+  var cores = ['124,80,220', '40,160,220', '230,90,160', '50,200,170'];
+  var cor = cores[Math.floor(Math.random() * cores.length)];
+  var tex = texturaCanvas(function (g, t) {
+    for (var i = 0; i < 7; i++) {
+      var x = t / 2 + aleatorio(-60, 60), y = t / 2 + aleatorio(-60, 60);
+      var r = aleatorio(45, 105);
+      var grad = g.createRadialGradient(x, y, 4, x, y, r);
+      grad.addColorStop(0, 'rgba(' + cor + ',0.22)');
+      grad.addColorStop(1, 'rgba(' + cor + ',0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, t, t);
+    }
+  }, 256);
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  var sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: tex, transparent: true, depthWrite: false, fog: false }));
+  var s = aleatorio(55, 95);
+  sprite.scale.set(s, s * 0.72, 1);
+  return sprite;
+}
+function reciclarDecorativo(d, zInicial) {
+  var lado = Math.random() < 0.5 ? -1 : 1;
+  if (d.tipo === 'planeta') {
+    d.mesh.position.set(lado * aleatorio(38, 72), aleatorio(-4, 40), zInicial);
+  } else {
+    d.mesh.position.set(aleatorio(-70, 70), aleatorio(6, 42), zInicial);
+  }
+}
+(function criarDecorativos() {
+  var i, d;
+  for (i = 0; i < 4; i++) {
+    d = { mesh: criarPlaneta(), tipo: 'planeta', giro: aleatorio(0.01, 0.05) };
+    reciclarDecorativo(d, -40 - i * 48 + aleatorio(-14, 14));
+    cena.add(d.mesh);
+    decorativos.push(d);
+  }
+  for (i = 0; i < 5; i++) {
+    d = { mesh: criarNebulosa(), tipo: 'nebulosa', giro: 0 };
+    reciclarDecorativo(d, aleatorio(-200, -60));
+    cena.add(d.mesh);
+    decorativos.push(d);
+  }
+})();
+
+// ---------- O foguete ----------
+var fogueteMesh = new THREE.Group();
+var chama, chamaMiolo, corpoFoguete;
+(function criarFoguete() {
+  var matBranco = new THREE.MeshStandardMaterial({ color: 0xf2f5f9, roughness: 0.35, metalness: 0.25 });
+  var matVermelho = new THREE.MeshStandardMaterial({ color: 0xd63a2f, roughness: 0.45, metalness: 0.2 });
+  var matMetal = new THREE.MeshStandardMaterial({ color: 0x8a94a3, roughness: 0.35, metalness: 0.75 });
+
+  corpoFoguete = new THREE.Group();
+  // Corpo principal (cilindro + ogiva)
+  var corpo = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 2.1, 22), matBranco);
+  corpo.position.y = 0.15;
+  corpoFoguete.add(corpo);
+  var ogiva = new THREE.Mesh(new THREE.SphereGeometry(0.62, 22, 16), matBranco);
+  ogiva.scale.set(1, 1.9, 1);
+  ogiva.position.y = 1.55;
+  corpoFoguete.add(ogiva);
+  var ponta = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.85, 18), matVermelho);
+  ponta.position.y = 2.62;
+  corpoFoguete.add(ponta);
+  // Faixas coloridas no corpo
+  var faixa1 = new THREE.Mesh(new THREE.CylinderGeometry(0.645, 0.655, 0.34, 22), matVermelho);
+  faixa1.position.y = 0.72;
+  corpoFoguete.add(faixa1);
+  var faixa2 = new THREE.Mesh(new THREE.CylinderGeometry(0.685, 0.7, 0.3, 22),
+    new THREE.MeshStandardMaterial({ color: 0x2a7fd4, roughness: 0.45, metalness: 0.2 }));
+  faixa2.position.y = -0.62;
+  corpoFoguete.add(faixa2);
+  // Janela (vigia) virada p/ a câmera
+  var aro = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.09, 10, 22), matMetal);
+  aro.position.set(0, 1.05, 0.58);
+  corpoFoguete.add(aro);
+  var vidro = new THREE.Mesh(new THREE.CircleGeometry(0.3, 22),
+    new THREE.MeshStandardMaterial({ color: 0x7fd4ff, roughness: 0.1, metalness: 0.4,
+                                     emissive: 0x1a4a6b }));
+  vidro.position.set(0, 1.05, 0.59);
+  corpoFoguete.add(vidro);
+  var brilhoVidro = new THREE.Mesh(new THREE.CircleGeometry(0.1, 12),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 }));
+  brilhoVidro.position.set(-0.1, 1.16, 0.6);
+  corpoFoguete.add(brilhoVidro);
+  // Aletas (3)
+  for (var i = 0; i < 3; i++) {
+    var ang = (i / 3) * Math.PI * 2 + Math.PI / 2;
+    var forma = new THREE.Shape();
+    forma.moveTo(0, 0.55);
+    forma.quadraticCurveTo(0.72, 0.1, 0.78, -0.85);
+    forma.lineTo(0, -0.85);
+    forma.closePath();
+    var aleta = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(forma, { depth: 0.12, bevelEnabled: false }), matVermelho);
+    aleta.position.set(Math.cos(ang) * 0.55, -0.55, Math.sin(ang) * 0.55);
+    aleta.rotation.y = -ang + Math.PI / 2;
+    aleta.translateZ(-0.06);
+    corpoFoguete.add(aleta);
+  }
+  // Bocal do motor
+  var bocal = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.55, 0.62, 18, 1, true), matMetal);
+  bocal.position.y = -1.2;
+  corpoFoguete.add(bocal);
+  var bocalFundo = new THREE.Mesh(new THREE.CircleGeometry(0.34, 18),
+    new THREE.MeshBasicMaterial({ color: 0xffd94d }));
+  bocalFundo.rotation.x = Math.PI / 2;
+  bocalFundo.position.y = -1.02;
+  corpoFoguete.add(bocalFundo);
+  fogueteMesh.add(corpoFoguete);
+
+  // Chama do motor (cone externo + miolo)
+  chama = new THREE.Mesh(new THREE.ConeGeometry(0.52, 2.1, 16),
+    new THREE.MeshBasicMaterial({ color: 0xff7a1e, transparent: true, opacity: 0.92 }));
+  chama.rotation.x = Math.PI;
+  chama.position.y = -2.35;
+  fogueteMesh.add(chama);
+  chamaMiolo = new THREE.Mesh(new THREE.ConeGeometry(0.27, 1.35, 14),
+    new THREE.MeshBasicMaterial({ color: 0xffe98a, transparent: true, opacity: 0.95 }));
+  chamaMiolo.rotation.x = Math.PI;
+  chamaMiolo.position.y = -2.0;
+  fogueteMesh.add(chamaMiolo);
+})();
+cena.add(fogueteMesh);
+
+function atualizarVisualFoguete(dt) {
+  fogueteMesh.position.set(foguete.x, foguete.y, 0);
+  var balanco = Math.sin(tempoTotal * 2.1) * 0.02;
+  fogueteMesh.rotation.z = clamp(-foguete.vx * 0.045, -0.55, 0.55) + balanco +
+    (estado === 'explodindo' ? tempoExplodindo * 2.4 : 0);
+  fogueteMesh.rotation.x = clamp(foguete.vy * 0.03, -0.4, 0.4) +
+    (estado === 'explodindo' ? tempoExplodindo * 1.6 : 0);
+  fogueteMesh.rotation.y = clamp(-foguete.vx * 0.03, -0.4, 0.4);
+  // Chama tremulando (maior com a velocidade)
+  var ligada = estado !== 'explodindo' && estado !== 'fim';
+  chama.visible = chamaMiolo.visible = ligada;
+  if (ligada) {
+    var forca = 0.85 + (velocidade - VEL_INICIAL) / (VEL_MAXIMA - VEL_INICIAL) * 0.45;
+    var tremula = 0.9 + Math.random() * 0.25;
+    chama.scale.set(tremula, forca * (0.92 + Math.random() * 0.3), tremula);
+    chamaMiolo.scale.set(tremula, forca * (0.9 + Math.random() * 0.35), tremula);
+    luzMotor.intensity = 1.2 + Math.random() * 0.7;
+  } else {
+    luzMotor.intensity = 0;
+  }
+  luzMotor.position.set(foguete.x, foguete.y - 2.2, 1.5);
+  var piscando = estado === 'jogando' && tempoTotal < invencivelAte;
+  corpoFoguete.visible = !piscando || Math.floor(tempoTotal * 9) % 2 === 0;
+  // Fumaça/brilhos do escape
+  if ((estado === 'jogando' || estado === 'inicio') && Math.random() < 0.85) {
+    soltarParticula(
+      foguete.x + aleatorio(-0.25, 0.25), foguete.y - 3.1, aleatorio(-0.2, 0.2),
+      aleatorio(-0.7, 0.7) - foguete.vx * 0.25, aleatorio(-7, -4.5), aleatorio(2, 6),
+      aleatorio(0.35, 0.8),
+      Math.random() < 0.6 ? 0xffa02a : 0xffe98a);
+  }
+}
+
+// ---------- Obstáculos e coletáveis ----------
+var obstaculos = [];   // { grupo, tipo, x, y, z, raio, fase, minDist, resolvido, derivaX, giro }
+var coletaveis = [];   // { grupo, tipo, x, y, z, coletado }
+
+var geoAsteroideBase = (function () {
+  var geo = new THREE.IcosahedronGeometry(1, 1);
+  var pos = geo.attributes.position;
+  var v = new THREE.Vector3();
+  var desloc = {};
+  for (var i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    var chave = v.x.toFixed(3) + ',' + v.y.toFixed(3) + ',' + v.z.toFixed(3);
+    if (!(chave in desloc)) desloc[chave] = aleatorio(0.72, 1.22);
+    v.multiplyScalar(desloc[chave]);
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  geo.computeVertexNormals();
+  return geo;
+})();
+function criarAsteroide() {
+  var grupo = new THREE.Group();
+  var tons = [0x8a7a68, 0x7a6a5c, 0x9a8a7a, 0x6e6258];
+  var rocha = new THREE.Mesh(geoAsteroideBase,
+    new THREE.MeshLambertMaterial({ color: tons[Math.floor(Math.random() * tons.length)],
+                                    flatShading: true }));
+  var s = aleatorio(0.95, 1.3);
+  rocha.scale.set(s, s * aleatorio(0.8, 1.05), s);
+  grupo.add(rocha);
+  // craterinhas
+  for (var i = 0; i < 3; i++) {
+    var cratera = new THREE.Mesh(new THREE.SphereGeometry(aleatorio(0.16, 0.3), 8, 6),
+      material(0x5a4f44));
+    var ang = Math.random() * Math.PI * 2;
+    cratera.position.set(Math.cos(ang) * s * 0.82, aleatorio(-0.5, 0.5) * s, Math.sin(ang) * s * 0.82);
+    grupo.add(cratera);
+  }
+  grupo.userData.escala = s;
+  return grupo;
+}
+var texPainelSolar = texturaCanvas(function (g, t) {
+  g.fillStyle = '#1a3a8a';
+  g.fillRect(0, 0, t, t);
+  g.strokeStyle = '#7fb8ff';
+  g.lineWidth = 3;
+  var celula = t / 4;
+  for (var i = 0; i <= 4; i++) {
+    g.beginPath(); g.moveTo(i * celula, 0); g.lineTo(i * celula, t); g.stroke();
+    g.beginPath(); g.moveTo(0, i * celula); g.lineTo(t, i * celula); g.stroke();
+  }
+  g.fillStyle = 'rgba(190,225,255,0.28)';
+  g.fillRect(0, 0, t, t * 0.32);
+}, 128);
+function criarSatelite() {
+  var grupo = new THREE.Group();
+  var corpo = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 1.5),
+    new THREE.MeshStandardMaterial({ color: 0xd8a83a, roughness: 0.4, metalness: 0.65 }));
+  grupo.add(corpo);
+  var faixa = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.3, 1.55), material(0x8a94a3));
+  grupo.add(faixa);
+  [-1, 1].forEach(function (lado) {
+    var braco = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.9, 6), material(0x8a94a3));
+    braco.rotation.z = Math.PI / 2;
+    braco.position.x = lado * 0.9;
+    grupo.add(braco);
+    var painel = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.05, 0.08),
+      new THREE.MeshLambertMaterial({ map: texPainelSolar }));
+    painel.position.x = lado * 2.25;
+    grupo.add(painel);
+    var moldura = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.15, 0.04), material(0x3a444f));
+    moldura.position.set(lado * 2.25, 0, -0.04);
+    grupo.add(moldura);
+  });
+  // Antena parabólica virada p/ a câmera
+  var antena = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2.6),
+    new THREE.MeshStandardMaterial({ color: 0xe8edf5, roughness: 0.3, metalness: 0.5,
+                                   side: THREE.DoubleSide }));
+  antena.rotation.x = Math.PI / 2 + 0.5;
+  antena.position.set(0, 0.35, 0.85);
+  grupo.add(antena);
+  var mastro = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.85, 6), material(0x8a94a3));
+  mastro.rotation.x = Math.PI / 2 + 0.5;
+  mastro.position.set(0, 0.5, 1.05);
+  grupo.add(mastro);
+  var luzinha = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8),
+    new THREE.MeshBasicMaterial({ color: 0xff4040 }));
+  luzinha.position.set(0, 0.62, 0);
+  grupo.add(luzinha);
+  grupo.userData.luzinha = luzinha;
+  grupo.rotation.z = aleatorio(-0.25, 0.25);
+  return grupo;
+}
+function criarOvni() {
+  var grupo = new THREE.Group();
+  var disco = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.05, 0.42, 26),
+    new THREE.MeshStandardMaterial({ color: 0xb8c4d4, roughness: 0.25, metalness: 0.8 }));
+  grupo.add(disco);
+  var borda = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.14, 10, 30),
+    new THREE.MeshStandardMaterial({ color: 0x37d67a, emissive: 0x0f6b34, roughness: 0.4 }));
+  borda.rotation.x = Math.PI / 2;
+  grupo.add(borda);
+  var cupula = new THREE.Mesh(new THREE.SphereGeometry(0.72, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0x9fe8ff, roughness: 0.1, metalness: 0.3,
+                                   transparent: true, opacity: 0.75, emissive: 0x14506b }));
+  cupula.position.y = 0.18;
+  grupo.add(cupula);
+  var cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), material(0x57d98a));
+  cabeca.scale.set(1, 1.2, 0.9);
+  cabeca.position.y = 0.42;
+  grupo.add(cabeca);
+  [-0.16, 0.16].forEach(function (x) {
+    var olho = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), material(0x0a1a10));
+    olho.scale.set(1, 1.5, 0.6);
+    olho.position.set(x, 0.5, 0.3);
+    grupo.add(olho);
+  });
+  var luzes = [];
+  for (var i = 0; i < 8; i++) {
+    var ang = (i / 8) * Math.PI * 2;
+    var luz = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8),
+      new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffe14d : 0xff5d8f }));
+    luz.position.set(Math.cos(ang) * 1.32, -0.2, Math.sin(ang) * 1.32);
+    grupo.add(luz);
+    luzes.push(luz);
+  }
+  grupo.userData.luzes = luzes;
+  return grupo;
+}
+
+var geoEstrela = (function () {
+  var forma = new THREE.Shape();
+  for (var i = 0; i < 10; i++) {
+    var raio = i % 2 ? 0.34 : 0.78;
+    var ang = (i / 10) * Math.PI * 2 - Math.PI / 2;
+    if (i === 0) forma.moveTo(Math.cos(ang) * raio, Math.sin(ang) * raio);
+    else forma.lineTo(Math.cos(ang) * raio, Math.sin(ang) * raio);
+  }
+  forma.closePath();
+  var g = new THREE.ExtrudeGeometry(forma, { depth: 0.22, bevelEnabled: false });
+  g.center();
+  return g;
+})();
+var matOuro = new THREE.MeshStandardMaterial({
+  color: 0xffd94d, metalness: 0.55, roughness: 0.25, emissive: 0x8a6200 });
+var matBrilho = new THREE.MeshBasicMaterial({
+  color: 0xffe98a, transparent: true, opacity: 0.2, depthWrite: false });
+
+function criarMoeda() {
+  var grupo = new THREE.Group();
+  var moeda = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.14, 22), matOuro);
+  moeda.rotation.x = Math.PI / 2;
+  grupo.add(moeda);
+  var miolo = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.18, 22),
+    new THREE.MeshStandardMaterial({ color: 0xffe98a, metalness: 0.5, roughness: 0.3, emissive: 0xa87800 }));
+  miolo.rotation.x = Math.PI / 2;
+  grupo.add(miolo);
+  return grupo;
+}
+function criarCombustivel() {
+  var grupo = new THREE.Group();
+  var tanque = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 1.15, 18),
+    new THREE.MeshStandardMaterial({ color: 0xd63a2f, roughness: 0.4, metalness: 0.35 }));
+  grupo.add(tanque);
+  var topo = new THREE.Mesh(new THREE.SphereGeometry(0.46, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0xf28c28, roughness: 0.4, metalness: 0.35 }));
+  topo.position.y = 0.57;
+  grupo.add(topo);
+  var faixa = new THREE.Mesh(new THREE.CylinderGeometry(0.475, 0.475, 0.3, 18),
+    new THREE.MeshStandardMaterial({ color: 0xffd94d, emissive: 0x8a6200, roughness: 0.4 }));
+  faixa.position.y = 0.05;
+  grupo.add(faixa);
+  var valvula = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.3, 10), material(0x8a94a3));
+  valvula.position.y = 1.05;
+  grupo.add(valvula);
+  var alca = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.055, 8, 16), material(0x3a444f));
+  alca.position.y = 1.28;
+  grupo.add(alca);
+  var brilho = new THREE.Mesh(new THREE.SphereGeometry(0.85, 14, 10), matBrilho);
+  brilho.scale.y = 1.25;
+  grupo.add(brilho);
+  return grupo;
+}
+function criarEstrela() {
+  var grupo = new THREE.Group();
+  grupo.add(new THREE.Mesh(geoEstrela, matOuro));
+  var brilho = new THREE.Mesh(geoEstrela, matBrilho);
+  brilho.scale.set(1.7, 1.7, 1.7);
+  grupo.add(brilho);
+  return grupo;
+}
+
+function nascerFileira() {
+  // Faixa livre: nunca salta mais de 2 faixas da fileira anterior
+  var candidatas = [];
+  for (var f = 0; f < 4; f++) {
+    if (Math.abs(f - ultimaFaixaLivre) <= 2) candidatas.push(f);
+  }
+  var livre = candidatas[Math.floor(Math.random() * candidatas.length)];
+  ultimaFaixaLivre = livre;
+  var ocupadas = [0, 1, 2, 3].filter(function (f) { return f !== livre; });
+  ocupadas.sort(function () { return Math.random() - 0.5; });
+  var quantas = tempoPartida > 35 && Math.random() < 0.75 ? 3 : 2;
+  for (var i = 0; i < quantas; i++) {
+    var faixa = ocupadas[i];
+    // 1-2 obstáculos por faixa ocupada, com vão lateral garantido entre eles
+    var nObs = Math.random() < 0.55 ? 2 : 1;
+    var xs = [];
+    for (var k = 0; k < nObs; k++) {
+      var x = 0, tentativas = 0;
+      do {
+        x = aleatorio(-limiteX + 0.6, limiteX - 0.6);
+        tentativas++;
+      } while (tentativas < 12 && xs.some(function (ox) { return Math.abs(ox - x) < 4.2; }));
+      xs.push(x);
+      var sorteio = Math.random();
+      var tipo = sorteio < 0.52 ? 'asteroide'
+        : sorteio < 0.82 ? 'satelite'
+        : (tempoPartida > 25 ? 'ovni' : 'asteroide');
+      var grupo = tipo === 'asteroide' ? criarAsteroide()
+        : tipo === 'satelite' ? criarSatelite() : criarOvni();
+      var y = FAIXAS_Y[faixa];
+      grupo.position.set(x, y, -85);
+      cena.add(grupo);
+      obstaculos.push({
+        grupo: grupo, tipo: tipo, x: x, y: y, z: -85,
+        raio: tipo === 'satelite' ? 1.15 : tipo === 'ovni' ? 1.25 : 1.05,
+        fase: Math.random() * Math.PI * 2, minDist: 999, resolvido: false,
+        derivaX: tipo === 'ovni' ? aleatorio(-2.2, 2.2)
+          : tipo === 'asteroide' ? aleatorio(-0.7, 0.7) : aleatorio(-0.35, 0.35),
+        giro: aleatorio(0.3, 1.1) * (Math.random() < 0.5 ? -1 : 1)
+      });
+    }
+  }
+  // Coletável: quase sempre na faixa livre (recompensa o caminho certo)
+  if (Math.random() < 0.88) {
+    var sorteioCol = Math.random();
+    var tipoCol = sorteioCol < 0.52 ? 'moeda' : sorteioCol < 0.8 ? 'combustivel' : 'estrela';
+    var faixaCol = Math.random() < 0.78 ? livre : Math.floor(Math.random() * 4);
+    var xCol = aleatorio(-limiteX + 0.8, limiteX - 0.8);
+    var trilha = tipoCol === 'moeda' && Math.random() < 0.5 ? 3 : 1;
+    for (var j = 0; j < trilha; j++) {
+      var gCol = criarMoeda();
+      if (j === 0 && tipoCol === 'combustivel') gCol = criarCombustivel();
+      if (j === 0 && tipoCol === 'estrela') gCol = criarEstrela();
+      var yCol = FAIXAS_Y[faixaCol];
+      gCol.position.set(xCol, yCol, -85 - j * 6);
+      cena.add(gCol);
+      coletaveis.push({ grupo: gCol, tipo: j === 0 ? tipoCol : 'moeda',
+                        x: xCol, y: yCol, z: -85 - j * 6, coletado: false });
+    }
+  }
+}
+
+function limparCena() {
+  obstaculos.forEach(function (o) { cena.remove(o.grupo); });
+  coletaveis.forEach(function (c) { cena.remove(c.grupo); });
+  obstaculos = [];
+  coletaveis = [];
+}
+
+// ---------- Partículas (escape, brilhos e explosões) ----------
+var MAX_PARTICULAS = 460;
+var posParticulas = new Float32Array(MAX_PARTICULAS * 3);
+var corParticulas = new Float32Array(MAX_PARTICULAS * 3);
+var velParticulas = new Float32Array(MAX_PARTICULAS * 3);
+var vidaParticulas = new Float32Array(MAX_PARTICULAS);
+for (var pi = 0; pi < MAX_PARTICULAS; pi++) posParticulas[pi * 3 + 1] = -999;
+var geoParticulas = new THREE.BufferGeometry();
+geoParticulas.setAttribute('position', new THREE.BufferAttribute(posParticulas, 3));
+geoParticulas.setAttribute('color', new THREE.BufferAttribute(corParticulas, 3));
+var particulas = new THREE.Points(geoParticulas, new THREE.PointsMaterial({
+  size: 0.42, map: texBrilhoP, transparent: true, opacity: 0.92,
+  depthWrite: false, alphaTest: 0.02, vertexColors: true
+}));
+particulas.frustumCulled = false;
+cena.add(particulas);
+var proximaParticula = 0;
+var corTmp = new THREE.Color();
+
+function soltarParticula(x, y, z, vx, vy, vz, vida, cor) {
+  var i = proximaParticula;
+  proximaParticula = (proximaParticula + 1) % MAX_PARTICULAS;
+  posParticulas[i * 3] = x; posParticulas[i * 3 + 1] = y; posParticulas[i * 3 + 2] = z;
+  velParticulas[i * 3] = vx; velParticulas[i * 3 + 1] = vy; velParticulas[i * 3 + 2] = vz;
+  corTmp.set(cor);
+  corParticulas[i * 3] = corTmp.r; corParticulas[i * 3 + 1] = corTmp.g; corParticulas[i * 3 + 2] = corTmp.b;
+  vidaParticulas[i] = vida;
+}
+function explosao(x, y, z, quantidade, cores, forca) {
+  for (var i = 0; i < quantidade; i++) {
+    var ang = Math.random() * Math.PI * 2;
+    var raio = aleatorio(0.6, 4.6) * forca;
+    soltarParticula(x, y, z,
+      Math.cos(ang) * raio, Math.sin(ang) * raio + 0.8, aleatorio(1, 6),
+      aleatorio(0.45, 1.15), cores[i % cores.length]);
+  }
+}
+function atualizarParticulas(dt) {
+  for (var i = 0; i < MAX_PARTICULAS; i++) {
+    if (vidaParticulas[i] <= 0) continue;
+    vidaParticulas[i] -= dt;
+    if (vidaParticulas[i] <= 0) { posParticulas[i * 3 + 1] = -999; continue; }
+    velParticulas[i * 3] *= (1 - dt * 1.2);
+    velParticulas[i * 3 + 1] *= (1 - dt * 0.7);
+    posParticulas[i * 3] += velParticulas[i * 3] * dt;
+    posParticulas[i * 3 + 1] += velParticulas[i * 3 + 1] * dt;
+    posParticulas[i * 3 + 2] += velParticulas[i * 3 + 2] * dt;
+  }
+  geoParticulas.attributes.position.needsUpdate = true;
+  geoParticulas.attributes.color.needsUpdate = true;
+}
+
+// ---------- Áudio (WebAudio, sem arquivos) ----------
+var audioCtx = null, somLigado = true;
+var motorGanho = null;
+
+function iniciarAudio() {
+  if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC();
+  var tamanho = audioCtx.sampleRate * 2;
+  var buffer = audioCtx.createBuffer(1, tamanho, audioCtx.sampleRate);
+  var dados = buffer.getChannelData(0);
+  var ultimo = 0;
+  for (var i = 0; i < tamanho; i++) {
+    var branco = Math.random() * 2 - 1;
+    ultimo = (ultimo + 0.03 * branco) / 1.03;
+    dados[i] = ultimo * 3.4;
+  }
+  // Ronco do motor (ruído grave contínuo)
+  var fonte = audioCtx.createBufferSource();
+  fonte.buffer = buffer;
+  fonte.loop = true;
+  fonte.playbackRate.value = 0.8;
+  var filtro = audioCtx.createBiquadFilter();
+  filtro.type = 'lowpass';
+  filtro.frequency.value = 420;
+  motorGanho = audioCtx.createGain();
+  motorGanho.gain.value = 0;
+  fonte.connect(filtro).connect(motorGanho).connect(audioCtx.destination);
+  fonte.start();
+}
+function atualizarAudioAmbiente() {
+  if (!audioCtx || !motorGanho) return;
+  var voando = somLigado && (estado === 'jogando' || estado === 'explodindo');
+  var nivel = voando ? 0.1 + (velocidade - VEL_INICIAL) / (VEL_MAXIMA - VEL_INICIAL) * 0.07 : 0;
+  motorGanho.gain.setTargetAtTime(nivel, audioCtx.currentTime, 0.25);
+}
+function tocarNotas(notas, tipo, volume, duracao) {
+  if (!audioCtx || !somLigado) return;
+  var t = audioCtx.currentTime;
+  notas.forEach(function (freq, i) {
+    var osc = audioCtx.createOscillator();
+    var ganho = audioCtx.createGain();
+    osc.type = tipo;
+    osc.frequency.value = freq;
+    ganho.gain.setValueAtTime(volume, t + i * 0.07);
+    ganho.gain.exponentialRampToValueAtTime(0.001, t + i * 0.07 + duracao);
+    osc.connect(ganho).connect(audioCtx.destination);
+    osc.start(t + i * 0.07);
+    osc.stop(t + i * 0.07 + duracao + 0.05);
+  });
+}
+function ruido(duracao, freqIni, freqFim, volume, tipoFiltro) {
+  if (!audioCtx || !somLigado) return;
+  var t = audioCtx.currentTime;
+  var tamanho = Math.floor(audioCtx.sampleRate * duracao);
+  var buffer = audioCtx.createBuffer(1, tamanho, audioCtx.sampleRate);
+  var dados = buffer.getChannelData(0);
+  for (var i = 0; i < tamanho; i++) dados[i] = (Math.random() * 2 - 1) * (1 - i / tamanho);
+  var fonte = audioCtx.createBufferSource();
+  fonte.buffer = buffer;
+  var filtro = audioCtx.createBiquadFilter();
+  filtro.type = tipoFiltro || 'lowpass';
+  filtro.frequency.setValueAtTime(freqIni, t);
+  filtro.frequency.exponentialRampToValueAtTime(Math.max(freqFim, 40), t + duracao * 0.9);
+  var ganho = audioCtx.createGain();
+  ganho.gain.setValueAtTime(volume, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + duracao);
+  fonte.connect(filtro).connect(ganho).connect(audioCtx.destination);
+  fonte.start(t);
+}
+function somBip() { tocarNotas([880, 880], 'sine', 0.05, 0.14); }
+function somMoeda() { tocarNotas([1318, 1760], 'sine', 0.12, 0.22); }
+function somCombustivel() { tocarNotas([659, 880, 1108], 'triangle', 0.14, 0.28); }
+function somEstrela() { tocarNotas([1046, 1318, 1568, 2093], 'sine', 0.13, 0.32); }
+function somQuase() { ruido(0.32, 500, 2400, 0.16, 'bandpass'); }
+function somBatida() {
+  ruido(0.7, 1600, 70, 0.55);
+  tocarNotas([82, 55], 'sine', 0.45, 0.55);
+}
+
+// ---------- HUD e avisos ----------
+function atualizarHUD() {
+  el('hud-score').textContent = pontuacao();
+  el('hud-altitude').textContent = altitudeKm() + ' km';
+  el('hud-coletados').textContent = '🪙 ' + coletados;
+  var coracoes = '';
+  for (var i = 0; i < VIDAS_INICIAIS; i++) coracoes += i < vidas ? '❤️' : '🖤';
+  el('hud-vidas').textContent = coracoes;
+}
+function mostrarAviso(texto) {
+  var aviso = el('aviso');
+  aviso.textContent = texto;
+  aviso.classList.add('mostrar');
+  avisoAte = tempoTotal + 1.25;
+}
+function pontosFlutuantes(texto) {
+  var d = document.createElement('div');
+  d.className = 'flutuante';
+  d.textContent = texto;
+  document.body.appendChild(d);
+  setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1200);
+}
+
+// ---------- Controles: arrastar / mouse / setas / WASD ----------
+var arrastando = null;
+function distanciaCamera() { return camera.aspect < 0.8 ? 26 : 18.5; }
+function escalaArrasto() {
+  var alturaVisivel = 2 * Math.tan(camera.fov * Math.PI / 360) * distanciaCamera();
+  return alturaVisivel / window.innerHeight * 1.35;
+}
+canvas.addEventListener('pointerdown', function (ev) {
+  if (estado !== 'jogando') return;
+  ev.preventDefault();
+  arrastando = { id: ev.pointerId, ultimoX: ev.clientX, ultimoY: ev.clientY };
+  usandoAlvo = true;
+  alvoX = foguete.x;
+  alvoY = foguete.y;
+});
+window.addEventListener('pointermove', function (ev) {
+  if (estado !== 'jogando') return;
+  if (arrastando && ev.pointerId === arrastando.id) {
+    var esc = escalaArrasto();
+    alvoX = clamp(alvoX + (ev.clientX - arrastando.ultimoX) * esc, -limiteX, limiteX);
+    alvoY = clamp(alvoY - (ev.clientY - arrastando.ultimoY) * esc, LIMITE_Y_MIN, LIMITE_Y_MAX);
+    arrastando.ultimoX = ev.clientX;
+    arrastando.ultimoY = ev.clientY;
+    usandoAlvo = true;
+  } else if (ev.pointerType === 'mouse' && !arrastando) {
+    alvoX = clamp((ev.clientX / window.innerWidth * 2 - 1) * limiteX * 1.12, -limiteX, limiteX);
+    alvoY = clamp(LIMITE_Y_MAX - (ev.clientY / window.innerHeight) *
+      (LIMITE_Y_MAX - LIMITE_Y_MIN), LIMITE_Y_MIN, LIMITE_Y_MAX);
+    usandoAlvo = true;
+  }
+});
+function soltarPonteiro(ev) {
+  if (arrastando && ev.pointerId === arrastando.id) arrastando = null;
+}
+window.addEventListener('pointerup', soltarPonteiro);
+window.addEventListener('pointercancel', soltarPonteiro);
+canvas.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+
+var mapaTeclas = {
+  ArrowLeft: 'esq', a: 'esq', A: 'esq',
+  ArrowRight: 'dir', d: 'dir', D: 'dir',
+  ArrowUp: 'cima', w: 'cima', W: 'cima',
+  ArrowDown: 'baixo', s: 'baixo', S: 'baixo'
+};
+document.addEventListener('keydown', function (ev) {
+  if (estado === 'pausado') { retomar(); return; }
+  var chave = mapaTeclas[ev.key];
+  if (chave) {
+    teclas[chave] = true;
+    usandoAlvo = false;
+    ev.preventDefault();
+  } else if (ev.key === 'Enter' && estado === 'inicio') {
+    iniciarJogo();
+    ev.preventDefault();
+  }
+});
+document.addEventListener('keyup', function (ev) {
+  var chave = mapaTeclas[ev.key];
+  if (chave) teclas[chave] = false;
+});
+
+function pausar() {
+  if (estado !== 'jogando') return;
+  estado = 'pausado';
+  arrastando = null;
+  el('tela-pausa').classList.remove('oculta');
+  atualizarAudioAmbiente();
+}
+function retomar() {
+  if (estado !== 'pausado') return;
+  estado = 'jogando';
+  el('tela-pausa').classList.add('oculta');
+  relogio.getDelta();
+  atualizarAudioAmbiente();
+}
+document.addEventListener('visibilitychange', function () { if (document.hidden) pausar(); });
+window.addEventListener('blur', pausar);
+el('tela-pausa').addEventListener('click', retomar);
+
+// ---------- Física ----------
+function passoFisica(dt) {
+  var dx = (teclas.dir ? 1 : 0) - (teclas.esq ? 1 : 0);
+  var dy = (teclas.cima ? 1 : 0) - (teclas.baixo ? 1 : 0);
+  if (dx !== 0 || dy !== 0) {
+    foguete.vx += (dx * 15 - foguete.vx) * Math.min(1, dt * 6);
+    foguete.vy += (dy * 13.5 - foguete.vy) * Math.min(1, dt * 6);
+    alvoX = foguete.x;
+    alvoY = foguete.y;
+  } else if (usandoAlvo) {
+    var ax = (alvoX - foguete.x) * 11 - foguete.vx * 5.8;
+    var ay = (alvoY - foguete.y) * 11 - foguete.vy * 5.8;
+    foguete.vx = clamp(foguete.vx + ax * dt, -16, 16);
+    foguete.vy = clamp(foguete.vy + ay * dt, -14.5, 14.5);
+  } else {
+    foguete.vx *= (1 - dt * 2.5);
+    foguete.vy *= (1 - dt * 2.5);
+  }
+  foguete.x += foguete.vx * dt;
+  foguete.y += foguete.vy * dt;
+  if (foguete.x < -limiteX) { foguete.x = -limiteX; foguete.vx = Math.max(0, foguete.vx); }
+  if (foguete.x > limiteX) { foguete.x = limiteX; foguete.vx = Math.min(0, foguete.vx); }
+  if (foguete.y < LIMITE_Y_MIN) { foguete.y = LIMITE_Y_MIN; foguete.vy = Math.max(0, foguete.vy); }
+  if (foguete.y > LIMITE_Y_MAX) { foguete.y = LIMITE_Y_MAX; foguete.vy = Math.min(0, foguete.vy); }
+}
+
+function bater(tipo) {
+  if (estado !== 'jogando') return;
+  vidas--;
+  tremor = 1;
+  invencivelAte = tempoTotal + 2;
+  var flash = el('flash');
+  flash.style.transition = 'none';
+  flash.style.opacity = '1';
+  requestAnimationFrame(function () {
+    flash.style.transition = 'opacity .5s';
+    flash.style.opacity = '0';
+  });
+  explosao(foguete.x, foguete.y, 0, 52, [0xffd94d, 0xff7a1e, 0xffffff, 0xd63a2f], 1.2);
+  somBatida();
+  atualizarHUD();
+  if (vidas <= 0) {
+    estado = 'explodindo';
+    tempoExplodindo = 0;
+    mostrarAviso('💥 O foguete explodiu!');
+    atualizarAudioAmbiente();
+  } else {
+    mostrarAviso('💥 Ai! Vidas: ' + vidas);
+    foguete.vx = (foguete.x >= 0 ? -1 : 1) * 7;
+    alvoX = clamp(foguete.x + (foguete.x >= 0 ? -3.4 : 3.4), -limiteX, limiteX);
+    alvoY = foguete.y;
+    usandoAlvo = true;
+  }
+}
+
+// ---------- Mundo ----------
+function atualizarMundo(dt, vel) {
+  atualizarEstrelas(dt, vel);
+  decorativos.forEach(function (d) {
+    d.mesh.position.z += vel * dt * (d.tipo === 'planeta' ? 0.32 : 0.16);
+    if (d.tipo === 'planeta') d.mesh.rotation.y += d.giro * dt;
+    if (d.mesh.position.z > 30) {
+      if (d.tipo === 'planeta') {
+        cena.remove(d.mesh);
+        d.mesh = criarPlaneta();
+        cena.add(d.mesh);
+      }
+      reciclarDecorativo(d, d.mesh.position.z - 230);
+    }
+  });
+
+  for (var i = obstaculos.length - 1; i >= 0; i--) {
+    var o = obstaculos[i];
+    o.z += vel * dt;
+    o.x = clamp(o.x + o.derivaX * dt, -limiteX - 1.5, limiteX + 1.5);
+    if (o.tipo === 'asteroide') {
+      o.grupo.position.set(o.x, o.y + Math.sin(tempoTotal * 1.3 + o.fase) * 0.18, o.z);
+      o.grupo.rotation.x += o.giro * dt;
+      o.grupo.rotation.y += o.giro * 0.8 * dt;
+    } else if (o.tipo === 'satelite') {
+      o.grupo.position.set(o.x, o.y + Math.sin(tempoTotal * 1.1 + o.fase) * 0.22, o.z);
+      o.grupo.rotation.y = Math.sin(tempoTotal * 0.7 + o.fase) * 0.35;
+      o.grupo.userData.luzinha.visible = Math.floor(tempoTotal * 2.4 + o.fase * 2) % 2 === 0;
+    } else { // ovni: balança e pisca as luzes
+      o.grupo.position.set(o.x, o.y + Math.sin(tempoTotal * 2.6 + o.fase) * 0.3, o.z);
+      o.grupo.rotation.z = Math.sin(tempoTotal * 2.2 + o.fase) * 0.16;
+      o.grupo.rotation.y += dt * 1.4;
+      var aceso = Math.floor(tempoTotal * 5 + o.fase * 3) % 2 === 0;
+      o.grupo.userData.luzes.forEach(function (luz, li) { luz.visible = (li % 2 === 0) === aceso; });
+    }
+
+    if (estado === 'jogando' && !o.resolvido) {
+      var cy = o.grupo.position.y;
+      var distXY = Math.sqrt((o.x - foguete.x) * (o.x - foguete.x) +
+                             (cy - foguete.y) * (cy - foguete.y));
+      if (Math.abs(o.z) < 2.4) o.minDist = Math.min(o.minDist, distXY);
+      var alcance = o.raio + RAIO_FOGUETE;
+      if (Math.abs(o.z) < 1.05 && distXY < alcance) {
+        o.resolvido = true;
+        if (tempoTotal >= invencivelAte) bater(o.tipo);
+      } else if (o.z > 1.2) {
+        o.resolvido = true;
+        if (o.minDist < alcance + 1.1 && tempoTotal >= invencivelAte) {
+          quase++;
+          bonus += BONUS_QUASE;
+          mostrarAviso('😱 Quase!');
+          pontosFlutuantes('+' + BONUS_QUASE);
+          somQuase();
+        }
+      }
+    }
+    if (o.z > 16) {
+      cena.remove(o.grupo);
+      obstaculos.splice(i, 1);
+    }
+  }
+
+  for (var j = coletaveis.length - 1; j >= 0; j--) {
+    var c = coletaveis[j];
+    c.z += vel * dt;
+    c.grupo.position.set(c.x, c.y + Math.sin(tempoTotal * 2.8 + c.x) * 0.15, c.z);
+    c.grupo.rotation.y += dt * 3.4;
+    if (estado === 'jogando' && !c.coletado && Math.abs(c.z) < 1.25) {
+      var ddx = c.x - foguete.x, ddy = c.y - foguete.y;
+      if (ddx * ddx + ddy * ddy < 3.4) {
+        c.coletado = true;
+        coletados++;
+        bonus += BONUS[c.tipo];
+        var icone = c.tipo === 'moeda' ? '🪙' : c.tipo === 'combustivel' ? '⛽' : '⭐';
+        pontosFlutuantes(icone + ' +' + BONUS[c.tipo]);
+        explosao(c.x, c.y, 0, 18, [0xffd94d, 0xffe98a, 0xffffff], 0.75);
+        if (c.tipo === 'moeda') somMoeda();
+        else if (c.tipo === 'combustivel') somCombustivel();
+        else somEstrela();
+        cena.remove(c.grupo);
+        coletaveis.splice(j, 1);
+        continue;
+      }
+    }
+    if (c.z > 16) {
+      cena.remove(c.grupo);
+      coletaveis.splice(j, 1);
+    }
+  }
+}
+
+// ---------- Fluxo do jogo ----------
+function posicionarNaLargada() {
+  foguete.x = 0; foguete.y = 7.6; foguete.vx = 0; foguete.vy = 0;
+  alvoX = 0; alvoY = 7.6; usandoAlvo = false;
+}
+function iniciarJogo() {
+  iniciarAudio();
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  limparCena();
+  posicionarNaLargada();
+  velocidade = VEL_INICIAL;
+  distancia = 0; bonus = 0; coletados = 0; quase = 0;
+  vidas = VIDAS_INICIAIS;
+  tempoPartida = 0; tremor = 0; salvo = false;
+  invencivelAte = 0; ultimaFaixaLivre = 1; proximoBip = 6;
+  timerFileira = 0.5;
+  teclas.esq = teclas.dir = teclas.cima = teclas.baixo = false;
+  arrastando = null;
+  corpoFoguete.visible = true;
+  el('tela-inicio').classList.add('oculta');
+  el('tela-fim').classList.add('oculta');
+  document.body.classList.add('jogando');
+  estado = 'jogando';
+  atualizarHUD();
+  atualizarAudioAmbiente();
+  mostrarAviso('🚀 Decolando!');
+}
+function mostrarFimDeJogo() {
+  estado = 'fim';
+  document.body.classList.remove('jogando');
+  el('score-final').textContent = pontuacao();
+  el('fim-altitude').textContent = altitudeKm() + ' km';
+  el('fim-coletados').textContent = '🪙 ' + coletados;
+  el('fim-quase').textContent = quase;
+  el('campo-nome').value = localStorage.getItem(CHAVE_NOME) || '';
+  el('btn-salvar').disabled = false;
+  el('msg-salvar').textContent = '';
+  el('tela-fim').classList.remove('oculta');
+  carregarRanking(el('ranking-fim'));
+  atualizarAudioAmbiente();
+}
+el('btn-jogar').addEventListener('click', iniciarJogo);
+el('btn-denovo').addEventListener('click', iniciarJogo);
+el('btn-sair').addEventListener('click', function () { location.href = '../../'; });
+el('btn-sair-fim').addEventListener('click', function () { location.href = '../../'; });
+el('btn-som').addEventListener('click', function (ev) {
+  ev.stopPropagation();
+  somLigado = !somLigado;
+  this.textContent = somLigado ? '🔊' : '🔇';
+  if (somLigado) iniciarAudio();
+  atualizarAudioAmbiente();
+});
+
+// ---------- Ranking (Firebase com fallback local) ----------
+function lerLocal() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_LOCAL)) || []; }
+  catch (e) { return []; }
+}
+function gravarLocal(lista) {
+  try { localStorage.setItem(CHAVE_LOCAL, JSON.stringify(lista.slice(0, 50))); } catch (e) { /* sem espaço */ }
+}
+function ordenar(lista) {
+  return lista
+    .filter(function (e) { return e && typeof e.s === 'number' && e.n; })
+    .sort(function (a, b) { return b.s - a.s; })
+    .slice(0, 10);
+}
+function mostrarRanking(ol, lista) {
+  ol.innerHTML = '';
+  if (!lista.length) {
+    var vazio = document.createElement('li');
+    vazio.className = 'vazio';
+    vazio.textContent = 'Nenhuma pontuação ainda. Seja o primeiro!';
+    ol.appendChild(vazio);
+    return;
+  }
+  lista.forEach(function (entrada, i) {
+    var li = document.createElement('li');
+    var pos = document.createElement('span'); pos.className = 'pos'; pos.textContent = (i + 1) + 'º';
+    var nome = document.createElement('span'); nome.className = 'nome';
+    nome.textContent = String(entrada.n).slice(0, 20);
+    var pontos = document.createElement('span'); pontos.className = 'pontos';
+    pontos.textContent = entrada.s;
+    li.appendChild(pos); li.appendChild(nome); li.appendChild(pontos);
+    ol.appendChild(li);
+  });
+}
+function carregarRanking(ol) {
+  fetch(URL_RANKING + '?orderBy="s"&limitToLast=10')
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (dados) {
+      var lista = dados ? Object.keys(dados).map(function (k) { return dados[k]; }) : [];
+      mostrarRanking(ol, ordenar(lista));
+    })
+    .catch(function () { mostrarRanking(ol, ordenar(lerLocal())); });
+}
+function salvarRanking() {
+  if (salvo) return;
+  var nome = (el('campo-nome').value || '').trim().toUpperCase().slice(0, 20) || 'JOGADOR';
+  el('campo-nome').value = nome;
+  try { localStorage.setItem(CHAVE_NOME, nome); } catch (e) { /* ignora */ }
+  salvo = true;
+  el('btn-salvar').disabled = true;
+  el('msg-salvar').textContent = 'Salvando…';
+
+  // t SEMPRE string (a regra do board valida string de até 20 caracteres)
+  var entrada = { n: nome, s: pontuacao(), d: Date.now(), t: String('FOGUETE') };
+  fetch(URL_RANKING, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entrada)
+  })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function () {
+      el('msg-salvar').textContent = '✅ Pontuação salva no ranking!';
+      carregarRanking(el('ranking-fim'));
+      carregarRanking(el('ranking-inicio'));
+    })
+    .catch(function () {
+      var lista = lerLocal();
+      lista.push(entrada);
+      lista.sort(function (a, b) { return b.s - a.s; });
+      gravarLocal(lista);
+      el('msg-salvar').textContent = '✅ Pontuação salva neste aparelho!';
+      mostrarRanking(el('ranking-fim'), ordenar(lerLocal()));
+      mostrarRanking(el('ranking-inicio'), ordenar(lerLocal()));
+    });
+}
+el('btn-salvar').addEventListener('click', salvarRanking);
+
+// ---------- Redimensionamento ----------
+function redimensionar() {
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.fov = camera.aspect < 0.8 ? 62 : 55;
+  camera.updateProjectionMatrix();
+  var meiaLargura = Math.tan(camera.fov * Math.PI / 360) * distanciaCamera() * camera.aspect;
+  limiteX = clamp(meiaLargura - 1.5, 4.6, 11);
+  foguete.x = clamp(foguete.x, -limiteX, limiteX);
+  alvoX = clamp(alvoX, -limiteX, limiteX);
+}
+window.addEventListener('resize', redimensionar);
+redimensionar();
+
+// ---------- Loop principal ----------
+var relogio = new THREE.Clock();
+var camX = 0, camY = 8;
+posicionarNaLargada();
+carregarRanking(el('ranking-inicio'));
+
+function animar() {
+  requestAnimationFrame(animar);
+  var dt = Math.min(relogio.getDelta(), 0.05);
+  tempoTotal += dt;
+
+  if (avisoAte && tempoTotal > avisoAte) {
+    el('aviso').classList.remove('mostrar');
+    avisoAte = 0;
+  }
+
+  var velMundo = 7;
+  if (estado === 'inicio' || estado === 'fim') {
+    if (estado === 'inicio') {
+      foguete.x = Math.sin(tempoTotal * 0.5) * 2.0;
+      foguete.y = 7.7 + Math.sin(tempoTotal * 0.95) * 0.7;
+      foguete.vx = Math.cos(tempoTotal * 0.5) * 1.0;
+      foguete.vy = Math.cos(tempoTotal * 0.95) * 0.65;
+    }
+    atualizarMundo(dt, velMundo);
+  } else if (estado === 'jogando') {
+    tempoPartida += dt;
+    velocidade = Math.min(VEL_MAXIMA, VEL_INICIAL + tempoPartida * 0.17);
+    velMundo = velocidade;
+    distancia += velocidade * dt;   // 1 unidade = 1 metro = 1 ponto
+    var subPassos = 2, sdt = dt / subPassos;
+    for (var s = 0; s < subPassos && estado === 'jogando'; s++) passoFisica(sdt);
+    timerFileira -= dt;
+    if (timerFileira <= 0) {
+      nascerFileira();
+      timerFileira = 26 / velocidade * aleatorio(0.92, 1.12);  // fileiras a cada ~26 m
+    }
+    if (tempoPartida >= proximoBip) {
+      somBip();
+      proximoBip = tempoPartida + aleatorio(6, 10);
+    }
+    atualizarMundo(dt, velMundo);
+    atualizarHUD();
+    atualizarAudioAmbiente();
+  } else if (estado === 'explodindo') {
+    tempoExplodindo += dt;
+    velMundo = Math.max(0, velocidade * (1 - tempoExplodindo / 1.4));
+    foguete.vy -= 5.5 * dt;
+    foguete.x += foguete.vx * dt;
+    foguete.y = Math.max(2.2, foguete.y + foguete.vy * dt);
+    foguete.vx *= (1 - dt * 1.4);
+    tremor = Math.max(0, 1 - tempoExplodindo / 0.7);
+    if (Math.random() < 0.75) {
+      explosao(foguete.x + aleatorio(-0.6, 0.6), foguete.y + aleatorio(-0.6, 0.9), 0,
+        4, [0xff7a1e, 0xffd94d, 0x9aa4b4], 0.7);
+    }
+    atualizarMundo(dt, velMundo);
+    if (tempoExplodindo >= 1.7) mostrarFimDeJogo();
+    atualizarAudioAmbiente();
+  } else if (estado === 'pausado') {
+    velMundo = 0;
+  }
+
+  atualizarVisualFoguete(dt);
+  atualizarParticulas(dt);
+  tremor = Math.max(0, tremor - dt * 1.6);
+
+  var alvoCamX = foguete.x * 0.38;
+  var alvoCamY = 4.9 + foguete.y * 0.38;
+  var suavidade = estado === 'inicio' ? 1 : Math.min(1, dt * 3);
+  camX += (alvoCamX - camX) * suavidade;
+  camY += (alvoCamY - camY) * Math.min(1, dt * 2.6);
+  camera.position.set(
+    camX + (tremor > 0 ? (Math.random() - 0.5) * 0.55 * tremor : 0),
+    camY + (tremor > 0 ? (Math.random() - 0.5) * 0.45 * tremor : 0),
+    distanciaCamera()
+  );
+  camera.lookAt(camX + foguete.x * 0.22, camY - 0.5 + foguete.y * 0.1, -14);
+
+  grupoFundo.position.x = camX * 0.9;
+  renderer.render(cena, camera);
+}
+animar();
+
+// Gancho discreto p/ testes automatizados e captura de vídeo
+window.FOGUETE = {
+  estado: function () {
+    return {
+      estado: estado, score: pontuacao(), vidas: vidas,
+      tempo: tempoPartida, distancia: Math.floor(distancia),
+      coletados: coletados, quase: quase,
+      foguete: { x: foguete.x, y: foguete.y, vx: foguete.vx, vy: foguete.vy },
+      limiteX: limiteX,
+      faixasY: FAIXAS_Y.slice(),
+      obstaculos: obstaculos.map(function (o) {
+        return { tipo: o.tipo, x: o.x, y: o.y, z: o.z, raio: o.raio };
+      }),
+      coletaveis: coletaveis.map(function (c) {
+        return { tipo: c.tipo, x: c.x, y: c.y, z: c.z };
+      })
+    };
+  },
+  iniciar: iniciarJogo,
+  definirControle: function (x, y) {
+    usandoAlvo = true;
+    alvoX = clamp(x, -limiteX, limiteX);
+    alvoY = clamp(y, LIMITE_Y_MIN, LIMITE_Y_MAX);
+  },
+  bater: function () { invencivelAte = 0; bater('teste'); }
+};
+</script>
+</body>
+</html>

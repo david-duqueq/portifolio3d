@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f7fd0"/>
+      <stop offset="0.55" stop-color="#8fd0f5"/>
+      <stop offset="1" stop-color="#eaf7ff"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.22" r="0.65">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <polygon id="estrela" points="0,-20 5,-7 19,-6 8,3 12,17 0,9 -12,17 -8,3 -19,-6 -5,-7"/>
+    <g id="nuvem">
+      <ellipse cx="0" cy="0" rx="46" ry="20" fill="#ffffff" opacity="0.95"/>
+      <ellipse cx="-30" cy="6" rx="30" ry="15" fill="#ffffff" opacity="0.95"/>
+      <ellipse cx="32" cy="6" rx="32" ry="16" fill="#ffffff" opacity="0.95"/>
+      <ellipse cx="2" cy="-13" rx="28" ry="17" fill="#ffffff"/>
+    </g>
+    <g id="pinheiro">
+      <rect x="-5" y="-16" width="10" height="18" fill="#6b4020"/>
+      <polygon points="0,-96 34,-34 -34,-34" fill="#267a46"/>
+      <polygon points="0,-96 20,-58 -20,-58" fill="#ffffff"/>
+      <polygon points="0,-76 42,-6 -42,-6" fill="#1e6b3e"/>
+      <polygon points="0,-76 24,-38 -24,-38" fill="#ffffff" opacity="0.9"/>
+      <circle cx="-16" cy="-26" r="5" fill="#d63a2f"/>
+      <circle cx="14" cy="-40" r="5" fill="#ffd94d"/>
+      <circle cx="4" cy="-16" r="5" fill="#2a7fd4"/>
+    </g>
+    <g id="boneco">
+      <circle cx="0" cy="-24" r="30" fill="#ffffff"/>
+      <circle cx="0" cy="-68" r="21" fill="#ffffff"/>
+      <circle cx="0" cy="-102" r="16" fill="#ffffff"/>
+      <polygon points="2,-102 26,-97 2,-93" fill="#f28c28"/>
+      <circle cx="-6" cy="-108" r="2.6" fill="#10151c"/>
+      <circle cx="7" cy="-108" r="2.6" fill="#10151c"/>
+      <rect x="-19" y="-122" width="38" height="6" rx="3" fill="#232a36"/>
+      <rect x="-12" y="-142" width="24" height="22" fill="#232a36"/>
+      <rect x="-12" y="-126" width="24" height="6" fill="#d63a2f"/>
+      <rect x="-17" y="-90" width="34" height="9" rx="4" fill="#d63a2f"/>
+      <circle cx="0" cy="-72" r="3.2" fill="#10151c"/>
+      <circle cx="0" cy="-60" r="3.2" fill="#10151c"/>
+      <path d="M-18 -72 L-44 -94 M18 -72 L44 -94" stroke="#6b4020" stroke-width="5" stroke-linecap="round"/>
+    </g>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#ceu)"/>
+  <rect width="640" height="360" fill="url(#brilho)"/>
+
+  <!-- sol e nuvens -->
+  <circle cx="74" cy="62" r="40" fill="#fff6c8" opacity="0.45"/>
+  <circle cx="74" cy="62" r="25" fill="#ffedb0"/>
+  <use href="#nuvem" transform="translate(150,86) scale(0.8)"/>
+  <use href="#nuvem" transform="translate(560,64) scale(0.65)"/>
+
+  <!-- montanhas nevadas ao fundo -->
+  <polygon points="-30,250 110,110 250,250" fill="#8aa6c2"/>
+  <polygon points="72,148 110,110 148,148 128,138 110,152 92,138" fill="#ffffff"/>
+  <polygon points="400,250 540,96 680,250" fill="#7694b4"/>
+  <polygon points="498,136 540,96 582,136 560,124 540,140 520,124" fill="#ffffff"/>
+
+  <!-- encosta nevada com pista em perspectiva -->
+  <path d="M0 226 Q320 200 640 226 L640 360 L0 360 Z" fill="#eef6fd"/>
+  <polygon points="262,222 378,222 560,360 80,360" fill="#f7fbff"/>
+  <polygon points="262,222 272,222 128,360 80,360" fill="#d63a2f"/>
+  <polygon points="368,222 378,222 560,360 512,360" fill="#2a7fd4"/>
+  <g stroke="#c9e2f5" stroke-width="5" stroke-linecap="round">
+    <line x1="300" y1="240" x2="252" y2="360"/>
+    <line x1="340" y1="240" x2="388" y2="360"/>
+  </g>
+
+  <!-- pinheiros e boneco de neve -->
+  <use href="#pinheiro" transform="translate(96,318) scale(1.25)"/>
+  <use href="#pinheiro" transform="translate(176,272) scale(0.8)"/>
+  <use href="#pinheiro" transform="translate(560,300) scale(1.1)"/>
+  <use href="#pinheiro" transform="translate(486,258) scale(0.65)"/>
+  <use href="#boneco" transform="translate(468,340) scale(0.92)"/>
+
+  <!-- coletáveis -->
+  <g fill="#ffd94d" stroke="#a87800" stroke-width="2">
+    <use href="#estrela" transform="translate(238,168) scale(0.95)"/>
+    <circle cx="402" cy="196" r="15"/>
+    <circle cx="402" cy="196" r="9" fill="#ffe98a"/>
+    <circle cx="222" cy="252" r="13"/>
+    <circle cx="222" cy="252" r="8" fill="#ffe98a"/>
+  </g>
+  <g transform="translate(412,258)">
+    <rect x="-20" y="-18" width="40" height="38" rx="4" fill="#d63a2f"/>
+    <rect x="-23" y="-26" width="46" height="12" rx="4" fill="#c22e22"/>
+    <rect x="-5" y="-26" width="10" height="46" fill="#ffd94d"/>
+    <circle cx="-9" cy="-32" r="7" fill="none" stroke="#ffd94d" stroke-width="5"/>
+    <circle cx="9" cy="-32" r="7" fill="none" stroke="#ffd94d" stroke-width="5"/>
+  </g>
+
+  <!-- trenó com piloto (de costas) -->
+  <g transform="translate(320,270)">
+    <!-- neve levantada -->
+    <ellipse cx="-52" cy="52" rx="30" ry="10" fill="#ffffff" opacity="0.9"/>
+    <ellipse cx="52" cy="52" rx="30" ry="10" fill="#ffffff" opacity="0.9"/>
+    <!-- patins vermelhos -->
+    <path d="M-46 46 L-46 18 Q-46 2 -30 -2" fill="none" stroke="#d63a2f" stroke-width="9" stroke-linecap="round"/>
+    <path d="M46 46 L46 18 Q46 2 30 -2" fill="none" stroke="#d63a2f" stroke-width="9" stroke-linecap="round"/>
+    <line x1="-46" y1="46" x2="-46" y2="56" stroke="#d63a2f" stroke-width="9" stroke-linecap="round"/>
+    <line x1="46" y1="46" x2="46" y2="56" stroke="#d63a2f" stroke-width="9" stroke-linecap="round"/>
+    <!-- assento e encosto de madeira -->
+    <rect x="-56" y="30" width="112" height="13" rx="5" fill="#b5763a"/>
+    <rect x="-56" y="-2" width="112" height="36" rx="8" fill="#b5763a"/>
+    <g stroke="#8a5527" stroke-width="4">
+      <line x1="-56" y1="10" x2="56" y2="10"/>
+      <line x1="-56" y1="22" x2="56" y2="22"/>
+    </g>
+    <!-- pernas e botas -->
+    <rect x="-34" y="-16" width="22" height="34" rx="9" fill="#2a4a8a"/>
+    <rect x="12" y="-16" width="22" height="34" rx="9" fill="#2a4a8a"/>
+    <!-- casaco verde -->
+    <path d="M-40 6 Q-44 -52 0 -56 Q44 -52 40 6 Z" fill="#1e8a4e"/>
+    <rect x="-41" y="-8" width="82" height="13" fill="#5a3a1e"/>
+    <!-- braços -->
+    <path d="M-38 -40 Q-62 -22 -56 8" fill="none" stroke="#1e8a4e" stroke-width="19" stroke-linecap="round"/>
+    <path d="M38 -40 Q62 -22 56 8" fill="none" stroke="#1e8a4e" stroke-width="19" stroke-linecap="round"/>
+    <circle cx="-56" cy="10" r="12" fill="#d63a2f"/>
+    <circle cx="56" cy="10" r="12" fill="#d63a2f"/>
+    <!-- cachecol amarelo voando -->
+    <path d="M14 -62 Q64 -74 92 -52 L84 -34 Q52 -48 18 -44 Z" fill="#ffc92a"/>
+    <rect x="-24" y="-70" width="48" height="15" rx="7" fill="#ffc92a"/>
+    <!-- cabeça e gorro -->
+    <circle cx="0" cy="-82" r="25" fill="#e8b088"/>
+    <path d="M-27 -84 A27 27 0 0 1 27 -84 L27 -78 L-27 -78 Z" fill="#d63a2f"/>
+    <rect x="-29" y="-82" width="58" height="11" rx="5" fill="#ffffff"/>
+    <circle cx="0" cy="-112" r="11" fill="#ffffff"/>
+  </g>
+
+  <!-- Título -->
+  <text x="320" y="58" text-anchor="middle"
+        font-family="Inter, Arial, Helvetica, sans-serif"
+        font-size="54" font-weight="900" letter-spacing="1"
+        fill="#ffffff" stroke="#10345c" stroke-width="9" paint-order="stroke">TRENÓ 3D</text>
+</svg>
