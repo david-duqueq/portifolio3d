@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ludo 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; }
+  body { font-family:'Inter', system-ui, sans-serif; background:#141a2e; color:#fff; }
+  #cena { position:fixed; inset:0; }
+  #cena canvas { display:block; touch-action:none; }
+
+  #hud {
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:none; align-items:stretch; justify-content:center; gap:8px; flex-wrap:nowrap;
+    padding:10px 12px; pointer-events:none;
+  }
+  body.jogando #hud { display:flex; }
+  .hud-caixa {
+    background:rgba(24,30,54,.88); border:1px solid rgba(255,255,255,.22);
+    border-radius:14px; padding:7px 14px; text-align:center; min-width:96px;
+  }
+  .hud-caixa .rotulo { font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#b9c6ee; }
+  .hud-caixa .valor { font-size:24px; font-weight:900; line-height:1.15; }
+  #hud-score { color:#ffd94d; }
+  #hud-casa { font-size:17px; padding-top:4px; white-space:nowrap; }
+  #hud-vez { font-size:19px; padding-top:3px; white-space:nowrap; }
+
+  #prompt {
+    position:fixed; left:50%; bottom:16px; transform:translateX(-50%);
+    z-index:14; pointer-events:none; text-align:center; display:none;
+    font-size:clamp(13px,3.4vw,20px); max-width:94vw; font-weight:900;
+    text-shadow:0 3px 14px rgba(0,0,0,.7); white-space:nowrap;
+    background:rgba(24,30,54,.85); padding:7px 20px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.3);
+  }
+  body.jogando #prompt { display:block; }
+
+  #dado-hud {
+    position:fixed; left:50%; bottom:62px; transform:translateX(-50%);
+    z-index:14; display:none; pointer-events:none;
+    width:48px; height:48px; border-radius:12px; background:#f7f2e7; color:#1c2440;
+    font-size:28px; font-weight:900; align-items:center; justify-content:center;
+    box-shadow:0 4px 14px rgba(0,0,0,.45); border:3px solid #ffd94d;
+  }
+  body.jogando #dado-hud.visivel { display:flex; }
+
+  #btn-rolar {
+    position:fixed; left:50%; bottom:118px; transform:translateX(-50%);
+    z-index:15; display:none; border:none; cursor:pointer; font-family:inherit;
+    font-size:21px; font-weight:900; padding:15px 38px; border-radius:999px;
+    background:linear-gradient(180deg,#ffb03a,#e07b1d); color:#fff;
+    box-shadow:0 10px 26px rgba(224,123,29,.5), inset 0 1px 0 rgba(255,255,255,.4);
+    animation:pulsa 1s ease-in-out infinite alternate;
+  }
+  @keyframes pulsa { from { filter:brightness(1); } to { filter:brightness(1.18); } }
+  #btn-rolar:active { transform:translateX(-50%) scale(.96); }
+  body.jogando #btn-rolar.visivel { display:block; }
+
+  #aviso {
+    position:fixed; left:50%; top:30%; transform:translate(-50%,-50%) scale(.9);
+    z-index:16; pointer-events:none; text-align:center; opacity:0;
+    font-size:clamp(24px,6.2vw,48px); font-weight:900;
+    text-shadow:0 3px 16px rgba(0,0,0,.7); transition:opacity .25s, transform .25s;
+    white-space:nowrap; max-width:96vw;
+    background:rgba(24,30,54,.92); padding:14px 34px; border-radius:22px;
+    border:2px solid rgba(255,217,77,.8);
+  }
+  #aviso.mostrar { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #aviso small { display:block; font-size:clamp(14px,3.4vw,20px); font-weight:700; color:#d7e0fb; margin-top:4px; }
+
+  .flutuante {
+    position:fixed; z-index:15; pointer-events:none; font-weight:900;
+    transform:translate(-50%,-50%); text-shadow:0 2px 8px rgba(0,0,0,.85);
+    animation:sobe 1.15s ease-out forwards; white-space:nowrap;
+  }
+  @keyframes sobe {
+    0% { opacity:0; transform:translate(-50%,-30%) scale(.6); }
+    16% { opacity:1; transform:translate(-50%,-60%) scale(1.18); }
+    100% { opacity:0; transform:translate(-50%,-220%) scale(1); }
+  }
+
+  .tela {
+    position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+    padding:14px; background:radial-gradient(ellipse at center, rgba(10,14,28,.14), rgba(10,14,28,.62));
+  }
+  .tela.oculta { display:none; }
+  .painel {
+    width:min(500px, 100%); max-height:calc(100vh - 28px); overflow-y:auto;
+    background:rgba(28,36,66,.96); border:1px solid rgba(255,255,255,.18);
+    border-radius:22px; padding:26px 26px 22px; text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,.55); backdrop-filter:blur(8px);
+  }
+  .painel h1 { font-size:clamp(32px, 8vw, 46px); font-weight:900; letter-spacing:-.01em; color:#ffd94d; }
+  .painel h2 { font-size:clamp(24px, 6vw, 32px); font-weight:900; }
+  .como-jogar { color:#e6ebfd; font-size:15px; line-height:1.55; margin:10px 0 14px; }
+  .exemplos { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:0 0 18px; }
+  .exemplos span { background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.18);
+    border-radius:999px; padding:4px 11px; font-size:13px; font-weight:700; }
+  .exemplos b { color:#ffd94d; }
+  .botao {
+    display:block; width:100%; border:none; cursor:pointer; font-family:inherit;
+    font-size:19px; font-weight:900; padding:15px 20px; border-radius:15px;
+    background:linear-gradient(180deg,#ffb03a,#e07b1d); color:#fff;
+    box-shadow:0 8px 22px rgba(224,123,29,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .08s, filter .15s;
+  }
+  .botao:hover { filter:brightness(1.12); }
+  .botao:active { transform:scale(.97); }
+  .botao.secundario {
+    background:rgba(255,255,255,.1); box-shadow:none; border:1px solid rgba(255,255,255,.25);
+    font-size:16px; padding:12px 20px; margin-top:10px;
+  }
+  .botao:disabled { opacity:.45; cursor:default; filter:none; transform:none; }
+
+  .ranking { margin-top:20px; text-align:left; }
+  .ranking h3 { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#ffd94d; text-align:center; margin-bottom:8px; }
+  .ranking ol { list-style:none; }
+  .ranking li { display:flex; align-items:center; gap:10px; padding:6px 12px; border-radius:10px; font-size:15px; font-weight:600; }
+  .ranking li:nth-child(odd) { background:rgba(255,255,255,.06); }
+  .ranking .pos { width:26px; text-align:center; font-weight:900; color:#b9c6ee; }
+  .ranking li:nth-child(1) .pos { color:#ffd94d; }
+  .ranking li:nth-child(2) .pos { color:#e8edf5; }
+  .ranking li:nth-child(3) .pos { color:#f0a35e; }
+  .ranking .nome { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.04em; }
+  .ranking .pontos { font-weight:900; color:#ffd94d; }
+  .ranking .vazio { text-align:center; color:#b9c6ee; font-size:14px; padding:8px 0; }
+
+  .estatisticas { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:8px; margin:18px 0 6px; }
+  .estatisticas .caixa { background:rgba(255,255,255,.07); border-radius:14px; padding:12px 6px; }
+  .estatisticas .rotulo { font-size:9.5px; font-weight:800; letter-spacing:.11em; text-transform:uppercase; color:#b9c6ee; }
+  .estatisticas .valor { font-size:22px; font-weight:900; margin-top:2px; }
+  #score-final { font-size:56px; font-weight:900; color:#ffd94d; line-height:1.05; text-shadow:0 4px 24px rgba(255,180,0,.35); }
+  .rotulo-score { font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:#b9c6ee; margin-top:14px; }
+  #fim-sub { color:#d7e0fb; font-size:15px; font-weight:700; margin-top:4px; }
+  #fim-detalhe { color:#b9c6ee; font-size:13.5px; font-weight:600; margin-top:6px; }
+  #campo-nome {
+    width:100%; margin:16px 0 10px; padding:14px; border-radius:14px; text-align:center;
+    border:2px solid rgba(255,255,255,.25); background:rgba(0,0,0,.35); color:#fff;
+    font-family:inherit; font-size:19px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; outline:none;
+  }
+  #campo-nome:focus { border-color:#ffd94d; }
+  #msg-salvar { min-height:20px; font-size:14px; color:#37d67a; font-weight:700; margin-top:8px; }
+
+  #btn-som {
+    position:fixed; right:12px; bottom:12px; z-index:40; width:48px; height:48px;
+    border-radius:50%; border:1px solid rgba(255,255,255,.35); cursor:pointer;
+    background:rgba(24,30,54,.88); font-size:22px; line-height:1; backdrop-filter:blur(6px);
+  }
+  .btn-lateral {
+    position:fixed; right:12px; z-index:40; display:none;
+    border:1px solid rgba(255,255,255,.35); cursor:pointer; color:#fff;
+    background:rgba(24,30,54,.88); font-family:inherit; font-size:14px; font-weight:800;
+    padding:10px 16px; border-radius:999px; backdrop-filter:blur(6px);
+  }
+  #btn-desistir { bottom:70px; }
+  body.jogando .btn-lateral { display:block; }
+
+  @media (max-width:560px) {
+    .hud-caixa { min-width:0; flex:1; padding:6px 4px; border-radius:11px; }
+    .hud-caixa .valor { font-size:17px; }
+    .hud-caixa .rotulo { font-size:8px; letter-spacing:.08em; }
+    #hud { gap:5px; padding:8px; }
+    #hud-casa { font-size:13px; padding-top:5px; letter-spacing:.02em; }
+    #btn-desistir { bottom:auto; top:76px; }
+    #hud-vez { font-size:14px; padding-top:4px; }
+    .painel { padding:20px 18px 16px; }
+    #prompt { bottom:64px; font-size:13px; padding:6px 14px; }
+    #dado-hud { bottom:110px; }
+    #btn-rolar { bottom:152px; font-size:19px; padding:14px 30px; white-space:nowrap; }
+    .estatisticas .valor { font-size:18px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cena"></div>
+<div id="prompt"></div>
+<div id="dado-hud"></div>
+<button id="btn-rolar">🎲 Rolar dado</button>
+<div id="aviso"></div>
+
+<div id="hud">
+  <div class="hud-caixa">
+    <div class="rotulo">Pontos</div>
+    <div class="valor" id="hud-score">0</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Em casa</div>
+    <div class="valor" id="hud-casa">●0 ●0 ●0 ●0</div>
+  </div>
+  <div class="hud-caixa" id="caixa-vez">
+    <div class="rotulo">Vez</div>
+    <div class="valor" id="hud-vez">🔴 Você</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Tempo</div>
+    <div class="valor" id="hud-tempo">0:00</div>
+  </div>
+</div>
+
+<button class="btn-lateral" id="btn-desistir" title="Desistir da partida">🏳️ Desistir</button>
+<button id="btn-som" title="Ligar/desligar som">🔊</button>
+
+<div class="tela" id="tela-inicio">
+  <div class="painel">
+    <h1>🎲 Ludo 3D</h1>
+    <p class="como-jogar">Você é o <b>🔴 vermelho</b> e começa, contra 3 computadores
+      (🟢 verde, 🟡 amarelo e 🔵 azul). <b>Role o dado</b> e <b>toque num peão destacado</b>.
+      Tire <b>6 para sair da base</b>, dê a volta no tabuleiro e leve os <b>4 peões ao centro</b>
+      com <b>chegada exata</b>. Pousar num peão adversário <b>captura</b> e manda ele para a base —
+      casas com <b>⭐ são seguras</b> e <b>2 peões juntos formam bloqueio</b>.
+      Tirar <b>6</b>, <b>capturar</b> ou <b>chegar ao centro</b> dá <b>turno extra</b>
+      (três 6 seguidos perdem a vez). A partida termina quando alguém leva os 4 ao centro;
+      os demais são classificados pelo progresso.</p>
+    <div class="exemplos">
+      <span>⚔️ captura <b>50</b></span><span>🏠 peão no centro <b>100</b></span>
+      <span>🥇 1º lugar <b>1000</b></span><span>🥈 2º <b>500</b></span>
+      <span>⏱️ tempo <b>até 600</b></span>
+    </div>
+    <button class="botao" id="btn-jogar">▶ Jogar</button>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-inicio"><li class="vazio">Carregando…</li></ol>
+    </div>
+  </div>
+</div>
+
+<div class="tela oculta" id="tela-fim">
+  <div class="painel">
+    <h2 id="fim-titulo">🎲 Fim da partida!</h2>
+    <div id="fim-sub"></div>
+    <div class="rotulo-score">Sua pontuação</div>
+    <div id="score-final">0</div>
+    <div id="fim-detalhe"></div>
+    <div class="estatisticas">
+      <div class="caixa"><div class="rotulo">Capturas</div><div class="valor" id="fim-capturas">0</div></div>
+      <div class="caixa"><div class="rotulo">Em casa</div><div class="valor" id="fim-casa">0/4</div></div>
+      <div class="caixa"><div class="rotulo">Colocação</div><div class="valor" id="fim-colocacao">—</div></div>
+      <div class="caixa"><div class="rotulo">Tempo</div><div class="valor" id="fim-tempo">0:00</div></div>
+    </div>
+    <input id="campo-nome" type="text" maxlength="20" placeholder="SEU NOME" autocomplete="off">
+    <button class="botao" id="btn-salvar">💾 Salvar no ranking</button>
+    <div id="msg-salvar"></div>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-fim"><li class="vazio">Carregando…</li></ol>
+    </div>
+    <button class="botao" id="btn-denovo" style="margin-top:18px">🔁 Jogar de novo</button>
+    <button class="botao secundario" id="btn-sair-fim">⬅ Sair</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   Ludo 3D — arquivo único, jogador humano (🔴 vermelho) contra
+   3 IAs (🟢 verde, 🟡 amarelo, 🔵 azul), 4 peões por cor.
+   Regras implementadas:
+   - sair da base só com 6 (pousa na casa de saída, que é segura);
+   - percurso de 52 casas + reta final colorida de 5 casas;
+     chegada ao centro só com o número exato (progresso 56);
+   - pousar num peão adversário captura e manda para a base
+     (todos os adversários sozinhos na casa são capturados);
+   - casas seguras ⭐: as 4 saídas e as 4 estrelas — sem captura;
+   - 2+ peões da mesma cor juntos formam bloqueio: adversário
+     não pode pousar ali (pode passar por cima); nas casas
+     seguras não há captura nem bloqueio, todos coexistem;
+   - turno extra ao tirar 6, capturar ou levar um peão ao centro;
+     três 6 seguidos perdem a vez (sem mover no terceiro);
+   - sem movimento possível, a vez passa (com 6, rola de novo).
+   Simplificações documentadas (ritmo ágil): o humano (vermelho)
+   sempre começa, sem rolagem de abertura; a partida termina
+   quando o primeiro jogador leva os 4 peões ao centro — os
+   demais são classificados por peões em casa, soma do progresso
+   e capturas, em vez de jogar até o 4º lugar se definir.
+   Pontos: captura 50 (contam no máximo 12 = 600, teto finito),
+   peão no centro 100 (4×100 = 400), colocação 1000/500/250/100,
+   tempo só na vitória: max(0, 600 − segundos).
+   Teto teórico: 600+400+1000+600 = 2600; cap sugerido para a
+   regra do Firebase (board-ludo): 2600. Vitória forte plausível:
+   ~1.600–2.100.
+   ============================================================ */
+
+var URL_RANKING = 'https://david-duque-default-rtdb.firebaseio.com/board-ludo.json';
+var CHAVE_RECORDE = 'ludo3d-recorde';
+var CHAVE_NOME = 'ludo3d-nome';
+var CHAVE_LOCAL = 'ludo3d-ranking-local';
+
+function el(id) { return document.getElementById(id); }
+
+/* ================= Motor de regras =================
+   Progresso de um peão: -1 = base, 0..50 = percurso comum
+   (0 = casa de saída da própria cor), 51..55 = reta final
+   colorida, 56 = centro (chegou). A casa do percurso é
+   (inicioDaCor + progresso) % 52. */
+
+var CORES = [
+  { nome: 'Vermelho', curto: 'Você',    emoji: '🔴', cor: 0xe23b2e, css: '#ff5a4d', inicio: 40 },
+  { nome: 'Verde',    curto: 'Verde',   emoji: '🟢', cor: 0x27ae60, css: '#2ecc71', inicio: 1 },
+  { nome: 'Amarelo',  curto: 'Amarelo', emoji: '🟡', cor: 0xf1c40f, css: '#ffd94d', inicio: 14 },
+  { nome: 'Azul',     curto: 'Azul',    emoji: '🔵', cor: 0x2e86de, css: '#54a8ff', inicio: 27 }
+];
+
+// Percurso comum de 52 casas em coordenadas de grade (coluna, linha), 0..14.
+var TRILHA = (function () {
+  var t = [], i;
+  for (i = 0; i <= 5; i++) t.push([i, 6]);        // 0..5   braço esquerdo, linha de cima
+  for (i = 5; i >= 0; i--) t.push([6, i]);        // 6..11  subindo p/ o topo
+  t.push([7, 0]);                                  // 12     topo (entrada da reta amarela)
+  for (i = 0; i <= 5; i++) t.push([8, i]);        // 13..18 descendo do topo
+  for (i = 9; i <= 14; i++) t.push([i, 6]);       // 19..24 braço direito, linha de cima
+  t.push([14, 7]);                                 // 25     direita (entrada da reta azul)
+  for (i = 14; i >= 9; i--) t.push([i, 8]);       // 26..31 braço direito, linha de baixo
+  for (i = 9; i <= 14; i++) t.push([8, i]);       // 32..37 descendo p/ a base
+  t.push([7, 14]);                                 // 38     base (entrada da reta vermelha)
+  for (i = 14; i >= 9; i--) t.push([6, i]);       // 39..44 subindo da base
+  for (i = 5; i >= 0; i--) t.push([i, 8]);        // 45..50 braço esquerdo, linha de baixo
+  t.push([0, 7]);                                  // 51     esquerda (entrada da reta verde)
+  return t;
+})();
+
+// Reta final de cada cor (progresso 51..55), em grade.
+var RETAS = [
+  [[7, 13], [7, 12], [7, 11], [7, 10], [7, 9]],   // vermelho (de baixo)
+  [[1, 7], [2, 7], [3, 7], [4, 7], [5, 7]],       // verde (da esquerda)
+  [[7, 1], [7, 2], [7, 3], [7, 4], [7, 5]],       // amarelo (de cima)
+  [[13, 7], [12, 7], [11, 7], [10, 7], [9, 7]]    // azul (da direita)
+];
+
+// Casas seguras do percurso: 4 saídas + 4 estrelas (saída + 8).
+var SEGURAS = { 1: 1, 9: 1, 14: 1, 22: 1, 27: 1, 35: 1, 40: 1, 48: 1 };
+var ESTRELAS = { 9: 1, 22: 1, 35: 1, 48: 1 };
+
+function estadoInicial() {
+  return {
+    peoes: [[-1, -1, -1, -1], [-1, -1, -1, -1], [-1, -1, -1, -1], [-1, -1, -1, -1]],
+    capturas: [0, 0, 0, 0]
+  };
+}
+function clonarEstado(e) {
+  return {
+    peoes: e.peoes.map(function (p) { return p.slice(); }),
+    capturas: e.capturas.slice()
+  };
+}
+function casaDaTrilha(jogador, progresso) {
+  return (CORES[jogador].inicio + progresso) % 52;
+}
+function emCasa(e, jogador) {
+  return e.peoes[jogador].filter(function (p) { return p === 56; }).length;
+}
+function somaProgresso(e, jogador) {
+  return e.peoes[jogador].reduce(function (s, p) { return s + Math.max(0, p); }, 0);
+}
+
+// Quem está numa casa do percurso: lista de {jogador, peao}.
+function ocupantes(e, casa) {
+  var res = [];
+  for (var j = 0; j < 4; j++) {
+    for (var i = 0; i < 4; i++) {
+      var p = e.peoes[j][i];
+      if (p >= 0 && p <= 50 && casaDaTrilha(j, p) === casa) res.push({ jogador: j, peao: i });
+    }
+  }
+  return res;
+}
+// Bloqueio adversário na casa (2+ peões da mesma cor adversária)?
+function bloqueadaPara(e, jogador, casa) {
+  var contagem = [0, 0, 0, 0];
+  ocupantes(e, casa).forEach(function (o) { contagem[o.jogador]++; });
+  for (var j = 0; j < 4; j++) if (j !== jogador && contagem[j] >= 2) return true;
+  return false;
+}
+
+// Movimentos legais de um jogador com um dado.
+// mov: {jogador, peao, de, para, capturas:[{jogador,peao}], saiBase, chegaCentro, entraReta, segura}
+function movimentosLegaisEstado(e, jogador, dado) {
+  var res = [];
+  for (var i = 0; i < 4; i++) {
+    var de = e.peoes[jogador][i];
+    if (de === 56) continue;
+    var para;
+    if (de === -1) {
+      if (dado !== 6) continue;
+      para = 0;
+    } else {
+      para = de + dado;
+      if (para > 56) continue; // chegada exata
+    }
+    var capturas = [], segura = false;
+    if (para <= 50) {
+      var casa = casaDaTrilha(jogador, para);
+      segura = !!SEGURAS[casa];
+      // Nas casas seguras todos coexistem: sem captura e sem bloqueio.
+      if (!segura && bloqueadaPara(e, jogador, casa)) continue;
+      if (!segura) {
+        capturas = ocupantes(e, casa).filter(function (o) { return o.jogador !== jogador; });
+      }
+    }
+    res.push({
+      jogador: jogador, peao: i, de: de, para: para, dado: dado,
+      capturas: capturas, saiBase: de === -1, chegaCentro: para === 56,
+      entraReta: de <= 50 && para >= 51 && para <= 55, segura: segura
+    });
+  }
+  return res;
+}
+
+function aplicarMovimentoEstado(e, mov) {
+  var n = clonarEstado(e);
+  n.peoes[mov.jogador][mov.peao] = mov.para;
+  mov.capturas.forEach(function (c) { n.peoes[c.jogador][c.peao] = -1; });
+  n.capturas[mov.jogador] += mov.capturas.length;
+  return n;
+}
+
+// Classificação: peões em casa, soma do progresso, capturas.
+function classificacao(e) {
+  return [0, 1, 2, 3].sort(function (a, b) {
+    return (emCasa(e, b) - emCasa(e, a)) ||
+           (somaProgresso(e, b) - somaProgresso(e, a)) ||
+           (e.capturas[b] - e.capturas[a]) || (a - b);
+  });
+}
+
+/* ================= IA (heurística) ================= */
+// O peão (jogador, progresso) está ameaçado por um adversário a 1..6 casas atrás?
+function ameacado(e, jogador, progresso) {
+  if (progresso < 0 || progresso > 50) return false;
+  var casa = casaDaTrilha(jogador, progresso);
+  if (SEGURAS[casa]) return false;
+  var meus = ocupantes(e, casa).filter(function (o) { return o.jogador === jogador; }).length;
+  if (meus >= 2) return false; // bloqueio protege
+  for (var j = 0; j < 4; j++) {
+    if (j === jogador) continue;
+    for (var i = 0; i < 4; i++) {
+      var p = e.peoes[j][i];
+      if (p < 0 || p > 50) continue;
+      var dist = (casa - casaDaTrilha(j, p) + 52) % 52;
+      if (dist >= 1 && dist <= 6) return true;
+    }
+  }
+  return false;
+}
+
+function avaliarMovimento(e, mov) {
+  var jogador = mov.jogador;
+  var valor = 0;
+  var depois = aplicarMovimentoEstado(e, mov);
+  if (mov.chegaCentro) valor += 1000;
+  if (mov.saiBase) valor += 450;
+  mov.capturas.forEach(function (c) {
+    valor += 600 + Math.max(0, e.peoes[c.jogador][c.peao]) * 4; // capturar peão avançado vale mais
+  });
+  if (mov.entraReta) valor += 260;
+  if (mov.para >= 51 && mov.para <= 55) valor += 120 + mov.para; // reta final é segura
+  if (mov.segura && !mov.saiBase) valor += 190;
+  // Fugir de ameaça
+  if (ameacado(e, jogador, mov.de) && !ameacado(depois, jogador, mov.para)) valor += 320;
+  // Não pousar em perigo (ponderado pelo avanço do peão)
+  if (ameacado(depois, jogador, mov.para)) valor -= 200 + mov.para * 2;
+  // Sair de casa segura sem necessidade é ruim
+  if (mov.de >= 0 && mov.de <= 50 && SEGURAS[casaDaTrilha(jogador, mov.de)] && !mov.segura) valor -= 70;
+  // Formar bloqueio / desfazer bloqueio
+  if (mov.para >= 0 && mov.para <= 50) {
+    var casaDest = casaDaTrilha(jogador, mov.para);
+    var meusDest = ocupantes(depois, casaDest).filter(function (o) { return o.jogador === jogador; }).length;
+    if (meusDest >= 2) valor += 160;
+  }
+  if (mov.de >= 0 && mov.de <= 50) {
+    var casaOrig = casaDaTrilha(jogador, mov.de);
+    var meusOrig = ocupantes(e, casaOrig).filter(function (o) { return o.jogador === jogador; }).length;
+    if (meusOrig === 2) valor -= 50;
+  }
+  // Avanço geral: prefere mover o peão mais avançado, sem exagero
+  valor += mov.para * 1.6;
+  // Não deixar peão sozinho na reta final esperando número exato por muito tempo:
+  // (chegar ao centro já vale 1000; aqui só um empurrão p/ peões parados na base)
+  var naBase = e.peoes[jogador].filter(function (p) { return p === -1; }).length;
+  if (mov.saiBase) valor += naBase * 15;
+  return valor;
+}
+
+// Escolhe o melhor movimento legal (leve sorteio entre os quase empatados).
+function escolherMovimento(e, jogador, dado) {
+  var movs = movimentosLegaisEstado(e, jogador, dado);
+  if (!movs.length) return null;
+  var melhor = null, melhorValor = -Infinity;
+  movs.forEach(function (mov) {
+    var v = avaliarMovimento(e, mov) + Math.random() * 36;
+    if (v > melhorValor) { melhorValor = v; melhor = mov; }
+  });
+  return melhor;
+}
+</script>
+<script>
+'use strict';
+/* ================= Estado da partida ================= */
+var jogo = estadoInicial();
+var estado = 'inicio'; // inicio | jogando | fim
+var vez = 0;
+var aguardandoRolagem = false;
+var animando = false;
+var dadoAtual = 0;
+var movimentosAtuais = [];
+var seisSeguidos = 0;
+var focoTeclado = null; // índice do peão focado pelo teclado
+var score = 0;
+var capturasJogador = 0;
+var capturasPontuadas = 0;
+var tempoPartida = 0;
+var ultimoRelogio = 0;
+var salvo = false;
+var recorde = 0;
+var VELOCIDADE = 1; // piloto de vídeo pode acelerar
+try { recorde = parseInt(localStorage.getItem(CHAVE_RECORDE), 10) || 0; } catch (e) {}
+
+/* ================= Cena 3D ================= */
+var cena = new THREE.Scene();
+cena.background = new THREE.Color(0x141a2e);
+cena.fog = new THREE.Fog(0x141a2e, 34, 62);
+var camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 120);
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+el('cena').appendChild(renderer.domElement);
+
+cena.add(new THREE.AmbientLight(0xfff2dd, 0.58));
+var luzSol = new THREE.DirectionalLight(0xffe9c4, 0.95);
+luzSol.position.set(8, 15, 7);
+luzSol.castShadow = true;
+luzSol.shadow.mapSize.set(2048, 2048);
+luzSol.shadow.camera.left = -11; luzSol.shadow.camera.right = 11;
+luzSol.shadow.camera.top = 11; luzSol.shadow.camera.bottom = -11;
+cena.add(luzSol);
+var luzPreenchimento = new THREE.DirectionalLight(0xbcd3ff, 0.28);
+luzPreenchimento.position.set(-9, 8, -6);
+cena.add(luzPreenchimento);
+
+var mesa = new THREE.Mesh(
+  new THREE.CylinderGeometry(14.5, 14.5, 0.4, 56),
+  new THREE.MeshStandardMaterial({ color: 0x232c4a, roughness: 0.95 }));
+mesa.position.y = -0.72;
+mesa.receiveShadow = true;
+cena.add(mesa);
+
+var grupoTabuleiro = new THREE.Group();
+cena.add(grupoTabuleiro);
+
+// Grade (coluna, linha) 0..14 -> mundo: x = coluna-7, z = linha-7.
+function gradeParaMundo(col, lin) { return new THREE.Vector3(col - 7, 0, lin - 7); }
+
+var BASE_CENTROS = [[2.5, 11.5], [2.5, 2.5], [11.5, 2.5], [11.5, 11.5]]; // vermelho, verde, amarelo, azul
+function posicaoBase(jogador, peao) {
+  var c = BASE_CENTROS[jogador];
+  var dx = (peao % 2 === 0 ? -0.95 : 0.95), dz = (peao < 2 ? -0.95 : 0.95);
+  return gradeParaMundo(c[0] + dx, c[1] + dz);
+}
+// Peão que chegou: fica no triângulo central da própria cor.
+var CENTRO_SLOTS = [
+  [[-0.48, 1.02], [0.48, 1.02], [-0.24, 0.52], [0.24, 0.52]],   // vermelho (baixo)
+  [[-1.02, -0.48], [-1.02, 0.48], [-0.52, -0.24], [-0.52, 0.24]], // verde (esquerda)
+  [[-0.48, -1.02], [0.48, -1.02], [-0.24, -0.52], [0.24, -0.52]], // amarelo (cima)
+  [[1.02, -0.48], [1.02, 0.48], [0.52, -0.24], [0.52, 0.24]]    // azul (direita)
+];
+function posicaoProgresso(jogador, peao, progresso) {
+  if (progresso === -1) return posicaoBase(jogador, peao);
+  if (progresso === 56) {
+    var s = CENTRO_SLOTS[jogador][peao];
+    return new THREE.Vector3(s[0], 0, s[1]);
+  }
+  if (progresso >= 51) {
+    var r = RETAS[jogador][progresso - 51];
+    return gradeParaMundo(r[0], r[1]);
+  }
+  var c = TRILHA[casaDaTrilha(jogador, progresso)];
+  return gradeParaMundo(c[0], c[1]);
+}
+
+function formaEstrela(raioExterno, raioInterno) {
+  var forma = new THREE.Shape();
+  for (var i = 0; i < 10; i++) {
+    var raio = i % 2 === 0 ? raioExterno : raioInterno;
+    var ang = (i / 10) * Math.PI * 2 - Math.PI / 2;
+    var x = Math.cos(ang) * raio, y = Math.sin(ang) * raio;
+    if (i === 0) forma.moveTo(x, y); else forma.lineTo(x, y);
+  }
+  forma.closePath();
+  return forma;
+}
+
+(function montarTabuleiro() {
+  var matMoldura = new THREE.MeshStandardMaterial({ color: 0x2c3658, roughness: 0.65 });
+  var moldura = new THREE.Mesh(new THREE.BoxGeometry(15.9, 0.55, 15.9), matMoldura);
+  moldura.position.y = -0.3;
+  moldura.castShadow = true; moldura.receiveShadow = true;
+  grupoTabuleiro.add(moldura);
+  var fundo = new THREE.Mesh(new THREE.BoxGeometry(15.15, 0.14, 15.15),
+    new THREE.MeshStandardMaterial({ color: 0x1d2542, roughness: 0.9 }));
+  fundo.position.y = -0.01;
+  fundo.receiveShadow = true;
+  grupoTabuleiro.add(fundo);
+
+  var matCasa = new THREE.MeshStandardMaterial({ color: 0xf7f2e7, roughness: 0.75 });
+  var matEstrelaCasa = new THREE.MeshStandardMaterial({ color: 0xe9e0c8, roughness: 0.75 });
+  var geoCasa = new THREE.BoxGeometry(0.92, 0.14, 0.92);
+  var geoEstrela = new THREE.ShapeGeometry(formaEstrela(0.33, 0.15));
+  var matEstrela = new THREE.MeshStandardMaterial({ color: 0xe8a00c, roughness: 0.5, side: THREE.DoubleSide });
+  var matEstrelaBranca = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, side: THREE.DoubleSide });
+
+  function adicionarEstrela(pos, material) {
+    var estrela = new THREE.Mesh(geoEstrela, material);
+    estrela.rotation.x = -Math.PI / 2;
+    estrela.position.set(pos.x, 0.145, pos.z);
+    grupoTabuleiro.add(estrela);
+  }
+
+  // Percurso comum
+  TRILHA.forEach(function (cel, casa) {
+    var donoSaida = -1;
+    CORES.forEach(function (c, j) { if (c.inicio === casa) donoSaida = j; });
+    var mat = donoSaida >= 0
+      ? new THREE.MeshStandardMaterial({ color: CORES[donoSaida].cor, roughness: 0.6 })
+      : (ESTRELAS[casa] ? matEstrelaCasa : matCasa);
+    var mesh = new THREE.Mesh(geoCasa, mat);
+    var pos = gradeParaMundo(cel[0], cel[1]);
+    mesh.position.set(pos.x, 0.07, pos.z);
+    mesh.receiveShadow = true;
+    grupoTabuleiro.add(mesh);
+    if (ESTRELAS[casa]) adicionarEstrela(pos, matEstrela);
+    if (donoSaida >= 0) adicionarEstrela(pos, matEstrelaBranca);
+  });
+
+  // Retas finais coloridas
+  RETAS.forEach(function (reta, j) {
+    var mat = new THREE.MeshStandardMaterial({ color: CORES[j].cor, roughness: 0.6 });
+    reta.forEach(function (cel) {
+      var mesh = new THREE.Mesh(geoCasa, mat);
+      var pos = gradeParaMundo(cel[0], cel[1]);
+      mesh.position.set(pos.x, 0.07, pos.z);
+      mesh.receiveShadow = true;
+      grupoTabuleiro.add(mesh);
+    });
+  });
+
+  // Bases nos cantos
+  BASE_CENTROS.forEach(function (centro, j) {
+    var pos = gradeParaMundo(centro[0], centro[1]);
+    var quadrante = new THREE.Mesh(new THREE.BoxGeometry(5.92, 0.16, 5.92),
+      new THREE.MeshStandardMaterial({ color: CORES[j].cor, roughness: 0.65 }));
+    quadrante.position.set(pos.x, 0.08, pos.z);
+    quadrante.receiveShadow = true;
+    grupoTabuleiro.add(quadrante);
+    var interno = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.2, 3.7),
+      new THREE.MeshStandardMaterial({ color: 0xf7f2e7, roughness: 0.8 }));
+    interno.position.set(pos.x, 0.1, pos.z);
+    interno.receiveShadow = true;
+    grupoTabuleiro.add(interno);
+    for (var i = 0; i < 4; i++) {
+      var slotPos = posicaoBase(j, i);
+      var slot = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.07, 28),
+        new THREE.MeshStandardMaterial({ color: CORES[j].cor, roughness: 0.55 }));
+      slot.position.set(slotPos.x, 0.21, slotPos.z);
+      slot.receiveShadow = true;
+      grupoTabuleiro.add(slot);
+    }
+  });
+
+  // Centro: 4 triângulos coloridos
+  var triangulos = [
+    [[-1.5, 1.5], [1.5, 1.5], [0, 0]],   // vermelho (baixo)
+    [[-1.5, -1.5], [-1.5, 1.5], [0, 0]], // verde (esquerda)
+    [[-1.5, -1.5], [1.5, -1.5], [0, 0]], // amarelo (cima)
+    [[1.5, -1.5], [1.5, 1.5], [0, 0]]    // azul (direita)
+  ];
+  triangulos.forEach(function (tri, j) {
+    var forma = new THREE.Shape();
+    forma.moveTo(tri[0][0], -tri[0][1]);
+    forma.lineTo(tri[1][0], -tri[1][1]);
+    forma.lineTo(tri[2][0], -tri[2][1]);
+    forma.closePath();
+    var mesh = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(forma, { depth: 0.13, bevelEnabled: false }),
+      new THREE.MeshStandardMaterial({ color: CORES[j].cor, roughness: 0.6 }));
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = 0.01;
+    mesh.receiveShadow = true;
+    grupoTabuleiro.add(mesh);
+  });
+})();
+
+/* Peões */
+var geoBasePeao = new THREE.CylinderGeometry(0.34, 0.39, 0.15, 26);
+var geoCorpoPeao = new THREE.CylinderGeometry(0.15, 0.29, 0.44, 26);
+var geoCabecaPeao = new THREE.SphereGeometry(0.215, 26, 20);
+var geoColarPeao = new THREE.TorusGeometry(0.19, 0.045, 10, 26);
+var matBranco = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+
+function criarPeaoMesh(jogador, peao) {
+  var mat = new THREE.MeshStandardMaterial({ color: CORES[jogador].cor, roughness: 0.38 });
+  var grupo = new THREE.Group();
+  var base = new THREE.Mesh(geoBasePeao, mat);
+  base.position.y = 0.075;
+  var corpo = new THREE.Mesh(geoCorpoPeao, mat);
+  corpo.position.y = 0.36;
+  var colar = new THREE.Mesh(geoColarPeao, matBranco);
+  colar.rotation.x = Math.PI / 2;
+  colar.position.y = 0.57;
+  var cabeca = new THREE.Mesh(geoCabecaPeao, mat);
+  cabeca.position.y = 0.76;
+  [base, corpo, colar, cabeca].forEach(function (m) {
+    m.castShadow = true; m.receiveShadow = true;
+    m.userData.jogador = jogador; m.userData.peao = peao;
+    grupo.add(m);
+  });
+  grupo.userData.jogador = jogador;
+  grupo.userData.peao = peao;
+  return grupo;
+}
+
+var grupoPeoes = new THREE.Group();
+grupoTabuleiro.add(grupoPeoes);
+var meshesPeoes = [[], [], [], []];
+for (var pj = 0; pj < 4; pj++) {
+  for (var pi = 0; pi < 4; pi++) {
+    var meshPeao = criarPeaoMesh(pj, pi);
+    grupoPeoes.add(meshPeao);
+    meshesPeoes[pj].push(meshPeao);
+  }
+}
+
+var ALTURA_CASA = 0.14;
+var DESLOCAMENTOS = {
+  1: [[0, 0]],
+  2: [[-0.23, 0], [0.23, 0]],
+  3: [[-0.24, -0.16], [0.24, -0.16], [0, 0.24]],
+  4: [[-0.23, -0.23], [0.23, -0.23], [-0.23, 0.23], [0.23, 0.23]]
+};
+function deslocamentosPara(n) {
+  if (n <= 4) return DESLOCAMENTOS[n];
+  var res = DESLOCAMENTOS[4].slice();
+  for (var i = 4; i < n; i++) res.push([0, 0]);
+  return res;
+}
+
+// Posições finais de todos os peões (com deslocamento quando dividem a casa).
+function posicoesTodos() {
+  var grupos = {};
+  var posicoes = [[], [], [], []];
+  for (var j = 0; j < 4; j++) {
+    for (var i = 0; i < 4; i++) {
+      var p = jogo.peoes[j][i];
+      var chave = null;
+      if (p >= 0 && p <= 50) chave = 'trilha' + casaDaTrilha(j, p);
+      else if (p >= 51 && p <= 55) chave = 'reta' + j + '-' + p;
+      var pos = posicaoProgresso(j, i, p);
+      pos.y = p === -1 ? 0.25 : ALTURA_CASA;
+      posicoes[j][i] = pos;
+      if (chave) {
+        if (!grupos[chave]) grupos[chave] = [];
+        grupos[chave].push({ jogador: j, peao: i });
+      }
+    }
+  }
+  Object.keys(grupos).forEach(function (chave) {
+    var lista = grupos[chave];
+    if (lista.length < 2) return;
+    var desloc = deslocamentosPara(lista.length);
+    lista.forEach(function (item, idx) {
+      posicoes[item.jogador][item.peao].x += desloc[idx][0];
+      posicoes[item.jogador][item.peao].z += desloc[idx][1];
+    });
+  });
+  return posicoes;
+}
+function posicionarTodos() {
+  var posicoes = posicoesTodos();
+  for (var j = 0; j < 4; j++) {
+    for (var i = 0; i < 4; i++) meshesPeoes[j][i].position.copy(posicoes[j][i]);
+  }
+}
+
+/* Destaques dos peões que podem se mover */
+var grupoDestaques = new THREE.Group();
+grupoTabuleiro.add(grupoDestaques);
+var aneisPulsantes = [];
+
+function redesenharDestaques() {
+  while (grupoDestaques.children.length) grupoDestaques.remove(grupoDestaques.children[0]);
+  aneisPulsantes = [];
+  if (estado !== 'jogando' || vez !== 0 || animando || aguardandoRolagem) return;
+  var posicoes = posicoesTodos();
+  movimentosAtuais.forEach(function (mov) {
+    var pos = posicoes[0][mov.peao];
+    var anel = new THREE.Mesh(
+      new THREE.TorusGeometry(0.47, 0.05, 10, 40),
+      new THREE.MeshBasicMaterial({ color: 0x37d67a, transparent: true, opacity: 0.95 }));
+    anel.rotation.x = Math.PI / 2;
+    anel.position.set(pos.x, pos.y + 0.1, pos.z);
+    anel.userData.jogador = 0; anel.userData.peao = mov.peao;
+    grupoDestaques.add(anel);
+    aneisPulsantes.push(anel);
+    // Anel do destino (vermelho se captura, dourado se chega ao centro)
+    var dest = posicaoProgresso(0, mov.peao, mov.para);
+    var corDest = mov.capturas.length ? 0xe23b2e : (mov.chegaCentro ? 0xffd94d : 0xffffff);
+    var anelDest = new THREE.Mesh(
+      new THREE.TorusGeometry(mov.chegaCentro ? 0.4 : 0.44, 0.04, 10, 40),
+      new THREE.MeshBasicMaterial({ color: corDest, transparent: true, opacity: 0.85 }));
+    anelDest.rotation.x = Math.PI / 2;
+    anelDest.position.set(dest.x, ALTURA_CASA + 0.1, dest.z);
+    anelDest.userData.jogador = 0; anelDest.userData.peao = mov.peao;
+    grupoDestaques.add(anelDest);
+    aneisPulsantes.push(anelDest);
+  });
+  if (focoTeclado !== null) {
+    var movFoco = movimentosAtuais.filter(function (m) { return m.peao === focoTeclado; })[0];
+    if (movFoco) {
+      var posFoco = posicoes[0][movFoco.peao];
+      var anelFoco = new THREE.Mesh(
+        new THREE.TorusGeometry(0.58, 0.035, 10, 44),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 }));
+      anelFoco.rotation.x = Math.PI / 2;
+      anelFoco.position.set(posFoco.x, posFoco.y + 0.1, posFoco.z);
+      grupoDestaques.add(anelFoco);
+      aneisPulsantes.push(anelFoco);
+    }
+  }
+}
+
+/* Dado 3D */
+function texturaDado(valor) {
+  var c = document.createElement('canvas');
+  c.width = c.height = 128;
+  var ctx = c.getContext('2d');
+  ctx.fillStyle = '#f7f2e7';
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.strokeStyle = 'rgba(0,0,0,.18)';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(4, 4, 120, 120);
+  ctx.fillStyle = valor === 1 ? '#c0392b' : '#1c2440';
+  var posicoes = {
+    1: [[64, 64]], 2: [[36, 36], [92, 92]], 3: [[32, 32], [64, 64], [96, 96]],
+    4: [[36, 36], [92, 36], [36, 92], [92, 92]],
+    5: [[32, 32], [96, 32], [64, 64], [32, 96], [96, 96]],
+    6: [[36, 28], [92, 28], [36, 64], [92, 64], [36, 100], [92, 100]]
+  };
+  posicoes[valor].forEach(function (xy) {
+    ctx.beginPath();
+    ctx.arc(xy[0], xy[1], valor === 1 ? 17 : 13, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  return new THREE.CanvasTexture(c);
+}
+var dadoMesh = (function () {
+  // Materiais [+x,-x,+y,-y,+z,-z] = [3,4,1,6,2,5] (opostos somam 7)
+  var valores = [3, 4, 1, 6, 2, 5];
+  var mats = valores.map(function (v) {
+    return new THREE.MeshStandardMaterial({ map: texturaDado(v), roughness: 0.35 });
+  });
+  var dado = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.82, 0.82), mats);
+  dado.castShadow = true;
+  return dado;
+})();
+var ROTACAO_DADO = {
+  1: [0, 0, 0], 6: [Math.PI, 0, 0],
+  3: [0, 0, Math.PI / 2], 4: [0, 0, -Math.PI / 2],
+  2: [-Math.PI / 2, 0, 0], 5: [Math.PI / 2, 0, 0]
+};
+// O dado rola no canto da base de quem está jogando.
+var POSICAO_DADO = [
+  new THREE.Vector3(-6.55, 0.57, 6.55),  // vermelho
+  new THREE.Vector3(-6.55, 0.57, -6.55), // verde
+  new THREE.Vector3(6.55, 0.57, -6.55),  // amarelo
+  new THREE.Vector3(6.55, 0.57, 6.55)    // azul
+];
+dadoMesh.position.copy(POSICAO_DADO[0]);
+grupoTabuleiro.add(dadoMesh);
+
+/* Som */
+var audioCtx = null, somLigado = true;
+function iniciarAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function bip(freq, dur, tipo, vol, atraso) {
+  if (!somLigado || !audioCtx) return;
+  var t = audioCtx.currentTime + (atraso || 0);
+  var osc = audioCtx.createOscillator(), ganho = audioCtx.createGain();
+  osc.type = tipo || 'sine';
+  osc.frequency.setValueAtTime(freq, t);
+  ganho.gain.setValueAtTime(vol || 0.12, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(ganho).connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + dur);
+}
+function somDado() { [0, 0.08, 0.16].forEach(function (a) { bip(190 + Math.random() * 150, 0.05, 'square', 0.05, a); }); }
+function somPasso() { bip(340, 0.05, 'triangle', 0.05); }
+function somCapturar() { bip(520, 0.1, 'square', 0.07); bip(780, 0.14, 'triangle', 0.12, 0.07); }
+function somSairBase() { bip(587, 0.1, 'triangle', 0.1); bip(880, 0.14, 'triangle', 0.11, 0.08); }
+function somCentro() { bip(660, 0.12, 'triangle', 0.12); bip(880, 0.16, 'triangle', 0.12, 0.09); bip(1174, 0.2, 'triangle', 0.1, 0.18); }
+function somSeis() { bip(784, 0.1, 'square', 0.06); bip(1046, 0.16, 'square', 0.06, 0.09); }
+function somErro() { bip(160, 0.16, 'sawtooth', 0.06); }
+function somFim(vitoria) {
+  var notas = vitoria ? [523, 659, 784, 1046, 1318] : [392, 330, 262, 196];
+  notas.forEach(function (f, i) { bip(f, 0.22, 'triangle', 0.13, i * 0.13); });
+}
+
+/* HUD / avisos */
+function formatarTempo(seg) {
+  seg = Math.max(0, Math.floor(seg));
+  return Math.floor(seg / 60) + ':' + ('0' + (seg % 60)).slice(-2);
+}
+function atualizarHUD() {
+  el('hud-score').textContent = score;
+  el('hud-casa').innerHTML = CORES.map(function (c, j) {
+    return '<span style="color:' + c.css + '">●</span>' + emCasa(jogo, j);
+  }).join(' ');
+  el('hud-vez').textContent = CORES[vez].emoji + ' ' + CORES[vez].curto;
+  el('hud-vez').style.color = CORES[vez].css;
+  el('caixa-vez').style.borderColor = estado === 'jogando' ? CORES[vez].css : '';
+  el('hud-tempo').textContent = formatarTempo(tempoPartida);
+  el('btn-rolar').classList.toggle('visivel',
+    estado === 'jogando' && vez === 0 && aguardandoRolagem && !animando);
+  var chip = el('dado-hud');
+  chip.classList.toggle('visivel', estado === 'jogando' && dadoAtual > 0 && !aguardandoRolagem);
+  if (dadoAtual > 0) {
+    chip.textContent = dadoAtual;
+    chip.style.borderColor = CORES[vez].css;
+  }
+}
+function mostrarPrompt(texto) { el('prompt').textContent = texto; }
+var avisoTimer = null;
+function mostrarAviso(html, ms) {
+  var aviso = el('aviso');
+  aviso.innerHTML = html;
+  aviso.classList.add('mostrar');
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(function () { aviso.classList.remove('mostrar'); }, (ms || 1500) / VELOCIDADE);
+}
+function pontosFlutuantes(posMundo, texto, cor) {
+  var pos = posMundo.clone();
+  pos.y += 1.1;
+  grupoTabuleiro.localToWorld(pos);
+  pos.project(camera);
+  var div = document.createElement('div');
+  div.className = 'flutuante';
+  div.textContent = texto;
+  div.style.left = ((pos.x * 0.5 + 0.5) * innerWidth) + 'px';
+  div.style.top = ((-pos.y * 0.5 + 0.5) * innerHeight) + 'px';
+  div.style.color = cor || '#ffd94d';
+  div.style.fontSize = '26px';
+  document.body.appendChild(div);
+  setTimeout(function () { div.remove(); }, 1200);
+}
+
+/* Animação genérica de meshes */
+var animacoes = [];
+function animarMesh(mesh, para, alturaSalto, dur, aoFim, rotFinal) {
+  animacoes.push({
+    mesh: mesh, de: mesh.position.clone(), para: para.clone(),
+    rotDe: mesh.rotation.clone(), rotPara: rotFinal || null,
+    inicio: performance.now(), dur: dur / VELOCIDADE,
+    salto: alturaSalto, aoFim: aoFim
+  });
+}
+function atualizarAnimacoes(agora) {
+  for (var i = animacoes.length - 1; i >= 0; i--) {
+    var a = animacoes[i];
+    var t = Math.min(1, (agora - a.inicio) / a.dur);
+    var e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    a.mesh.position.lerpVectors(a.de, a.para, e);
+    a.mesh.position.y = a.de.y + (a.para.y - a.de.y) * e + Math.sin(t * Math.PI) * a.salto;
+    if (a.rotPara) {
+      a.mesh.rotation.x = a.rotDe.x + (a.rotPara.x - a.rotDe.x) * e;
+      a.mesh.rotation.y = a.rotDe.y + (a.rotPara.y - a.rotDe.y) * e;
+      a.mesh.rotation.z = a.rotDe.z + (a.rotPara.z - a.rotDe.z) * e;
+    }
+    if (t >= 1) {
+      a.mesh.position.copy(a.para);
+      if (a.rotPara) a.mesh.rotation.copy(a.rotPara);
+      animacoes.splice(i, 1);
+      if (a.aoFim) a.aoFim();
+    }
+  }
+}
+var geracao = 0; // invalida timers de turnos/cenários anteriores
+function esperar(ms, fn) {
+  var g = geracao;
+  setTimeout(function () { if (g === geracao) fn(); }, ms / VELOCIDADE);
+}
+
+/* ================= Fluxo da partida ================= */
+function iniciarPartida() {
+  iniciarAudio();
+  geracao++;
+  jogo = estadoInicial();
+  estado = 'jogando';
+  vez = 0;
+  seisSeguidos = 0;
+  dadoAtual = 0;
+  movimentosAtuais = [];
+  animando = false;
+  animacoes = [];
+  focoTeclado = null;
+  score = 0; capturasJogador = 0; capturasPontuadas = 0;
+  tempoPartida = 0; salvo = false;
+  document.body.classList.add('jogando');
+  el('tela-inicio').classList.add('oculta');
+  el('tela-fim').classList.add('oculta');
+  ajustarCamera();
+  posicionarTodos();
+  dadoMesh.position.copy(POSICAO_DADO[0]);
+  dadoMesh.rotation.set(0, 0, 0);
+  mostrarAviso('🎲 Ludo 3D<small>Você é o 🔴 vermelho e começa!</small>', 1400);
+  prepararVez();
+}
+
+function prepararVez() {
+  if (estado !== 'jogando') return;
+  movimentosAtuais = [];
+  focoTeclado = null;
+  if (vez === 0) {
+    aguardandoRolagem = true;
+    mostrarPrompt('Sua vez: role o dado! 🎲');
+  } else {
+    aguardandoRolagem = false;
+    mostrarPrompt('Vez do ' + CORES[vez].emoji + ' ' + CORES[vez].nome + '… 🤔');
+    esperar(340, function () {
+      if (estado !== 'jogando' || vez === 0 || animando) return;
+      executarRolagem(1 + Math.floor(Math.random() * 6));
+    });
+  }
+  atualizarHUD();
+  redesenharDestaques();
+}
+
+function rolarDado() {
+  if (estado !== 'jogando' || animando || !aguardandoRolagem || vez !== 0) return;
+  iniciarAudio();
+  aguardandoRolagem = false;
+  atualizarHUD();
+  executarRolagem(1 + Math.floor(Math.random() * 6));
+}
+
+function executarRolagem(valor) {
+  animando = true;
+  dadoAtual = valor;
+  somDado();
+  atualizarHUD();
+  redesenharDestaques();
+  var r = ROTACAO_DADO[valor];
+  var rotFinal = new THREE.Euler(r[0] + Math.PI * 4, r[1] + Math.PI * 2, r[2] + Math.PI * 4);
+  dadoMesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+  animarMesh(dadoMesh, POSICAO_DADO[vez], 1.25, 380, function () {
+    dadoMesh.rotation.set(r[0], r[1], r[2]);
+    animando = false;
+    aposRolagem(valor);
+  }, rotFinal);
+}
+
+function aposRolagem(valor) {
+  if (estado !== 'jogando') return;
+  if (valor === 6) {
+    seisSeguidos++;
+    if (seisSeguidos >= 3) {
+      seisSeguidos = 0;
+      somErro();
+      if (vez === 0) mostrarAviso('🚫 Três 6 seguidos!<small>Você perde a vez.</small>', 1500);
+      mostrarPrompt(CORES[vez].emoji + ' ' + CORES[vez].curto + ' tirou três 6 seguidos e perde a vez! 🚫');
+      atualizarHUD();
+      esperar(1000, passarVez);
+      return;
+    }
+    somSeis();
+  } else {
+    seisSeguidos = 0;
+  }
+  movimentosAtuais = movimentosLegaisEstado(jogo, vez, valor);
+  atualizarHUD();
+  if (!movimentosAtuais.length) {
+    var motivo = jogo.peoes[vez].every(function (p) { return p === -1 || p === 56; })
+      ? 'precisa de 6 para sair da base'
+      : 'nenhum peão pode se mover';
+    mostrarPrompt(CORES[vez].emoji + ' ' + CORES[vez].curto + ' tirou ' + valor +
+      ': ' + motivo + '. 🚫');
+    if (vez === 0) mostrarAviso('🚫 Sem movimentos!<small>Dado ' + valor + ' — ' + motivo + '.</small>', 1300);
+    esperar(950, function () {
+      if (valor === 6) { // turno extra pelo 6, mesmo sem mover
+        mostrarPrompt(CORES[vez].emoji + ' ' + CORES[vez].curto + ' joga de novo pelo 6! 🎲');
+        esperar(450, prepararVez);
+      } else {
+        passarVez();
+      }
+    });
+    return;
+  }
+  if (vez === 0) {
+    var temCaptura = movimentosAtuais.some(function (m) { return m.capturas.length; });
+    var temSair = movimentosAtuais.some(function (m) { return m.saiBase; });
+    var temCentro = movimentosAtuais.some(function (m) { return m.chegaCentro; });
+    mostrarPrompt('Dado ' + valor + ': ' + (temCaptura ? 'capture o peão adversário! ⚔️'
+      : temCentro ? 'leve o peão ao centro! 🏠'
+      : temSair ? 'tire um peão da base! 🎉'
+      : 'toque num peão destacado! 🔴'));
+    redesenharDestaques();
+    atualizarHUD();
+  } else {
+    mostrarPrompt(CORES[vez].emoji + ' ' + CORES[vez].nome + ' tirou ' + valor + '… 🤔');
+    esperar(260, function () {
+      if (estado !== 'jogando' || vez === 0 || animando) return;
+      var mov = escolherMovimento(jogo, vez, valor);
+      if (mov) executarMovimento(mov);
+    });
+  }
+}
+
+function passarVez() {
+  if (estado !== 'jogando') return;
+  vez = (vez + 1) % 4;
+  dadoAtual = 0;
+  prepararVez();
+}
+
+// Executa um movimento (humano ou IA): peão pula casa a casa,
+// capturados voam de volta para a base.
+function executarMovimento(mov) {
+  animando = true;
+  movimentosAtuais = [];
+  focoTeclado = null;
+  redesenharDestaques();
+  atualizarHUD();
+  var mesh = meshesPeoes[mov.jogador][mov.peao];
+  var passos = [];
+  if (mov.saiBase) {
+    passos.push(0);
+  } else {
+    for (var p = mov.de + 1; p <= mov.para; p++) passos.push(p);
+  }
+  var indice = 0;
+  function proximoPasso() {
+    if (indice >= passos.length) { pousar(); return; }
+    var progresso = passos[indice++];
+    var dest = posicaoProgresso(mov.jogador, mov.peao, progresso);
+    dest.y = progresso === 56 ? ALTURA_CASA : ALTURA_CASA;
+    somPasso();
+    animarMesh(mesh, dest, 0.42, mov.saiBase ? 300 : 80, proximoPasso);
+  }
+  function pousar() {
+    var capturados = mov.capturas.map(function (c) {
+      return { jogador: c.jogador, peao: c.peao, mesh: meshesPeoes[c.jogador][c.peao] };
+    });
+    jogo = aplicarMovimentoEstado(jogo, mov);
+    posicionarTodos();
+    if (mov.capturas.length) {
+      somCapturar();
+      capturados.forEach(function (c) {
+        // O peão capturado já foi reposicionado na base; anima a partir da casa da captura
+        var origem = posicaoProgresso(mov.jogador, mov.peao, mov.para);
+        origem.y = ALTURA_CASA;
+        c.mesh.position.copy(origem);
+        var destinoBase = posicaoBase(c.jogador, c.peao);
+        destinoBase.y = 0.25;
+        animarMesh(c.mesh, destinoBase, 1.5, 480, function () { posicionarTodos(); });
+      });
+    }
+    if (mov.jogador === 0) {
+      if (mov.capturas.length) {
+        capturasJogador += mov.capturas.length;
+        var ganhos = 0;
+        mov.capturas.forEach(function () {
+          if (capturasPontuadas < 12) { capturasPontuadas++; ganhos += 50; }
+        });
+        score += ganhos;
+        if (ganhos) pontosFlutuantes(mesh.position, '+' + ganhos + ' ⚔️', '#ff9d5c');
+      }
+      if (mov.chegaCentro) {
+        score += 100;
+        pontosFlutuantes(mesh.position, '+100 🏠', '#37d67a');
+        somCentro();
+      } else if (mov.saiBase) {
+        somSairBase();
+      }
+    } else {
+      if (mov.chegaCentro) somCentro();
+      else if (mov.saiBase) somSairBase();
+      var capturouHumano = mov.capturas.some(function (c) { return c.jogador === 0; });
+      if (capturouHumano) {
+        mostrarAviso('⚔️ ' + CORES[mov.jogador].emoji + ' ' + CORES[mov.jogador].nome +
+          ' capturou seu peão!<small>Ele volta para a base.</small>', 1400);
+      } else if (mov.capturas.length) {
+        mostrarPrompt(CORES[mov.jogador].emoji + ' ' + CORES[mov.jogador].nome + ' capturou um peão! ⚔️');
+      }
+    }
+    atualizarHUD();
+    esperar(mov.capturas.length ? 500 : 150, function () { concluirMovimento(mov); });
+  }
+  proximoPasso();
+}
+
+function concluirMovimento(mov) {
+  animando = false;
+  posicionarTodos();
+  if (estado !== 'jogando') return;
+  if (emCasa(jogo, mov.jogador) >= 4) { encerrarPartida(mov.jogador, false); return; }
+  var turnoExtra = mov.dado === 6 || mov.capturas.length > 0 || mov.chegaCentro;
+  if (turnoExtra) {
+    var motivo = mov.chegaCentro ? '🏠 Peão no centro!'
+      : mov.capturas.length ? '⚔️ Capturou!'
+      : '🎲 Tirou 6!';
+    if (mov.jogador === 0) {
+      mostrarAviso(motivo + '<small>Turno extra: role de novo!</small>', 1150);
+    } else {
+      mostrarPrompt(CORES[mov.jogador].emoji + ' ' + CORES[mov.jogador].nome +
+        ' joga de novo (' + (mov.chegaCentro ? 'peão no centro 🏠'
+          : mov.capturas.length ? 'capturou ⚔️' : 'tirou 6 🎲') + ')!');
+    }
+    dadoAtual = 0;
+    esperar(480, prepararVez);
+  } else {
+    passarVez();
+  }
+  atualizarHUD();
+}
+
+function encerrarPartida(vencedor, desistiu) {
+  if (estado !== 'jogando') return;
+  estado = 'fim';
+  aguardandoRolagem = false;
+  movimentosAtuais = [];
+  document.body.classList.remove('jogando');
+  redesenharDestaques();
+  var ordem = classificacao(jogo);
+  var colocacao = ordem.indexOf(0) + 1;
+  var bonusColocacao = 0, bonusTempo = 0;
+  var titulo, sub;
+  if (desistiu) {
+    titulo = '🏳️ Você desistiu';
+    sub = 'Sem bônus de colocação ao desistir.';
+  } else {
+    bonusColocacao = [1000, 500, 250, 100][colocacao - 1];
+    if (colocacao === 1) bonusTempo = Math.max(0, 600 - Math.floor(tempoPartida));
+    if (colocacao === 1) {
+      titulo = '🏆 Você venceu!';
+      sub = 'Os 4 peões vermelhos chegaram ao centro! 🔴';
+      mostrarAviso('🏆 Você venceu!<small>Bônus +' + (bonusColocacao + bonusTempo) + ' (colocação e tempo)</small>', 2400);
+    } else {
+      var medalha = colocacao === 2 ? '🥈' : colocacao === 3 ? '🥉' : '🎲';
+      titulo = medalha + ' ' + colocacao + 'º lugar';
+      sub = CORES[vencedor].emoji + ' ' + CORES[vencedor].nome + ' levou os 4 peões ao centro.';
+      mostrarAviso(titulo + '<small>' + sub + '</small>', 2000);
+    }
+  }
+  score += bonusColocacao + bonusTempo;
+  somFim(!desistiu && colocacao === 1);
+  if (score > recorde) {
+    recorde = score;
+    try { localStorage.setItem(CHAVE_RECORDE, String(recorde)); } catch (e) {}
+  }
+  el('fim-titulo').textContent = titulo;
+  el('fim-sub').textContent = sub;
+  el('score-final').textContent = score;
+  el('fim-detalhe').textContent = desistiu
+    ? 'Recorde: ' + recorde
+    : 'Colocação +' + bonusColocacao + (bonusTempo ? ' · Tempo +' + bonusTempo : '') +
+      ' · Recorde: ' + recorde;
+  el('fim-capturas').textContent = capturasJogador;
+  el('fim-casa').textContent = emCasa(jogo, 0) + '/4';
+  el('fim-colocacao').textContent = desistiu ? '—' : colocacao + 'º';
+  el('fim-tempo').textContent = formatarTempo(tempoPartida);
+  try { el('campo-nome').value = localStorage.getItem(CHAVE_NOME) || ''; } catch (e) {}
+  el('btn-salvar').disabled = false;
+  el('msg-salvar').textContent = '';
+  salvo = false;
+  atualizarHUD();
+  carregarRanking(el('ranking-fim'));
+  setTimeout(function () { if (estado === 'fim') el('tela-fim').classList.remove('oculta'); }, 1000 / VELOCIDADE);
+}
+
+/* Seleção por toque/clique/teclado */
+function tocarPeao(peao) {
+  if (estado !== 'jogando' || animando || vez !== 0 || aguardandoRolagem) return false;
+  var mov = movimentosAtuais.filter(function (m) { return m.peao === peao; })[0];
+  if (mov) {
+    iniciarAudio();
+    executarMovimento(mov);
+    return true;
+  }
+  somErro();
+  var progresso = jogo.peoes[0][peao];
+  mostrarPrompt(progresso === -1 ? 'Esse peão precisa de 6 para sair da base! 🎲'
+    : progresso === 56 ? 'Esse peão já chegou ao centro! 🏠'
+    : 'Esse peão não pode se mover com o dado ' + dadoAtual + '. Toque num destacado! 🔴');
+  return false;
+}
+
+var raio = new THREE.Raycaster();
+renderer.domElement.addEventListener('pointerdown', function (e) {
+  e.preventDefault();
+  iniciarAudio();
+  if (estado !== 'jogando' || animando || vez !== 0 || aguardandoRolagem) return;
+  var ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  raio.setFromCamera(ndc, camera);
+  var alvos = raio.intersectObjects([grupoPeoes, grupoDestaques], true);
+  for (var i = 0; i < alvos.length; i++) {
+    var obj = alvos[i].object;
+    while (obj && obj.userData.peao === undefined) obj = obj.parent;
+    if (obj && obj.userData.peao !== undefined) {
+      if (obj.userData.jogador === 0) { tocarPeao(obj.userData.peao); return; }
+      // Tocou num peão adversário: se ele está na casa de destino de uma
+      // captura possível, o toque vale como capturar.
+      var movCaptura = movimentosAtuais.filter(function (m) {
+        return m.capturas.some(function (c) {
+          return c.jogador === obj.userData.jogador && c.peao === obj.userData.peao;
+        });
+      })[0];
+      if (movCaptura) { tocarPeao(movCaptura.peao); return; }
+      somErro();
+      mostrarPrompt('Toque num peão vermelho destacado! 🔴');
+      return;
+    }
+  }
+});
+
+document.addEventListener('keydown', function (e) {
+  if (estado !== 'jogando') return;
+  if (e.key === ' ' || (e.key === 'Enter' && aguardandoRolagem)) {
+    if (aguardandoRolagem && vez === 0 && !animando) { e.preventDefault(); rolarDado(); }
+    return;
+  }
+  if (vez !== 0 || animando || aguardandoRolagem || !movimentosAtuais.length) return;
+  var opcoes = movimentosAtuais.map(function (m) { return m.peao; });
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'Tab') {
+    e.preventDefault();
+    var idx = opcoes.indexOf(focoTeclado);
+    focoTeclado = opcoes[(idx + 1) % opcoes.length];
+    redesenharDestaques();
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    var idx2 = opcoes.indexOf(focoTeclado);
+    focoTeclado = opcoes[(idx2 - 1 + opcoes.length) % opcoes.length];
+    redesenharDestaques();
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (focoTeclado !== null) tocarPeao(focoTeclado);
+    else if (opcoes.length === 1) tocarPeao(opcoes[0]);
+  } else if (e.key === 'Escape') {
+    focoTeclado = null;
+    redesenharDestaques();
+  }
+});
+
+/* Ranking (Firebase com fallback local); campo t sempre string */
+function lerLocal() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_LOCAL)) || []; }
+  catch (e) { return []; }
+}
+function gravarLocal(lista) {
+  try { localStorage.setItem(CHAVE_LOCAL, JSON.stringify(lista.slice(0, 50))); } catch (e) {}
+}
+function ordenar(lista) {
+  return lista
+    .filter(function (e) { return e && typeof e.s === 'number' && e.n; })
+    .sort(function (a, b) { return b.s - a.s; })
+    .slice(0, 10);
+}
+function mostrarRanking(ol, lista) {
+  ol.innerHTML = '';
+  if (!lista.length) {
+    var vazio = document.createElement('li');
+    vazio.className = 'vazio';
+    vazio.textContent = 'Nenhuma pontuação ainda. Seja o primeiro!';
+    ol.appendChild(vazio);
+    return;
+  }
+  lista.forEach(function (entrada, i) {
+    var li = document.createElement('li');
+    var pos = document.createElement('span'); pos.className = 'pos'; pos.textContent = (i + 1) + 'º';
+    var nome = document.createElement('span'); nome.className = 'nome';
+    nome.textContent = String(entrada.n).slice(0, 20);
+    var pontos = document.createElement('span'); pontos.className = 'pontos';
+    pontos.textContent = entrada.s;
+    li.appendChild(pos); li.appendChild(nome); li.appendChild(pontos);
+    ol.appendChild(li);
+  });
+}
+function carregarRanking(ol) {
+  fetch(URL_RANKING + '?orderBy="s"&limitToLast=10')
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (dados) {
+      var lista = dados ? Object.keys(dados).map(function (k) { return dados[k]; }) : [];
+      mostrarRanking(ol, ordenar(lista));
+    })
+    .catch(function () { mostrarRanking(ol, ordenar(lerLocal())); });
+}
+function salvarRanking() {
+  if (salvo) return;
+  var nome = (el('campo-nome').value || '').trim().toUpperCase().slice(0, 20) || 'JOGADOR';
+  el('campo-nome').value = nome;
+  try { localStorage.setItem(CHAVE_NOME, nome); } catch (e) {}
+  salvo = true;
+  el('btn-salvar').disabled = true;
+  el('msg-salvar').textContent = 'Salvando…';
+  var entrada = { n: nome, s: score, d: Date.now(), t: String(formatarTempo(tempoPartida)) };
+  fetch(URL_RANKING, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entrada)
+  })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function () {
+      el('msg-salvar').textContent = '✅ Pontuação salva no ranking!';
+      carregarRanking(el('ranking-fim'));
+      carregarRanking(el('ranking-inicio'));
+    })
+    .catch(function () {
+      var lista = lerLocal();
+      lista.push(entrada);
+      lista.sort(function (a, b) { return b.s - a.s; });
+      gravarLocal(lista);
+      el('msg-salvar').textContent = '✅ Pontuação salva neste aparelho!';
+      mostrarRanking(el('ranking-fim'), ordenar(lerLocal()));
+      mostrarRanking(el('ranking-inicio'), ordenar(lerLocal()));
+    });
+}
+
+/* Botões */
+el('btn-jogar').addEventListener('click', iniciarPartida);
+el('btn-rolar').addEventListener('click', rolarDado);
+el('btn-som').addEventListener('click', function () {
+  somLigado = !somLigado;
+  this.textContent = somLigado ? '🔊' : '🔇';
+  if (somLigado) iniciarAudio();
+});
+el('btn-denovo').addEventListener('click', iniciarPartida);
+el('btn-salvar').addEventListener('click', salvarRanking);
+el('btn-sair-fim').addEventListener('click', function () { location.href = '../../'; });
+el('btn-desistir').addEventListener('click', function () { encerrarPartida(-1, true); });
+el('campo-nome').addEventListener('keydown', function (e) { if (e.key === 'Enter') salvarRanking(); });
+
+/* Câmera: tabuleiro quadrado inteiro, retrato ou paisagem */
+function ajustarCamera() {
+  var aspecto = innerWidth / innerHeight;
+  camera.aspect = aspecto;
+  camera.fov = aspecto < 1 ? 50 : 42;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  var tanV = Math.tan(camera.fov * Math.PI / 360);
+  var meiaLarg = 8.35;
+  var meiaAlt = 7.85; // profundidade projetada + HUD/prompt
+  var dist = Math.max(meiaLarg / (tanV * aspecto), meiaAlt / tanV, 13);
+  var elevacao = 54 * Math.PI / 180;
+  camera.position.set(0, dist * Math.sin(elevacao), dist * Math.cos(elevacao));
+  camera.lookAt(0, 0, -0.25);
+}
+addEventListener('resize', ajustarCamera);
+
+/* Loop principal */
+function animar() {
+  requestAnimationFrame(animar);
+  var agora = performance.now();
+  if (estado === 'jogando' && ultimoRelogio) {
+    tempoPartida += (agora - ultimoRelogio) / 1000;
+    el('hud-tempo').textContent = formatarTempo(tempoPartida);
+  }
+  ultimoRelogio = agora;
+  atualizarAnimacoes(agora);
+  var pulso = 1 + Math.sin(agora / 220) * 0.08;
+  aneisPulsantes.forEach(function (anel) { anel.scale.set(pulso, pulso, 1); });
+  if (estado === 'inicio') {
+    var t = agora / 9000;
+    var dist = camera.position.length();
+    camera.position.x = Math.sin(t) * dist * 0.22;
+    camera.lookAt(0, 0, -0.25);
+  }
+  renderer.render(cena, camera);
+}
+
+/* Gancho de teste (não aparece para o jogador) */
+window.__jogo = {
+  estado: function () {
+    return {
+      fase: estado, vez: vez,
+      aguardandoRolagem: aguardandoRolagem, animando: animando,
+      dado: dadoAtual, seisSeguidos: seisSeguidos,
+      peoes: jogo.peoes.map(function (p) { return p.slice(); }),
+      casa: [0, 1, 2, 3].map(function (j) { return emCasa(jogo, j); }),
+      classificacao: classificacao(jogo),
+      movimentos: movimentosAtuais.length,
+      score: score, capturas: capturasJogador, tempo: Math.round(tempoPartida)
+    };
+  },
+  movimentosLegais: function () {
+    return movimentosAtuais.map(function (m) {
+      return { jogador: m.jogador, peao: m.peao, de: m.de, para: m.para, dado: m.dado,
+               capturas: m.capturas, saiBase: m.saiBase, chegaCentro: m.chegaCentro, segura: m.segura };
+    });
+  },
+  // Movimentos legais hipotéticos p/ qualquer jogador/dado no estado atual
+  movimentosPara: function (jogador, dado) {
+    return movimentosLegaisEstado(jogo, jogador, dado).map(function (m) {
+      return { jogador: m.jogador, peao: m.peao, de: m.de, para: m.para, dado: m.dado,
+               capturas: m.capturas, saiBase: m.saiBase, chegaCentro: m.chegaCentro, segura: m.segura };
+    });
+  },
+  aplicarMovimento: function (peao) {
+    if (vez === 0) return tocarPeao(peao);
+    var mov = movimentosAtuais.filter(function (m) { return m.peao === peao; })[0];
+    if (!mov || animando) return false;
+    executarMovimento(mov);
+    return true;
+  },
+  melhorMovimento: function () {
+    if (!movimentosAtuais.length) return null;
+    var mov = escolherMovimento(jogo, vez, dadoAtual);
+    return mov ? { jogador: mov.jogador, peao: mov.peao, de: mov.de, para: mov.para,
+                   capturas: mov.capturas, saiBase: mov.saiBase, chegaCentro: mov.chegaCentro } : null;
+  },
+  rolar: function () { rolarDado(); },
+  forcarDado: function (valor) {
+    if (estado !== 'jogando' || animando) return false;
+    geracao++; // cancela a rolagem automática da IA, se houver
+    aguardandoRolagem = false;
+    executarRolagem(valor);
+    return true;
+  },
+  // Carrega um cenário: {peoes:[[..],[..],[..],[..]], vez, dado (opcional),
+  // score, capturas, tempo, seisSeguidos, auto:false p/ não disparar a IA}
+  cenario: function (c) {
+    geracao++;
+    jogo = estadoInicial();
+    if (c.peoes) jogo.peoes = c.peoes.map(function (p) { return p.slice(); });
+    if (c.capturasPorJogador) jogo.capturas = c.capturasPorJogador.slice();
+    estado = 'jogando';
+    vez = c.vez || 0;
+    seisSeguidos = c.seisSeguidos || 0;
+    animando = false; animacoes = [];
+    focoTeclado = null;
+    if (c.score !== undefined) score = c.score;
+    if (c.capturas !== undefined) {
+      capturasJogador = c.capturas;
+      capturasPontuadas = Math.min(12, c.capturas);
+      jogo.capturas[0] = c.capturas;
+    }
+    if (c.tempo !== undefined) tempoPartida = c.tempo;
+    document.body.classList.add('jogando');
+    el('tela-inicio').classList.add('oculta');
+    el('tela-fim').classList.add('oculta');
+    posicionarTodos();
+    dadoMesh.position.copy(POSICAO_DADO[vez]);
+    if (c.dado) {
+      aguardandoRolagem = false;
+      dadoAtual = c.dado;
+      // Não passa por aposRolagem p/ o cenário ser exato (sem contar seis etc.),
+      // mas respeita a regra dos três seis se o cenário pedir.
+      if (c.seisSeguidos >= 3) { aposRolagem(c.dado); }
+      else {
+        movimentosAtuais = movimentosLegaisEstado(jogo, vez, c.dado);
+        atualizarHUD(); redesenharDestaques();
+        mostrarPrompt(vez === 0 ? 'Dado ' + c.dado + ': toque num peão destacado! 🔴'
+                                : 'Vez do ' + CORES[vez].emoji + ' ' + CORES[vez].nome + '… 🤔');
+        if (vez !== 0 && c.auto !== false) {
+          esperar(260, function () {
+            if (estado !== 'jogando' || animando) return;
+            var mov = escolherMovimento(jogo, vez, c.dado);
+            if (mov) executarMovimento(mov);
+          });
+        }
+      }
+    } else {
+      dadoAtual = 0;
+      if (c.auto === false) {
+        movimentosAtuais = [];
+        aguardandoRolagem = vez === 0;
+        atualizarHUD(); redesenharDestaques();
+        mostrarPrompt(vez === 0 ? 'Sua vez: role o dado! 🎲'
+                                : 'Vez do ' + CORES[vez].emoji + ' ' + CORES[vez].nome + '… 🤔');
+      } else {
+        prepararVez();
+      }
+    }
+    atualizarHUD();
+    return this.estado();
+  },
+  acelerar: function (v) { VELOCIDADE = v || 1; },
+  // Simulação IA × IA × IA × IA com o motor puro: valida término e legalidade
+  simular: function (n) {
+    var vitorias = [0, 0, 0, 0];
+    var turnosTotal = 0, capturasTotal = 0, ilegais = 0, naoTerminaram = 0;
+    for (var g = 0; g < n; g++) {
+      var e = estadoInicial();
+      var jogador = 0, seis = 0, turnos = 0, vencedor = -1;
+      while (vencedor < 0 && turnos < 4000) {
+        var dado = 1 + Math.floor(Math.random() * 6);
+        turnos++;
+        if (dado === 6) {
+          seis++;
+          if (seis >= 3) { seis = 0; jogador = (jogador + 1) % 4; continue; }
+        } else seis = 0;
+        var legais = movimentosLegaisEstado(e, jogador, dado);
+        var mov = escolherMovimento(e, jogador, dado);
+        if (!legais.length) {
+          if (mov) ilegais++;
+          if (dado !== 6) jogador = (jogador + 1) % 4;
+          continue;
+        }
+        if (!mov || !legais.some(function (m) { return m.peao === mov.peao && m.para === mov.para; })) {
+          ilegais++;
+          break;
+        }
+        e = aplicarMovimentoEstado(e, mov);
+        capturasTotal += mov.capturas.length;
+        // Invariantes: 4 peões por cor, progresso válido, cores diferentes
+        // nunca dividem casa comum fora das seguras.
+        for (var j = 0; j < 4; j++) {
+          if (e.peoes[j].length !== 4) ilegais++;
+          e.peoes[j].forEach(function (p) { if (p < -1 || p > 56) ilegais++; });
+        }
+        if (mov.para >= 0 && mov.para <= 50) {
+          var casaDest = casaDaTrilha(jogador, mov.para);
+          if (!SEGURAS[casaDest]) {
+            var coresNaCasa = {};
+            ocupantes(e, casaDest).forEach(function (o) { coresNaCasa[o.jogador] = 1; });
+            if (Object.keys(coresNaCasa).length > 1) ilegais++;
+          }
+        }
+        if (emCasa(e, jogador) >= 4) { vencedor = jogador; break; }
+        var extra = dado === 6 || mov.capturas.length > 0 || mov.chegaCentro;
+        if (!extra) jogador = (jogador + 1) % 4;
+      }
+      if (vencedor < 0) naoTerminaram++;
+      else vitorias[vencedor]++;
+      turnosTotal += turnos;
+    }
+    return { partidas: n, vitorias: vitorias,
+             turnosMedio: Math.round(turnosTotal / n * 10) / 10,
+             capturasMedia: Math.round(capturasTotal / n * 10) / 10,
+             ilegais: ilegais, naoTerminaram: naoTerminaram };
+  },
+  // Coordenadas de tela de um peão (p/ toques reais nos testes)
+  alvoTela: function (peao, jogador) {
+    var pos = meshesPeoes[jogador || 0][peao].position.clone();
+    pos.y += 0.5;
+    grupoTabuleiro.localToWorld(pos);
+    pos.project(camera);
+    return { x: (pos.x * 0.5 + 0.5) * innerWidth, y: (-pos.y * 0.5 + 0.5) * innerHeight };
+  }
+};
+
+/* Começo */
+posicionarTodos();
+ajustarCamera();
+atualizarHUD();
+carregarRanking(el('ranking-inicio'));
+animar();
+</script>
+
+<style>#btn-voltar-inicio{position:fixed;left:16px;bottom:16px;z-index:60;background:rgba(15,23,42,.8);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:10px 18px;font-family:Inter,sans-serif;font-weight:700;font-size:15px;cursor:pointer;backdrop-filter:blur(10px);touch-action:manipulation}
+#btn-voltar-inicio:hover{background:rgba(255,255,255,.25)}
+@media (max-width:640px){#btn-voltar-inicio{left:10px;bottom:10px;padding:9px 15px;font-size:14px}}</style>
+<button id="btn-voltar-inicio" title="Sair do jogo e voltar ao site">⬅ Sair</button>
+<script>(function(){var b=document.getElementById('btn-voltar-inicio');
+['pointerdown','touchstart','mousedown'].forEach(function(ev){b.addEventListener(ev,function(e){e.stopPropagation();},{passive:true});});
+b.addEventListener('click',function(e){e.stopPropagation();location.href='../../';});})();</script>
+</body>
+</html>

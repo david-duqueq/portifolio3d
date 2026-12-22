@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Reversi 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; }
+  body { font-family:'Inter', system-ui, sans-serif; background:#0c1f15; color:#fff; }
+  #cena { position:fixed; inset:0; }
+  #cena canvas { display:block; touch-action:none; }
+
+  #hud {
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:none; align-items:stretch; justify-content:center; gap:8px; flex-wrap:nowrap;
+    padding:10px 12px; pointer-events:none;
+  }
+  body.jogando #hud { display:flex; }
+  .hud-caixa {
+    background:rgba(16,42,28,.88); border:1px solid rgba(255,255,255,.22);
+    border-radius:14px; padding:7px 14px; text-align:center; min-width:96px;
+  }
+  .hud-caixa .rotulo { font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#bfe6cf; }
+  .hud-caixa .valor { font-size:24px; font-weight:900; line-height:1.15; }
+  #hud-score { color:#ffd94d; }
+  .hud-caixa.vez-ativa { border-color:rgba(255,217,77,.9); box-shadow:0 0 0 1px rgba(255,217,77,.55), 0 4px 18px rgba(0,0,0,.35); }
+
+  #prompt {
+    position:fixed; left:50%; bottom:16px; transform:translateX(-50%);
+    z-index:14; pointer-events:none; text-align:center; display:none;
+    font-size:clamp(13px,3.4vw,20px); max-width:94vw; font-weight:900;
+    text-shadow:0 3px 14px rgba(0,0,0,.7); white-space:nowrap;
+    background:rgba(16,42,28,.85); padding:7px 20px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.3);
+  }
+  body.jogando #prompt { display:block; }
+
+  #aviso {
+    position:fixed; left:50%; top:30%; transform:translate(-50%,-50%) scale(.9);
+    z-index:16; pointer-events:none; text-align:center; opacity:0;
+    font-size:clamp(26px,6.6vw,50px); font-weight:900;
+    text-shadow:0 3px 16px rgba(0,0,0,.7); transition:opacity .25s, transform .25s;
+    white-space:nowrap; max-width:96vw;
+    background:rgba(16,42,28,.92); padding:14px 34px; border-radius:22px;
+    border:2px solid rgba(255,217,77,.8);
+  }
+  #aviso.mostrar { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #aviso small { display:block; font-size:clamp(14px,3.4vw,20px); font-weight:700; color:#d8f3e2; margin-top:4px; }
+
+  .flutuante {
+    position:fixed; z-index:15; pointer-events:none; font-weight:900;
+    transform:translate(-50%,-50%); text-shadow:0 2px 8px rgba(0,0,0,.85);
+    animation:sobe 1.15s ease-out forwards; white-space:nowrap;
+  }
+  @keyframes sobe {
+    0% { opacity:0; transform:translate(-50%,-30%) scale(.6); }
+    16% { opacity:1; transform:translate(-50%,-60%) scale(1.18); }
+    100% { opacity:0; transform:translate(-50%,-220%) scale(1); }
+  }
+
+  .tela {
+    position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+    padding:14px; background:radial-gradient(ellipse at center, rgba(6,18,11,.14), rgba(6,18,11,.62));
+  }
+  .tela.oculta { display:none; }
+  .painel {
+    width:min(480px, 100%); max-height:calc(100vh - 28px); overflow-y:auto;
+    background:rgba(18,48,32,.95); border:1px solid rgba(255,255,255,.18);
+    border-radius:22px; padding:26px 26px 22px; text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,.55); backdrop-filter:blur(8px);
+  }
+  .painel h1 { font-size:clamp(32px, 8vw, 46px); font-weight:900; letter-spacing:-.01em; color:#ffd94d; }
+  .painel h2 { font-size:clamp(24px, 6vw, 32px); font-weight:900; }
+  .como-jogar { color:#e6f5ec; font-size:15px; line-height:1.55; margin:10px 0 14px; }
+  .exemplos { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:0 0 18px; }
+  .exemplos span { background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.18);
+    border-radius:999px; padding:4px 11px; font-size:13px; font-weight:700; }
+  .exemplos b { color:#ffd94d; }
+  .botao {
+    display:block; width:100%; border:none; cursor:pointer; font-family:inherit;
+    font-size:19px; font-weight:900; padding:15px 20px; border-radius:15px;
+    background:linear-gradient(180deg,#2fae62,#1c7a42); color:#fff;
+    box-shadow:0 8px 22px rgba(28,122,66,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .08s, filter .15s;
+  }
+  .botao:hover { filter:brightness(1.12); }
+  .botao:active { transform:scale(.97); }
+  .botao.secundario {
+    background:rgba(255,255,255,.1); box-shadow:none; border:1px solid rgba(255,255,255,.25);
+    font-size:16px; padding:12px 20px; margin-top:10px;
+  }
+  .botao:disabled { opacity:.45; cursor:default; filter:none; transform:none; }
+
+  .ranking { margin-top:20px; text-align:left; }
+  .ranking h3 { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#ffd94d; text-align:center; margin-bottom:8px; }
+  .ranking ol { list-style:none; }
+  .ranking li { display:flex; align-items:center; gap:10px; padding:6px 12px; border-radius:10px; font-size:15px; font-weight:600; }
+  .ranking li:nth-child(odd) { background:rgba(255,255,255,.06); }
+  .ranking .pos { width:26px; text-align:center; font-weight:900; color:#bfe6cf; }
+  .ranking li:nth-child(1) .pos { color:#ffd94d; }
+  .ranking li:nth-child(2) .pos { color:#e8edf5; }
+  .ranking li:nth-child(3) .pos { color:#f0a35e; }
+  .ranking .nome { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.04em; }
+  .ranking .pontos { font-weight:900; color:#ffd94d; }
+  .ranking .vazio { text-align:center; color:#bfe6cf; font-size:14px; padding:8px 0; }
+
+  .estatisticas { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:8px; margin:18px 0 6px; }
+  .estatisticas .caixa { background:rgba(255,255,255,.07); border-radius:14px; padding:12px 6px; }
+  .estatisticas .rotulo { font-size:9.5px; font-weight:800; letter-spacing:.11em; text-transform:uppercase; color:#bfe6cf; }
+  .estatisticas .valor { font-size:22px; font-weight:900; margin-top:2px; }
+  #score-final { font-size:56px; font-weight:900; color:#ffd94d; line-height:1.05; text-shadow:0 4px 24px rgba(255,180,0,.35); }
+  .rotulo-score { font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:#bfe6cf; margin-top:14px; }
+  #campo-nome {
+    width:100%; margin:16px 0 10px; padding:14px; border-radius:14px; text-align:center;
+    border:2px solid rgba(255,255,255,.25); background:rgba(0,0,0,.35); color:#fff;
+    font-family:inherit; font-size:19px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; outline:none;
+  }
+  #campo-nome:focus { border-color:#ffd94d; }
+  #msg-salvar { min-height:20px; font-size:14px; color:#37d67a; font-weight:700; margin-top:8px; }
+
+  #btn-som {
+    position:fixed; right:12px; bottom:12px; z-index:40; width:48px; height:48px;
+    border-radius:50%; border:1px solid rgba(255,255,255,.35); cursor:pointer;
+    background:rgba(16,42,28,.88); font-size:22px; line-height:1; backdrop-filter:blur(6px);
+  }
+  .btn-lateral {
+    position:fixed; right:12px; z-index:40; display:none;
+    border:1px solid rgba(255,255,255,.35); cursor:pointer; color:#fff;
+    background:rgba(16,42,28,.88); font-family:inherit; font-size:14px; font-weight:800;
+    padding:10px 16px; border-radius:999px; backdrop-filter:blur(6px);
+  }
+  #btn-desistir { bottom:70px; }
+  body.jogando .btn-lateral { display:block; }
+
+  @media (max-width:560px) {
+    .hud-caixa { min-width:0; flex:1; padding:6px 4px; border-radius:11px; }
+    .hud-caixa .valor { font-size:17px; }
+    .hud-caixa .rotulo { font-size:8px; letter-spacing:.08em; }
+    #hud { gap:5px; padding:8px; }
+    .painel { padding:20px 18px 16px; }
+    #prompt { bottom:112px; font-size:13px; padding:6px 14px; }
+    .estatisticas .valor { font-size:18px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cena"></div>
+<div id="prompt"></div>
+<div id="aviso"></div>
+
+<div id="hud">
+  <div class="hud-caixa">
+    <div class="rotulo">Pontos</div>
+    <div class="valor" id="hud-score">0</div>
+  </div>
+  <div class="hud-caixa" id="caixa-voce">
+    <div class="rotulo">⚫ Você</div>
+    <div class="valor" id="hud-voce">2</div>
+  </div>
+  <div class="hud-caixa" id="caixa-ia">
+    <div class="rotulo">⚪ Computador</div>
+    <div class="valor" id="hud-ia">2</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Tempo</div>
+    <div class="valor" id="hud-tempo">0:00</div>
+  </div>
+</div>
+
+<button class="btn-lateral" id="btn-desistir" title="Desistir da partida">🏳️ Desistir</button>
+<button id="btn-som" title="Ligar/desligar som">🔊</button>
+
+<div class="tela" id="tela-inicio">
+  <div class="painel">
+    <h1>⚫⚪ Reversi 3D</h1>
+    <p class="como-jogar">Você joga com as <b>peças pretas</b> e começa, contra o computador.
+      <b>Toque numa casa destacada</b> para colocar a peça e <b>virar</b> todas as peças
+      brancas cercadas entre ela e outra peça sua, em qualquer direção.
+      Sem jogada possível, a vez <b>passa</b> automaticamente.
+      No fim, <b>quem tiver mais peças</b> no tabuleiro vence. Dica: os <b>cantos</b> valem ouro!</p>
+    <div class="exemplos">
+      <span>🔄 virada <b>5</b></span><span>🏰 canto <b>100</b></span>
+      <span>🏆 vitória <b>1000</b></span><span>📏 margem <b>25/peça</b></span><span>⏱️ tempo <b>até 600</b></span>
+    </div>
+    <button class="botao" id="btn-jogar">▶ Jogar</button>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-inicio"><li class="vazio">Carregando…</li></ol>
+    </div>
+  </div>
+</div>
+
+<div class="tela oculta" id="tela-fim">
+  <div class="painel">
+    <h2 id="fim-titulo">⚫⚪ Fim da partida!</h2>
+    <div class="rotulo-score">Sua pontuação</div>
+    <div id="score-final">0</div>
+    <div class="estatisticas">
+      <div class="caixa"><div class="rotulo">⚫ Você</div><div class="valor" id="fim-voce">0</div></div>
+      <div class="caixa"><div class="rotulo">⚪ Comp.</div><div class="valor" id="fim-ia">0</div></div>
+      <div class="caixa"><div class="rotulo">Recorde</div><div class="valor" id="fim-recorde">0</div></div>
+      <div class="caixa"><div class="rotulo">Tempo</div><div class="valor" id="fim-tempo">0:00</div></div>
+    </div>
+    <input id="campo-nome" type="text" maxlength="20" placeholder="SEU NOME" autocomplete="off">
+    <button class="botao" id="btn-salvar">💾 Salvar no ranking</button>
+    <div id="msg-salvar"></div>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-fim"><li class="vazio">Carregando…</li></ol>
+    </div>
+    <button class="botao" id="btn-denovo" style="margin-top:18px">🔁 Jogar de novo</button>
+    <button class="botao secundario" id="btn-sair-fim">⬅ Sair</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   Reversi 3D (Othello) — arquivo único, jogador (pretas, começa)
+   contra IA minimax com poda alfa-beta.
+   Regras completas:
+   - só é legal jogar numa casa vazia que cerca e vira pelo
+     menos uma peça adversária, em qualquer das 8 direções;
+   - todas as peças cercadas viram de uma vez;
+   - sem jogada legal, a vez passa automaticamente (com aviso);
+   - o jogo termina quando nenhum dos dois pode jogar (ou o
+     tabuleiro enche); vence quem tiver mais peças.
+   IA: minimax alfa-beta, profundidade 6 no meio do jogo com
+   avaliação posicional (cantos/bordas/casas vizinhas aos cantos,
+   mobilidade, peças de fronteira); com 12 casas vazias ou menos
+   resolve o fim de jogo exatamente (diferença de peças).
+   Pontos: virada 5 (contam no máximo 80 viradas = 400, para o
+   teto ser finito), canto conquistado 100 (cada canto conta uma
+   vez por partida, máx. 400), vitória 1000 (empate 400),
+   margem 25 por peça de diferença (máx. 64×25 = 1600), tempo
+   na vitória max(0, 600 − 2×segundos). Teto teórico (soma dos
+   máximos): 400+400+1000+1600+600 = 4000; cap sugerido p/ a
+   regra do Firebase (board-reversi): 4000. Partida forte
+   plausível: ~1.700–2.600.
+   ============================================================ */
+
+var URL_RANKING = 'https://david-duque-default-rtdb.firebaseio.com/board-reversi.json';
+var CHAVE_RECORDE = 'reversi3d-recorde';
+var CHAVE_NOME = 'reversi3d-nome';
+var CHAVE_LOCAL = 'reversi3d-ranking-local';
+
+function el(id) { return document.getElementById(id); }
+
+/* ================= Motor de regras =================
+   tab[64]: 1 = pretas (jogador), -1 = brancas (IA), 0 = vazio.
+   índice = linha*8 + coluna; linha 0 é o fundo do tabuleiro. */
+
+var DIRECOES = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+var CANTOS = [0, 7, 56, 63];
+
+function tabuleiroInicial() {
+  var tab = new Array(64).fill(0);
+  tab[27] = -1; tab[28] = 1; tab[35] = 1; tab[36] = -1;
+  return tab;
+}
+
+// Peças que virariam se `lado` jogasse em (r,c); [] se ilegal.
+function viradasDaJogada(tab, lado, r, c) {
+  if (tab[r * 8 + c] !== 0) return [];
+  var viradas = [];
+  for (var d = 0; d < 8; d++) {
+    var dr = DIRECOES[d][0], dc = DIRECOES[d][1];
+    var linha = [], rr = r + dr, cc = c + dc;
+    while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && tab[rr * 8 + cc] === -lado) {
+      linha.push(rr * 8 + cc);
+      rr += dr; cc += dc;
+    }
+    if (linha.length && rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && tab[rr * 8 + cc] === lado) {
+      viradas = viradas.concat(linha);
+    }
+  }
+  return viradas;
+}
+
+function movimentosValidos(tab, lado) {
+  var res = [];
+  for (var r = 0; r < 8; r++) {
+    for (var c = 0; c < 8; c++) {
+      if (tab[r * 8 + c] !== 0) continue;
+      var v = viradasDaJogada(tab, lado, r, c);
+      if (v.length) res.push({ r: r, c: c, indice: r * 8 + c, viradas: v });
+    }
+  }
+  return res;
+}
+
+function aplicarJogadaTab(tab, lado, mov) {
+  var novo = tab.slice();
+  novo[mov.indice] = lado;
+  mov.viradas.forEach(function (i) { novo[i] = lado; });
+  return novo;
+}
+
+function contarPecas(tab) {
+  var pretas = 0, brancas = 0, vazias = 0;
+  for (var i = 0; i < 64; i++) {
+    if (tab[i] === 1) pretas++;
+    else if (tab[i] === -1) brancas++;
+    else vazias++;
+  }
+  return { pretas: pretas, brancas: brancas, vazias: vazias };
+}
+
+/* ================= IA (minimax alfa-beta) ================= */
+var PESOS = [
+  120,-20, 20,  5,  5, 20,-20,120,
+  -20,-40, -5, -5, -5, -5,-40,-20,
+   20, -5, 15,  3,  3, 15, -5, 20,
+    5, -5,  3,  3,  3,  3, -5,  5,
+    5, -5,  3,  3,  3,  3, -5,  5,
+   20, -5, 15,  3,  3, 15, -5, 20,
+  -20,-40, -5, -5, -5, -5,-40,-20,
+  120,-20, 20,  5,  5, 20,-20,120
+];
+// Vizinhas de cada canto (perigosas enquanto o canto está livre)
+var VIZINHAS_CANTO = {
+  0: [1, 8, 9], 7: [6, 14, 15], 56: [48, 49, 57], 63: [54, 55, 62]
+};
+
+function avaliar(tab, lado) {
+  var cont = contarPecas(tab);
+  var diff = lado === 1 ? cont.pretas - cont.brancas : cont.brancas - cont.pretas;
+  if (cont.vazias === 0) return diff * 1000;
+  var posicional = 0, i;
+  // Peso dinâmico: vizinha de canto já ocupado vira casa boa
+  var pesos = PESOS;
+  var copia = null;
+  CANTOS.forEach(function (canto) {
+    if (tab[canto] !== 0) {
+      if (!copia) copia = PESOS.slice();
+      VIZINHAS_CANTO[canto].forEach(function (v) { copia[v] = Math.abs(PESOS[v]) * 0.6; });
+    }
+  });
+  if (copia) pesos = copia;
+  for (i = 0; i < 64; i++) {
+    if (tab[i] === lado) posicional += pesos[i];
+    else if (tab[i] === -lado) posicional -= pesos[i];
+  }
+  var minhaMobilidade = movimentosValidos(tab, lado).length;
+  var mobilidadeOpp = movimentosValidos(tab, -lado).length;
+  var mobilidade = (minhaMobilidade - mobilidadeOpp) * 11;
+  if (mobilidadeOpp === 0 && minhaMobilidade > 0) mobilidade += 60;
+  // Peças de fronteira (encostadas em casa vazia): menos é melhor
+  var fronteiraMinha = 0, fronteiraOpp = 0;
+  for (i = 0; i < 64; i++) {
+    if (tab[i] === 0) continue;
+    var r = Math.floor(i / 8), c = i % 8, encosta = false;
+    for (var d = 0; d < 8 && !encosta; d++) {
+      var rr = r + DIRECOES[d][0], cc = c + DIRECOES[d][1];
+      if (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && tab[rr * 8 + cc] === 0) encosta = true;
+    }
+    if (encosta) { if (tab[i] === lado) fronteiraMinha++; else fronteiraOpp++; }
+  }
+  var fronteira = (fronteiraOpp - fronteiraMinha) * 4;
+  // Diferença de peças só pesa de verdade na reta final
+  var pesoDiff = cont.vazias > 20 ? 1 : cont.vazias > 12 ? 4 : 25;
+  return posicional + mobilidade + fronteira + diff * pesoDiff;
+}
+
+function minimax(tab, lado, profundidade, alfa, beta) {
+  var movs = movimentosValidos(tab, lado);
+  if (!movs.length) {
+    if (!movimentosValidos(tab, -lado).length) {
+      var cont = contarPecas(tab);
+      var diff = lado === 1 ? cont.pretas - cont.brancas : cont.brancas - cont.pretas;
+      return diff * 1000 + (diff > 0 ? 5000 : diff < 0 ? -5000 : 0);
+    }
+    if (profundidade <= 0) return avaliar(tab, lado);
+    // Passa a vez sem gastar profundidade (dois passes seguidos já
+    // caíram no caso terminal acima) — mantém exata a solução do fim.
+    return -minimax(tab, -lado, profundidade, -beta, -alfa);
+  }
+  if (profundidade <= 0) return avaliar(tab, lado);
+  movs.sort(function (a, b) { return PESOS[b.indice] - PESOS[a.indice]; });
+  var melhor = -Infinity;
+  for (var i = 0; i < movs.length; i++) {
+    var valor = -minimax(aplicarJogadaTab(tab, lado, movs[i]), -lado, profundidade - 1, -beta, -alfa);
+    if (valor > melhor) melhor = valor;
+    if (melhor > alfa) alfa = melhor;
+    if (alfa >= beta) break;
+  }
+  return melhor;
+}
+
+// Melhor jogada do lado; profundidade opcional (piloto/testes).
+// Com <=12 casas vazias resolve o fim exatamente.
+function melhorJogada(tab, lado, profundidade) {
+  var movs = movimentosValidos(tab, lado);
+  if (!movs.length) return null;
+  var vazias = contarPecas(tab).vazias;
+  var prof = profundidade || (vazias <= 12 ? vazias : 6);
+  movs.sort(function (a, b) { return PESOS[b.indice] - PESOS[a.indice]; });
+  var melhor = null, melhorValor = -Infinity, alfa = -Infinity;
+  movs.forEach(function (mov) {
+    var valor = -minimax(aplicarJogadaTab(tab, lado, mov), -lado, prof - 1, -Infinity, -alfa);
+    if (valor > melhorValor) { melhorValor = valor; melhor = mov; }
+    if (valor > alfa) alfa = valor;
+  });
+  return melhor;
+}
+</script>
+<script>
+'use strict';
+/* ================= Estado da partida ================= */
+var tab = tabuleiroInicial();
+var estado = 'inicio'; // inicio | jogando | fim
+var vez = 1;
+var animando = false;
+var jogadasValidas = [];
+var cursor = null; // {r,c} foco do teclado
+var score = 0;
+var viradasJogador = 0;
+var viradasPontuadas = 0;
+var cantosPontuados = {};
+var tempoPartida = 0;
+var ultimoRelogio = 0;
+var salvo = false;
+var recorde = 0;
+var VELOCIDADE = 1; // piloto de vídeo pode acelerar
+try { recorde = parseInt(localStorage.getItem(CHAVE_RECORDE), 10) || 0; } catch (e) {}
+
+/* ================= Cena 3D ================= */
+var cena = new THREE.Scene();
+cena.background = new THREE.Color(0x0c1f15);
+cena.fog = new THREE.Fog(0x0c1f15, 28, 52);
+var camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 100);
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+el('cena').appendChild(renderer.domElement);
+
+cena.add(new THREE.AmbientLight(0xfff2dd, 0.55));
+var luzSol = new THREE.DirectionalLight(0xffe9c4, 0.95);
+luzSol.position.set(7, 13, 6);
+luzSol.castShadow = true;
+luzSol.shadow.mapSize.set(2048, 2048);
+luzSol.shadow.camera.left = -8; luzSol.shadow.camera.right = 8;
+luzSol.shadow.camera.top = 8; luzSol.shadow.camera.bottom = -8;
+cena.add(luzSol);
+var luzPreenchimento = new THREE.DirectionalLight(0xbcd3ff, 0.25);
+luzPreenchimento.position.set(-8, 7, -5);
+cena.add(luzPreenchimento);
+
+var mesa = new THREE.Mesh(
+  new THREE.CylinderGeometry(13, 13, 0.4, 48),
+  new THREE.MeshStandardMaterial({ color: 0x14301f, roughness: 0.95 }));
+mesa.position.y = -0.62;
+mesa.receiveShadow = true;
+cena.add(mesa);
+
+var grupoTabuleiro = new THREE.Group();
+cena.add(grupoTabuleiro);
+
+var CELULA = 1.02;
+function posicaoCasa(r, c) {
+  return new THREE.Vector3((c - 3.5) * CELULA, 0, (r - 3.5) * CELULA);
+}
+
+var alvosClicaveis = [];
+(function montarTabuleiro() {
+  var matCaixa = new THREE.MeshStandardMaterial({ color: 0x4a2c17, roughness: 0.6 });
+  var caixa = new THREE.Mesh(new THREE.BoxGeometry(9.35, 0.42, 9.35), matCaixa);
+  caixa.position.y = -0.24;
+  caixa.castShadow = true; caixa.receiveShadow = true;
+  grupoTabuleiro.add(caixa);
+  var feltro = new THREE.Mesh(new THREE.BoxGeometry(8.62, 0.1, 8.62),
+    new THREE.MeshStandardMaterial({ color: 0x0f4d2e, roughness: 0.95 }));
+  feltro.position.y = -0.02;
+  feltro.receiveShadow = true;
+  grupoTabuleiro.add(feltro);
+  var matCasaA = new THREE.MeshStandardMaterial({ color: 0x1e7a4c, roughness: 0.9 });
+  var matCasaB = new THREE.MeshStandardMaterial({ color: 0x17603c, roughness: 0.9 });
+  var geoCasa = new THREE.BoxGeometry(0.97, 0.12, 0.97);
+  for (var r = 0; r < 8; r++) {
+    for (var c = 0; c < 8; c++) {
+      var casa = new THREE.Mesh(geoCasa, (r + c) % 2 === 0 ? matCasaA : matCasaB);
+      var pos = posicaoCasa(r, c);
+      casa.position.set(pos.x, 0.06, pos.z);
+      casa.receiveShadow = true;
+      casa.userData.casa = { r: r, c: c };
+      grupoTabuleiro.add(casa);
+      alvosClicaveis.push(casa);
+    }
+  }
+  // Pontinhos nas interseções (guia clássico do tabuleiro)
+  var matPonto = new THREE.MeshBasicMaterial({ color: 0xd8f3e2 });
+  var geoPonto = new THREE.CylinderGeometry(0.045, 0.045, 0.02, 12);
+  [[2,2],[2,6],[6,2],[6,6]].forEach(function (rc) {
+    var p = new THREE.Mesh(geoPonto, matPonto);
+    p.position.set((rc[1] - 4) * CELULA, 0.13, (rc[0] - 4) * CELULA);
+    grupoTabuleiro.add(p);
+  });
+})();
+
+/* Peças: disco com face preta (topo) e branca (base); virar é
+   girar 180° em torno do eixo horizontal. */
+var matPreta = new THREE.MeshStandardMaterial({ color: 0x1b1b20, roughness: 0.35 });
+var matBranca = new THREE.MeshStandardMaterial({ color: 0xf5f1e6, roughness: 0.35 });
+var matBorda = new THREE.MeshStandardMaterial({ color: 0x8a8f98, roughness: 0.5 });
+var geoDisco = new THREE.CylinderGeometry(0.42, 0.42, 0.16, 36);
+var geoSulco = new THREE.TorusGeometry(0.26, 0.022, 10, 36);
+
+function criarDiscoMesh(lado) {
+  var grupo = new THREE.Group();
+  var disco = new THREE.Mesh(geoDisco, [matBorda, matPreta, matBranca]);
+  disco.castShadow = true; disco.receiveShadow = true;
+  grupo.add(disco);
+  var sulcoPreto = new THREE.Mesh(geoSulco,
+    new THREE.MeshStandardMaterial({ color: 0x3d3d46, roughness: 0.4 }));
+  sulcoPreto.rotation.x = Math.PI / 2;
+  sulcoPreto.position.y = 0.082;
+  grupo.add(sulcoPreto);
+  var sulcoBranco = new THREE.Mesh(geoSulco,
+    new THREE.MeshStandardMaterial({ color: 0xd8d2c2, roughness: 0.4 }));
+  sulcoBranco.rotation.x = Math.PI / 2;
+  sulcoBranco.position.y = -0.082;
+  grupo.add(sulcoBranco);
+  grupo.rotation.x = lado === 1 ? 0 : Math.PI;
+  return grupo;
+}
+
+var grupoPecas = new THREE.Group();
+grupoTabuleiro.add(grupoPecas);
+var meshesPorCasa = {}; // indice -> mesh
+
+function reconstruirPecas() {
+  while (grupoPecas.children.length) grupoPecas.remove(grupoPecas.children[0]);
+  meshesPorCasa = {};
+  for (var i = 0; i < 64; i++) {
+    if (!tab[i]) continue;
+    var r = Math.floor(i / 8), c = i % 8;
+    var mesh = criarDiscoMesh(tab[i]);
+    var pos = posicaoCasa(r, c);
+    mesh.position.set(pos.x, 0.21, pos.z);
+    mesh.userData.casa = { r: r, c: c };
+    mesh.traverse(function (o) { o.userData.casa = { r: r, c: c }; });
+    grupoPecas.add(mesh);
+    meshesPorCasa[i] = mesh;
+  }
+}
+
+/* Destaques das jogadas válidas + cursor do teclado */
+var grupoDestaques = new THREE.Group();
+grupoTabuleiro.add(grupoDestaques);
+var aneisPulsantes = [];
+
+function redesenharDestaques() {
+  while (grupoDestaques.children.length) grupoDestaques.remove(grupoDestaques.children[0]);
+  aneisPulsantes = [];
+  if (estado !== 'jogando' || vez !== 1 || animando) return;
+  jogadasValidas.forEach(function (mov) {
+    var pos = posicaoCasa(mov.r, mov.c);
+    var fantasma = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.34, 0.34, 0.05, 32),
+      new THREE.MeshBasicMaterial({ color: 0xffd94d, transparent: true, opacity: 0.4 }));
+    fantasma.position.set(pos.x, 0.16, pos.z);
+    fantasma.userData.casa = { r: mov.r, c: mov.c };
+    grupoDestaques.add(fantasma);
+    var anel = new THREE.Mesh(
+      new THREE.TorusGeometry(0.42, 0.04, 10, 40),
+      new THREE.MeshBasicMaterial({ color: 0xffd94d, transparent: true, opacity: 0.95 }));
+    anel.rotation.x = Math.PI / 2;
+    anel.position.set(pos.x, 0.17, pos.z);
+    anel.userData.casa = { r: mov.r, c: mov.c };
+    grupoDestaques.add(anel);
+    aneisPulsantes.push(anel);
+  });
+  if (cursor) {
+    var posC = posicaoCasa(cursor.r, cursor.c);
+    var anelCursor = new THREE.Mesh(
+      new THREE.TorusGeometry(0.5, 0.035, 10, 44),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 }));
+    anelCursor.rotation.x = Math.PI / 2;
+    anelCursor.position.set(posC.x, 0.18, posC.z);
+    grupoDestaques.add(anelCursor);
+    aneisPulsantes.push(anelCursor);
+  }
+}
+
+/* Som */
+var audioCtx = null, somLigado = true;
+function iniciarAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function bip(freq, dur, tipo, vol, atraso) {
+  if (!somLigado || !audioCtx) return;
+  var t = audioCtx.currentTime + (atraso || 0);
+  var osc = audioCtx.createOscillator(), ganho = audioCtx.createGain();
+  osc.type = tipo || 'sine';
+  osc.frequency.setValueAtTime(freq, t);
+  ganho.gain.setValueAtTime(vol || 0.12, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(ganho).connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + dur);
+}
+function somColocar() { bip(300, 0.08, 'triangle', 0.12); bip(180, 0.1, 'sine', 0.1, 0.02); }
+function somVirar(n) {
+  var total = Math.min(n, 6);
+  for (var i = 0; i < total; i++) bip(500 + i * 90, 0.07, 'triangle', 0.09, i * 0.07);
+}
+function somCanto() { bip(784, 0.14, 'triangle', 0.13); bip(1046, 0.2, 'triangle', 0.13, 0.1); }
+function somErro() { bip(160, 0.16, 'sawtooth', 0.06); }
+function somFim(vitoria) {
+  var notas = vitoria ? [523, 659, 784, 1046, 1318] : [392, 330, 262, 196];
+  notas.forEach(function (f, i) { bip(f, 0.22, 'triangle', 0.13, i * 0.13); });
+}
+
+/* HUD / avisos */
+function formatarTempo(seg) {
+  seg = Math.max(0, Math.floor(seg));
+  return Math.floor(seg / 60) + ':' + ('0' + (seg % 60)).slice(-2);
+}
+function atualizarHUD() {
+  var cont = contarPecas(tab);
+  el('hud-score').textContent = score;
+  el('hud-voce').textContent = cont.pretas;
+  el('hud-ia').textContent = cont.brancas;
+  el('hud-tempo').textContent = formatarTempo(tempoPartida);
+  el('caixa-voce').classList.toggle('vez-ativa', estado === 'jogando' && vez === 1);
+  el('caixa-ia').classList.toggle('vez-ativa', estado === 'jogando' && vez === -1);
+}
+function mostrarPrompt(texto) { el('prompt').textContent = texto; }
+var avisoTimer = null;
+function mostrarAviso(html, ms) {
+  var aviso = el('aviso');
+  aviso.innerHTML = html;
+  aviso.classList.add('mostrar');
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(function () { aviso.classList.remove('mostrar'); }, (ms || 1500) / VELOCIDADE);
+}
+function pontosFlutuantes(r, c, texto, cor) {
+  var pos = posicaoCasa(r, c);
+  pos.y = 0.9;
+  grupoTabuleiro.localToWorld(pos);
+  pos.project(camera);
+  var div = document.createElement('div');
+  div.className = 'flutuante';
+  div.textContent = texto;
+  div.style.left = ((pos.x * 0.5 + 0.5) * innerWidth) + 'px';
+  div.style.top = ((-pos.y * 0.5 + 0.5) * innerHeight) + 'px';
+  div.style.color = cor || '#ffd94d';
+  div.style.fontSize = '26px';
+  document.body.appendChild(div);
+  setTimeout(function () { div.remove(); }, 1200);
+}
+
+/* Animação genérica de meshes */
+var animacoes = [];
+function animarMesh(mesh, para, alturaSalto, dur, aoFim, rotFinal, atraso) {
+  animacoes.push({
+    mesh: mesh, de: mesh.position.clone(), para: para.clone(),
+    rotDe: mesh.rotation.clone(), rotPara: rotFinal || null,
+    inicio: performance.now() + (atraso || 0) / VELOCIDADE, dur: dur / VELOCIDADE,
+    salto: alturaSalto, aoFim: aoFim
+  });
+}
+function atualizarAnimacoes(agora) {
+  for (var i = animacoes.length - 1; i >= 0; i--) {
+    var a = animacoes[i];
+    if (agora < a.inicio) continue;
+    var t = Math.min(1, (agora - a.inicio) / a.dur);
+    var e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    a.mesh.position.lerpVectors(a.de, a.para, e);
+    a.mesh.position.y = a.de.y + (a.para.y - a.de.y) * e + Math.sin(t * Math.PI) * a.salto;
+    if (a.rotPara) {
+      a.mesh.rotation.x = a.rotDe.x + (a.rotPara.x - a.rotDe.x) * e;
+      a.mesh.rotation.y = a.rotDe.y + (a.rotPara.y - a.rotDe.y) * e;
+      a.mesh.rotation.z = a.rotDe.z + (a.rotPara.z - a.rotDe.z) * e;
+    }
+    if (t >= 1) {
+      a.mesh.position.copy(a.para);
+      if (a.rotPara) a.mesh.rotation.copy(a.rotPara);
+      animacoes.splice(i, 1);
+      if (a.aoFim) a.aoFim();
+    }
+  }
+}
+var geracao = 0; // invalida timers de turnos/cenários anteriores
+function esperar(ms, fn) {
+  var g = geracao;
+  setTimeout(function () { if (g === geracao) fn(); }, ms / VELOCIDADE);
+}
+</script>
+<script>
+'use strict';
+/* ================= Fluxo da partida ================= */
+function iniciarPartida() {
+  iniciarAudio();
+  geracao++;
+  tab = tabuleiroInicial();
+  estado = 'jogando';
+  vez = 1;
+  animando = false;
+  animacoes = [];
+  cursor = null;
+  score = 0; viradasJogador = 0; viradasPontuadas = 0; cantosPontuados = {};
+  tempoPartida = 0; salvo = false;
+  document.body.classList.add('jogando');
+  el('tela-inicio').classList.add('oculta');
+  el('tela-fim').classList.add('oculta');
+  ajustarCamera();
+  reconstruirPecas();
+  jogadasValidas = movimentosValidos(tab, 1);
+  redesenharDestaques();
+  atualizarHUD();
+  mostrarAviso('⚫ Reversi 3D<small>Você começa: toque numa casa destacada!</small>', 1400);
+  mostrarPrompt('Sua vez: toque numa casa destacada! ⚫');
+}
+
+function distanciaCasas(a, b) {
+  return Math.max(Math.abs(Math.floor(a / 8) - Math.floor(b / 8)),
+                  Math.abs((a % 8) - (b % 8)));
+}
+
+// Executa a jogada (jogador ou IA) com animação de viradas em onda.
+function executarJogada(mov, lado, aoFim) {
+  animando = true;
+  redesenharDestaques();
+  tab = aplicarJogadaTab(tab, lado, mov);
+  atualizarHUD();
+
+  if (lado === 1) {
+    viradasJogador += mov.viradas.length;
+    var pontuadas = Math.min(mov.viradas.length, 80 - viradasPontuadas);
+    if (pontuadas > 0) {
+      viradasPontuadas += pontuadas;
+      score += pontuadas * 5;
+      pontosFlutuantes(mov.r, mov.c, '+' + (pontuadas * 5) + ' 🔄', '#ffd94d');
+    }
+    if (CANTOS.indexOf(mov.indice) >= 0 && !cantosPontuados[mov.indice]) {
+      cantosPontuados[mov.indice] = true;
+      score += 100;
+      pontosFlutuantes(mov.r, mov.c, '+100 🏰', '#37d67a');
+      somCanto();
+      mostrarAviso('🏰 Canto conquistado!<small>+100 pontos — esse canto é seu!</small>', 1300);
+    }
+    atualizarHUD();
+  }
+  somColocar();
+  somVirar(mov.viradas.length);
+
+  // Peça nova cai na casa
+  var posNova = posicaoCasa(mov.r, mov.c);
+  var meshNova = criarDiscoMesh(lado);
+  meshNova.position.set(posNova.x, 1.5, posNova.z);
+  meshNova.userData.casa = { r: mov.r, c: mov.c };
+  grupoPecas.add(meshNova);
+  meshesPorCasa[mov.indice] = meshNova;
+
+  var restantes = 1 + mov.viradas.length;
+  function pronto() {
+    restantes--;
+    if (restantes === 0) {
+      animando = false;
+      reconstruirPecas();
+      atualizarHUD();
+      aoFim();
+    }
+  }
+  animarMesh(meshNova, new THREE.Vector3(posNova.x, 0.21, posNova.z), 0, 300, pronto);
+  // Viradas em onda, da mais perto para a mais longe
+  var ordenadas = mov.viradas.slice().sort(function (a, b) {
+    return distanciaCasas(a, mov.indice) - distanciaCasas(b, mov.indice);
+  });
+  ordenadas.forEach(function (indice, i) {
+    var mesh = meshesPorCasa[indice];
+    if (!mesh) { pronto(); return; }
+    var destino = mesh.position.clone();
+    destino.y = 0.21;
+    var rotFinal = new THREE.Euler(mesh.rotation.x + Math.PI, 0, 0);
+    animarMesh(mesh, destino, 0.55, 380, pronto, rotFinal, 160 + i * 90);
+  });
+}
+
+// Depois de uma jogada: decide quem joga, passe de vez ou fim.
+function aposJogada(ladoQueJogou) {
+  if (estado !== 'jogando') return;
+  var movsProximo = movimentosValidos(tab, -ladoQueJogou);
+  var movsAtual = movimentosValidos(tab, ladoQueJogou);
+  if (!movsProximo.length && !movsAtual.length) { encerrarPartida(); return; }
+  if (!movsProximo.length) {
+    // Quem jogaria não tem jogada: passa a vez, joga de novo quem jogou
+    vez = ladoQueJogou;
+    atualizarHUD();
+    if (vez === 1) {
+      mostrarAviso('🚫 Computador sem jogadas!<small>Ele passa a vez — jogue de novo!</small>', 1500);
+      mostrarPrompt('Computador sem jogadas: sua vez de novo! ⚫');
+      jogadasValidas = movsAtual;
+      esperar(1100, function () { redesenharDestaques(); });
+    } else {
+      mostrarAviso('🚫 Sem jogadas para você!<small>Você passa a vez.</small>', 1500);
+      mostrarPrompt('Sem jogadas: você passa a vez… 🚫');
+      esperar(1400, turnoIA);
+    }
+    return;
+  }
+  vez = -ladoQueJogou;
+  atualizarHUD();
+  if (vez === 1) {
+    jogadasValidas = movsProximo;
+    mostrarPrompt('Sua vez: toque numa casa destacada! ⚫');
+    redesenharDestaques();
+  } else {
+    jogadasValidas = [];
+    redesenharDestaques();
+    mostrarPrompt('Computador pensando… 🤔');
+    esperar(650, turnoIA);
+  }
+}
+
+function turnoIA() {
+  if (estado !== 'jogando' || vez !== -1 || animando) return;
+  var mov = melhorJogada(tab, -1);
+  if (!mov) { aposJogada(1); return; } // não deveria acontecer
+  if (CANTOS.indexOf(mov.indice) >= 0) {
+    mostrarPrompt('O computador pegou um canto! 😱');
+  } else if (mov.viradas.length >= 5) {
+    mostrarPrompt('O computador virou ' + mov.viradas.length + ' peças! ⚪');
+  }
+  executarJogada(mov, -1, function () { aposJogada(-1); });
+}
+
+function jogarNaCasa(r, c) {
+  if (estado !== 'jogando' || animando || vez !== 1) return false;
+  var mov = null;
+  jogadasValidas.forEach(function (m) { if (m.r === r && m.c === c) mov = m; });
+  if (!mov) {
+    somErro();
+    mostrarPrompt(tab[r * 8 + c] !== 0 ? 'Casa ocupada! Toque numa destacada. ⚫'
+                                       : 'Essa casa não vira nenhuma peça. Toque numa destacada! ⚫');
+    return false;
+  }
+  cursor = null;
+  executarJogada(mov, 1, function () { aposJogada(1); });
+  return true;
+}
+
+function encerrarPartida(desistiu) {
+  if (estado !== 'jogando') return;
+  estado = 'fim';
+  document.body.classList.remove('jogando');
+  redesenharDestaques();
+  var cont = contarPecas(tab);
+  var diff = cont.pretas - cont.brancas;
+  var titulo, bonus = 0;
+  if (desistiu) {
+    titulo = '🏳️ Você desistiu';
+  } else if (diff > 0) {
+    var bonusTempo = Math.max(0, 600 - 2 * Math.floor(tempoPartida));
+    bonus = 1000 + 25 * diff + bonusTempo;
+    titulo = '🏆 Você venceu por ' + cont.pretas + ' a ' + cont.brancas + '!';
+    mostrarAviso(titulo + '<small>Bônus +' + bonus + ' (vitória, margem e tempo)</small>', 2400);
+  } else if (diff === 0) {
+    bonus = 400;
+    titulo = '🤝 Empate em ' + cont.pretas + ' a ' + cont.brancas + '!';
+    mostrarAviso(titulo + '<small>Bônus +' + bonus + '</small>', 2000);
+  } else {
+    titulo = '⚪ O computador venceu por ' + cont.brancas + ' a ' + cont.pretas;
+    mostrarAviso(titulo + '<small>Tente de novo — pegue os cantos!</small>', 2000);
+  }
+  score += bonus;
+  somFim(!desistiu && diff > 0);
+  if (score > recorde) {
+    recorde = score;
+    try { localStorage.setItem(CHAVE_RECORDE, String(recorde)); } catch (e) {}
+  }
+  el('fim-titulo').textContent = titulo;
+  el('score-final').textContent = score;
+  el('fim-voce').textContent = cont.pretas;
+  el('fim-ia').textContent = cont.brancas;
+  el('fim-recorde').textContent = recorde;
+  el('fim-tempo').textContent = formatarTempo(tempoPartida);
+  try { el('campo-nome').value = localStorage.getItem(CHAVE_NOME) || ''; } catch (e) {}
+  el('btn-salvar').disabled = false;
+  el('msg-salvar').textContent = '';
+  salvo = false;
+  atualizarHUD();
+  carregarRanking(el('ranking-fim'));
+  setTimeout(function () { if (estado === 'fim') el('tela-fim').classList.remove('oculta'); }, 1000 / VELOCIDADE);
+}
+
+/* Entrada: toque/clique e teclado */
+var raio = new THREE.Raycaster();
+renderer.domElement.addEventListener('pointerdown', function (e) {
+  e.preventDefault();
+  iniciarAudio();
+  if (estado !== 'jogando' || animando || vez !== 1) return;
+  var ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  raio.setFromCamera(ndc, camera);
+  var alvos = raio.intersectObjects([grupoPecas, grupoDestaques].concat(alvosClicaveis), true);
+  for (var i = 0; i < alvos.length; i++) {
+    var obj = alvos[i].object;
+    while (obj && obj.userData.casa === undefined) obj = obj.parent;
+    if (obj && obj.userData.casa) {
+      jogarNaCasa(obj.userData.casa.r, obj.userData.casa.c);
+      return;
+    }
+  }
+});
+
+document.addEventListener('keydown', function (e) {
+  if (estado !== 'jogando' || vez !== 1 || animando) return;
+  var teclas = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+  if (teclas.indexOf(e.key) >= 0) {
+    e.preventDefault();
+    if (!cursor) {
+      var primeira = jogadasValidas[0];
+      cursor = primeira ? { r: primeira.r, c: primeira.c } : { r: 3, c: 3 };
+    } else {
+      if (e.key === 'ArrowUp') cursor.r = Math.max(0, cursor.r - 1);
+      if (e.key === 'ArrowDown') cursor.r = Math.min(7, cursor.r + 1);
+      if (e.key === 'ArrowLeft') cursor.c = Math.max(0, cursor.c - 1);
+      if (e.key === 'ArrowRight') cursor.c = Math.min(7, cursor.c + 1);
+    }
+    redesenharDestaques();
+  } else if (e.key === 'Tab') {
+    e.preventDefault();
+    if (!jogadasValidas.length) return;
+    var idx = -1;
+    jogadasValidas.forEach(function (m, i) {
+      if (cursor && m.r === cursor.r && m.c === cursor.c) idx = i;
+    });
+    var prox = jogadasValidas[(idx + 1) % jogadasValidas.length];
+    cursor = { r: prox.r, c: prox.c };
+    redesenharDestaques();
+  } else if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    if (cursor) jogarNaCasa(cursor.r, cursor.c);
+    else if (jogadasValidas.length === 1) jogarNaCasa(jogadasValidas[0].r, jogadasValidas[0].c);
+  } else if (e.key === 'Escape') {
+    cursor = null;
+    redesenharDestaques();
+  }
+});
+
+/* Ranking (Firebase com fallback local); campo t sempre string */
+function lerLocal() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_LOCAL)) || []; }
+  catch (e) { return []; }
+}
+function gravarLocal(lista) {
+  try { localStorage.setItem(CHAVE_LOCAL, JSON.stringify(lista.slice(0, 50))); } catch (e) {}
+}
+function ordenar(lista) {
+  return lista
+    .filter(function (e) { return e && typeof e.s === 'number' && e.n; })
+    .sort(function (a, b) { return b.s - a.s; })
+    .slice(0, 10);
+}
+function mostrarRanking(ol, lista) {
+  ol.innerHTML = '';
+  if (!lista.length) {
+    var vazio = document.createElement('li');
+    vazio.className = 'vazio';
+    vazio.textContent = 'Nenhuma pontuação ainda. Seja o primeiro!';
+    ol.appendChild(vazio);
+    return;
+  }
+  lista.forEach(function (entrada, i) {
+    var li = document.createElement('li');
+    var pos = document.createElement('span'); pos.className = 'pos'; pos.textContent = (i + 1) + 'º';
+    var nome = document.createElement('span'); nome.className = 'nome';
+    nome.textContent = String(entrada.n).slice(0, 20);
+    var pontos = document.createElement('span'); pontos.className = 'pontos';
+    pontos.textContent = entrada.s;
+    li.appendChild(pos); li.appendChild(nome); li.appendChild(pontos);
+    ol.appendChild(li);
+  });
+}
+function carregarRanking(ol) {
+  fetch(URL_RANKING + '?orderBy="s"&limitToLast=10')
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (dados) {
+      var lista = dados ? Object.keys(dados).map(function (k) { return dados[k]; }) : [];
+      mostrarRanking(ol, ordenar(lista));
+    })
+    .catch(function () { mostrarRanking(ol, ordenar(lerLocal())); });
+}
+function salvarRanking() {
+  if (salvo) return;
+  var nome = (el('campo-nome').value || '').trim().toUpperCase().slice(0, 20) || 'JOGADOR';
+  el('campo-nome').value = nome;
+  try { localStorage.setItem(CHAVE_NOME, nome); } catch (e) {}
+  salvo = true;
+  el('btn-salvar').disabled = true;
+  el('msg-salvar').textContent = 'Salvando…';
+  var entrada = { n: nome, s: score, d: Date.now(), t: String(formatarTempo(tempoPartida)) };
+  fetch(URL_RANKING, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entrada)
+  })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function () {
+      el('msg-salvar').textContent = '✅ Pontuação salva no ranking!';
+      carregarRanking(el('ranking-fim'));
+      carregarRanking(el('ranking-inicio'));
+    })
+    .catch(function () {
+      var lista = lerLocal();
+      lista.push(entrada);
+      lista.sort(function (a, b) { return b.s - a.s; });
+      gravarLocal(lista);
+      el('msg-salvar').textContent = '✅ Pontuação salva neste aparelho!';
+      mostrarRanking(el('ranking-fim'), ordenar(lerLocal()));
+      mostrarRanking(el('ranking-inicio'), ordenar(lerLocal()));
+    });
+}
+
+/* Botões */
+el('btn-jogar').addEventListener('click', iniciarPartida);
+el('btn-som').addEventListener('click', function () {
+  somLigado = !somLigado;
+  this.textContent = somLigado ? '🔊' : '🔇';
+  if (somLigado) iniciarAudio();
+});
+el('btn-denovo').addEventListener('click', iniciarPartida);
+el('btn-salvar').addEventListener('click', salvarRanking);
+el('btn-sair-fim').addEventListener('click', function () { location.href = '../../'; });
+el('btn-desistir').addEventListener('click', function () { encerrarPartida(true); });
+el('campo-nome').addEventListener('keydown', function (e) { if (e.key === 'Enter') salvarRanking(); });
+
+/* Câmera: tabuleiro inteiro na tela, celular e computador */
+function ajustarCamera() {
+  var aspecto = innerWidth / innerHeight;
+  camera.aspect = aspecto;
+  camera.fov = aspecto < 1 ? 50 : 42;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  var tanV = Math.tan(camera.fov * Math.PI / 360);
+  var meiaLarg = 5.0;
+  var meiaAlt = aspecto < 1 ? 4.6 : 4.35;
+  var dist = Math.max(meiaLarg / (tanV * aspecto), meiaAlt / tanV, 10.5);
+  var elevacao = 50 * Math.PI / 180;
+  camera.position.set(0, dist * Math.sin(elevacao), dist * Math.cos(elevacao));
+  camera.lookAt(0, 0, aspecto < 1 ? 0.15 : 0.3);
+}
+addEventListener('resize', ajustarCamera);
+
+/* Loop principal */
+function animar() {
+  requestAnimationFrame(animar);
+  var agora = performance.now();
+  if (estado === 'jogando' && ultimoRelogio) {
+    tempoPartida += (agora - ultimoRelogio) / 1000;
+    el('hud-tempo').textContent = formatarTempo(tempoPartida);
+  }
+  ultimoRelogio = agora;
+  atualizarAnimacoes(agora);
+  var pulso = 1 + Math.sin(agora / 220) * 0.07;
+  aneisPulsantes.forEach(function (anel) { anel.scale.set(pulso, pulso, 1); });
+  if (estado === 'inicio') {
+    var t = agora / 9000;
+    var dist = camera.position.length();
+    camera.position.x = Math.sin(t) * dist * 0.28;
+    camera.lookAt(0, 0, 0.2);
+  }
+  renderer.render(cena, camera);
+}
+
+/* Gancho de teste (não aparece para o jogador) */
+window.__jogo = {
+  estado: function () {
+    var cont = contarPecas(tab);
+    return {
+      fase: estado, vez: vez, animando: animando,
+      tabuleiro: tab.slice(),
+      pretas: cont.pretas, brancas: cont.brancas, vazias: cont.vazias,
+      score: score, viradas: viradasJogador, tempo: Math.round(tempoPartida),
+      validas: jogadasValidas.map(function (m) { return [m.r, m.c]; })
+    };
+  },
+  movimentosValidos: function (lado) {
+    return movimentosValidos(tab, lado || vez).map(function (m) {
+      return { r: m.r, c: m.c, viradas: m.viradas.slice() };
+    });
+  },
+  viradas: function (r, c, lado) { return viradasDaJogada(tab, lado || vez, r, c); },
+  jogar: function (r, c) { return jogarNaCasa(r, c); },
+  melhorJogada: function (lado, profundidade) {
+    var mov = melhorJogada(tab, lado || vez, profundidade);
+    return mov ? { r: mov.r, c: mov.c, viradas: mov.viradas.slice() } : null;
+  },
+  // Carrega um cenário: {tabuleiro:'B'=preta,'W'=branca,'.'=vazio (64),
+  // vez, score, tempo} e segue o fluxo normal (passe/fim/IA).
+  cenario: function (c) {
+    geracao++;
+    tab = c.tabuleiro.split('').map(function (ch) {
+      return ch === 'B' ? 1 : ch === 'W' ? -1 : 0;
+    });
+    estado = 'jogando';
+    vez = c.vez || 1;
+    animando = false; animacoes = [];
+    cursor = null;
+    if (c.score !== undefined) score = c.score;
+    if (c.tempo !== undefined) tempoPartida = c.tempo;
+    if (c.viradas !== undefined) { viradasJogador = c.viradas; viradasPontuadas = Math.min(c.viradas, 80); }
+    cantosPontuados = {};
+    document.body.classList.add('jogando');
+    el('tela-inicio').classList.add('oculta');
+    el('tela-fim').classList.add('oculta');
+    reconstruirPecas();
+    atualizarHUD();
+    // Entra no fluxo como se o adversário da vez tivesse acabado de jogar
+    aposJogada(-vez);
+    return this.estado();
+  },
+  acelerar: function (v) { VELOCIDADE = v || 1; },
+  // Simulação com o motor puro: IA (profundidade dada) contra
+  // adversário ganancioso (mais viradas) e contra aleatório.
+  simular: function (n, profundidade) {
+    var resultado = { partidas: n, vitoriasIA: 0, empates: 0, derrotasIA: 0,
+                      ilegais: 0, naoTerminaram: 0, diffMedio: 0 };
+    for (var g = 0; g < n; g++) {
+      var t = tabuleiroInicial();
+      var lado = 1, passos = 0;
+      var ladoIA = g % 2 === 0 ? -1 : 1; // alterna quem começa
+      while (passos < 200) {
+        var movs = movimentosValidos(t, lado);
+        if (!movs.length) {
+          if (!movimentosValidos(t, -lado).length) break;
+          lado = -lado; passos++; continue;
+        }
+        var mov;
+        if (lado === ladoIA) {
+          mov = melhorJogada(t, lado, profundidade || 4);
+        } else if (g % 3 === 2) {
+          mov = movs[Math.floor(Math.random() * movs.length)];
+        } else {
+          mov = movs.slice().sort(function (a, b) {
+            return b.viradas.length - a.viradas.length;
+          })[0];
+        }
+        if (!mov || viradasDaJogada(t, lado, mov.r, mov.c).length !== mov.viradas.length) {
+          resultado.ilegais++;
+          break;
+        }
+        t = aplicarJogadaTab(t, lado, mov);
+        lado = -lado; passos++;
+      }
+      if (passos >= 200) { resultado.naoTerminaram++; continue; }
+      var cont = contarPecas(t);
+      var diffIA = ladoIA === 1 ? cont.pretas - cont.brancas : cont.brancas - cont.pretas;
+      resultado.diffMedio += diffIA;
+      if (diffIA > 0) resultado.vitoriasIA++;
+      else if (diffIA === 0) resultado.empates++;
+      else resultado.derrotasIA++;
+    }
+    resultado.diffMedio = Math.round(resultado.diffMedio / n * 10) / 10;
+    return resultado;
+  },
+  // Coordenadas de tela de uma casa (p/ toques reais nos testes)
+  alvoTela: function (r, c) {
+    var pos = posicaoCasa(r, c);
+    pos.y = 0.25;
+    grupoTabuleiro.localToWorld(pos);
+    pos.project(camera);
+    return { x: (pos.x * 0.5 + 0.5) * innerWidth, y: (-pos.y * 0.5 + 0.5) * innerHeight };
+  }
+};
+
+/* Começo */
+reconstruirPecas();
+jogadasValidas = movimentosValidos(tab, 1);
+ajustarCamera();
+atualizarHUD();
+carregarRanking(el('ranking-inicio'));
+animar();
+</script>
+
+<style>#btn-voltar-inicio{position:fixed;left:16px;bottom:16px;z-index:60;background:rgba(15,23,42,.8);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:10px 18px;font-family:Inter,sans-serif;font-weight:700;font-size:15px;cursor:pointer;backdrop-filter:blur(10px);touch-action:manipulation}
+#btn-voltar-inicio:hover{background:rgba(255,255,255,.25)}
+@media (max-width:640px){#btn-voltar-inicio{left:10px;bottom:10px;padding:9px 15px;font-size:14px}}</style>
+<button id="btn-voltar-inicio" title="Sair do jogo e voltar ao site">⬅ Sair</button>
+<script>(function(){var b=document.getElementById('btn-voltar-inicio');
+['pointerdown','touchstart','mousedown'].forEach(function(ev){b.addEventListener(ev,function(e){e.stopPropagation();},{passive:true});});
+b.addEventListener('click',function(e){e.stopPropagation();location.href='../../';});})();</script>
+</body>
+</html>
