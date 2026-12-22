@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="mar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a9fd8"/>
+      <stop offset="0.55" stop-color="#0d5f96"/>
+      <stop offset="1" stop-color="#04263f"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.25" r="0.65">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <polygon id="estrela" points="0,-20 5,-7 19,-6 8,3 12,17 0,9 -12,17 -8,3 -19,-6 -5,-7"/>
+    <g id="bolha">
+      <circle cx="0" cy="0" r="7" fill="#ffffff" opacity="0.28"/>
+      <circle cx="-2.5" cy="-2.5" r="2.2" fill="#ffffff" opacity="0.75"/>
+    </g>
+    <g id="alga">
+      <path d="M0 0 Q-8 -34 2 -62" fill="none" stroke="#2ebe5a" stroke-width="7" stroke-linecap="round"/>
+      <path d="M14 0 Q22 -28 12 -50" fill="none" stroke="#1f9e57" stroke-width="6" stroke-linecap="round"/>
+      <path d="M-14 0 Q-20 -24 -12 -42" fill="none" stroke="#37d67a" stroke-width="6" stroke-linecap="round"/>
+    </g>
+    <g id="coral">
+      <path d="M0 0 L0 -34 M0 -20 L-16 -38 M0 -26 L15 -44 M-16 -38 L-24 -50 M15 -44 L24 -54"
+            fill="none" stroke="#ff7a59" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="0" cy="-38" r="5" fill="#ffffff"/>
+      <circle cx="-25" cy="-53" r="4.5" fill="#ffffff"/>
+      <circle cx="25" cy="-57" r="4.5" fill="#ffffff"/>
+    </g>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#mar)"/>
+  <rect width="640" height="360" fill="url(#brilho)"/>
+
+  <!-- raios de luz -->
+  <g fill="#cdf2ff" opacity="0.13">
+    <polygon points="90,0 150,0 60,360 -30,360"/>
+    <polygon points="300,0 345,0 270,360 205,360"/>
+    <polygon points="520,0 585,0 520,360 440,360"/>
+  </g>
+
+  <!-- fundo de areia -->
+  <path d="M0 322 Q160 300 320 316 Q480 332 640 310 L640 360 L0 360 Z" fill="#9db08a"/>
+  <path d="M0 338 Q180 322 360 334 Q520 344 640 330" fill="none" stroke="#7d9268" stroke-width="4" opacity="0.7"/>
+
+  <use href="#alga" transform="translate(52,338)"/>
+  <use href="#alga" transform="translate(596,334) scale(1.15)"/>
+  <use href="#coral" transform="translate(118,344)"/>
+  <use href="#coral" transform="translate(540,348) scale(0.85)"/>
+
+  <!-- mina -->
+  <g transform="translate(540,128)">
+    <line x1="0" y1="26" x2="0" y2="86" stroke="#222a33" stroke-width="4" stroke-dasharray="7 6"/>
+    <g stroke="#222a33" stroke-width="7" stroke-linecap="round">
+      <line x1="0" y1="-26" x2="0" y2="-40"/><line x1="18" y1="-18" x2="28" y2="-28"/>
+      <line x1="26" y1="0" x2="40" y2="0"/><line x1="-18" y1="-18" x2="-28" y2="-28"/>
+      <line x1="-26" y1="0" x2="-40" y2="0"/><line x1="18" y1="18" x2="28" y2="28"/>
+      <line x1="-18" y1="18" x2="-28" y2="28"/>
+    </g>
+    <circle cx="0" cy="0" r="27" fill="#333d47"/>
+    <circle cx="-8" cy="-9" r="8" fill="#4a5766"/>
+    <circle cx="9" cy="6" r="5" fill="#ff2a2a"/>
+  </g>
+
+  <!-- água-viva -->
+  <g transform="translate(96,150)">
+    <path d="M-30 6 A30 30 0 0 1 30 6 Z" fill="#ff8ac2" opacity="0.9"/>
+    <ellipse cx="-9" cy="-13" rx="10" ry="7" fill="#ffd6ec"/>
+    <g fill="none" stroke="#ff8ac2" stroke-width="5" stroke-linecap="round" opacity="0.9">
+      <path d="M-20 8 Q-26 30 -18 48"/><path d="M-7 10 Q-11 34 -5 54"/>
+      <path d="M7 10 Q11 34 5 54"/><path d="M20 8 Q26 30 18 48"/>
+    </g>
+  </g>
+
+  <!-- peixinhos -->
+  <g>
+    <g transform="translate(168,104)">
+      <ellipse cx="0" cy="0" rx="17" ry="10" fill="#ffb84d"/>
+      <polygon points="-15,0 -28,-9 -28,9" fill="#f26419"/>
+      <circle cx="9" cy="-2" r="2.6" fill="#10151c"/>
+    </g>
+    <g transform="translate(452,196) scale(-0.85,0.85)">
+      <ellipse cx="0" cy="0" rx="17" ry="10" fill="#4dc3ff"/>
+      <polygon points="-15,0 -28,-9 -28,9" fill="#1d6fd1"/>
+      <circle cx="9" cy="-2" r="2.6" fill="#10151c"/>
+    </g>
+    <g transform="translate(120,238) scale(0.7)">
+      <ellipse cx="0" cy="0" rx="17" ry="10" fill="#ff5d8f"/>
+      <polygon points="-15,0 -28,-9 -28,9" fill="#d63a6e"/>
+      <circle cx="9" cy="-2" r="2.6" fill="#10151c"/>
+    </g>
+  </g>
+
+  <!-- tesouros -->
+  <g fill="#ffd94d" stroke="#a87800" stroke-width="2">
+    <use href="#estrela" transform="translate(468,96) scale(0.9)"/>
+    <circle cx="196" cy="196" r="15"/>
+    <circle cx="196" cy="196" r="9" fill="#ffe98a"/>
+  </g>
+  <g transform="translate(492,300)">
+    <rect x="-30" y="-12" width="60" height="34" rx="5" fill="#8a5a2e"/>
+    <path d="M-30 -12 A30 20 0 0 1 30 -12 Z" fill="#a06a35"/>
+    <rect x="-24" y="-30" width="9" height="52" fill="#ffd94d"/>
+    <rect x="15" y="-30" width="9" height="52" fill="#ffd94d"/>
+    <rect x="-7" y="-16" width="14" height="17" rx="3" fill="#ffd94d" stroke="#a87800" stroke-width="2"/>
+  </g>
+
+  <!-- bolhas -->
+  <use href="#bolha" transform="translate(252,120)"/>
+  <use href="#bolha" transform="translate(272,88) scale(0.75)"/>
+  <use href="#bolha" transform="translate(238,152) scale(0.6)"/>
+  <use href="#bolha" transform="translate(420,140) scale(0.85)"/>
+  <use href="#bolha" transform="translate(442,108) scale(0.6)"/>
+
+  <!-- submarino amarelo -->
+  <g transform="translate(320,208)">
+    <!-- cone de luz -->
+    <polygon points="118,-6 252,-52 252,44" fill="#fff2b0" opacity="0.16"/>
+    <!-- lemes e hélice -->
+    <polygon points="-118,-4 -152,-40 -140,-2 -152,34" fill="#e09c00"/>
+    <g transform="translate(-158,0)">
+      <ellipse cx="0" cy="-26" rx="9" ry="27" fill="#2b3a4a"/>
+      <ellipse cx="0" cy="26" rx="9" ry="27" fill="#2b3a4a"/>
+      <circle cx="0" cy="0" r="8" fill="#2b3a4a"/>
+    </g>
+    <!-- corpo -->
+    <path d="M-122 -34 L62 -34 Q128 -34 128 0 Q128 34 62 34 L-122 34 Q-142 34 -142 0 Q-142 -34 -122 -34 Z" fill="#f7b500"/>
+    <path d="M-142 8 L128 8 Q126 34 62 34 L-122 34 Q-140 34 -142 8 Z" fill="#e09c00" opacity="0.55"/>
+    <rect x="38" y="-34" width="20" height="68" fill="#d63a2f"/>
+    <!-- torre e periscópio -->
+    <rect x="-38" y="-72" width="66" height="42" rx="9" fill="#f7b500"/>
+    <rect x="-38" y="-72" width="66" height="13" rx="6" fill="#2b3a4a"/>
+    <rect x="-6" y="-104" width="9" height="36" fill="#2b3a4a"/>
+    <rect x="-6" y="-108" width="30" height="13" rx="4" fill="#2b3a4a"/>
+    <!-- vigias -->
+    <g>
+      <circle cx="-78" cy="0" r="17" fill="#2b3a4a"/><circle cx="-78" cy="0" r="12" fill="#bdf0ff"/>
+      <circle cx="-24" cy="0" r="17" fill="#2b3a4a"/><circle cx="-24" cy="0" r="12" fill="#bdf0ff"/>
+      <circle cx="86" cy="0" r="17" fill="#2b3a4a"/><circle cx="86" cy="0" r="12" fill="#bdf0ff"/>
+      <circle cx="-82" cy="-4" r="4" fill="#ffffff"/><circle cx="-28" cy="-4" r="4" fill="#ffffff"/>
+      <circle cx="82" cy="-4" r="4" fill="#ffffff"/>
+    </g>
+    <!-- leme lateral -->
+    <polygon points="-6,26 44,58 66,50 26,22" fill="#e09c00"/>
+  </g>
+
+  <!-- Título -->
+  <text x="320" y="60" text-anchor="middle"
+        font-family="Inter, Arial, Helvetica, sans-serif"
+        font-size="52" font-weight="900" letter-spacing="1"
+        fill="#ffffff" stroke="#04263f" stroke-width="9" paint-order="stroke">SUBMARINO 3D</text>
+</svg>

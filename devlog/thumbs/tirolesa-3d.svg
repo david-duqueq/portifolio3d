@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f83d6"/>
+      <stop offset="0.55" stop-color="#8fd0f2"/>
+      <stop offset="1" stop-color="#fdf3df"/>
+    </linearGradient>
+    <linearGradient id="encosta" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a9a4e"/>
+      <stop offset="1" stop-color="#2e6330"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.3" r="0.62">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <!-- nuvem reutilizável -->
+    <g id="nuvem">
+      <ellipse cx="0" cy="0" rx="46" ry="17"/>
+      <ellipse cx="-30" cy="5" rx="30" ry="13"/>
+      <ellipse cx="32" cy="5" rx="32" ry="14"/>
+      <ellipse cx="2" cy="-11" rx="30" ry="15"/>
+    </g>
+    <!-- pinheiro reutilizável -->
+    <g id="pinheiro">
+      <rect x="-3" y="-14" width="6" height="16" fill="#6b4a2a"/>
+      <polygon points="0,-74 -22,-34 22,-34" fill="#2e7a3a"/>
+      <polygon points="0,-58 -26,-16 26,-16" fill="#357f42"/>
+      <polygon points="0,-40 -30,2 30,2" fill="#2a6b34"/>
+    </g>
+    <!-- moeda reutilizável -->
+    <g id="moeda">
+      <circle cx="0" cy="0" r="15" fill="#ffc21f" stroke="#a87800" stroke-width="3"/>
+      <circle cx="0" cy="0" r="8.5" fill="#ffd94d" stroke="#a87800" stroke-width="2"/>
+    </g>
+    <!-- estrela reutilizável -->
+    <polygon id="estrela" points="0,-20 5,-7 19,-6 8,3 12,17 0,9 -12,17 -8,3 -19,-6 -5,-7"/>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#ceu)"/>
+  <rect width="640" height="360" fill="url(#brilho)"/>
+  <circle cx="566" cy="50" r="23" fill="#fff0a8"/>
+  <circle cx="566" cy="50" r="37" fill="#fff0a8" opacity="0.3"/>
+
+  <g fill="#ffffff" opacity="0.95">
+    <use href="#nuvem" transform="translate(96,84) scale(0.8)"/>
+    <use href="#nuvem" transform="translate(500,120) scale(0.65)" opacity="0.85"/>
+  </g>
+
+  <!-- Montanhas ao fundo com neve -->
+  <polygon points="-30,300 110,96 250,300" fill="#6a7a72"/>
+  <polygon points="110,96 82,140 96,132 110,146 124,130 138,140" fill="#ffffff"/>
+  <polygon points="400,300 530,110 670,300" fill="#5d6d64"/>
+  <polygon points="530,110 504,150 518,142 530,154 542,140 556,150" fill="#ffffff"/>
+
+  <!-- Encostas do vale -->
+  <polygon points="0,360 0,196 218,286 268,360" fill="url(#encosta)"/>
+  <polygon points="640,360 640,190 424,286 376,360" fill="url(#encosta)"/>
+  <!-- Fundo do vale com rio -->
+  <polygon points="218,286 424,286 376,360 268,360" fill="#3d7a3a"/>
+  <path d="M322 288 Q306 314 322 334 Q334 348 326 360 L346 360 Q340 336 348 318 Q354 300 342 288 Z" fill="#2fa8d8"/>
+  <path d="M330 292 Q320 312 332 330" stroke="#7fd4e8" stroke-width="4" fill="none" stroke-linecap="round"/>
+
+  <!-- Pinheiros nas encostas -->
+  <use href="#pinheiro" transform="translate(52,318) scale(1.15)"/>
+  <use href="#pinheiro" transform="translate(128,300) scale(0.85)"/>
+  <use href="#pinheiro" transform="translate(186,326) scale(0.65)"/>
+  <use href="#pinheiro" transform="translate(592,314) scale(1.2)"/>
+  <use href="#pinheiro" transform="translate(512,298) scale(0.8)"/>
+  <use href="#pinheiro" transform="translate(458,324) scale(0.6)"/>
+
+  <!-- Torres de apoio -->
+  <g stroke="#7a5a38" stroke-width="7" stroke-linecap="round">
+    <line x1="66" y1="268" x2="66" y2="150"/>
+    <line x1="574" y1="262" x2="574" y2="158"/>
+  </g>
+  <g stroke="#7a5a38" stroke-width="6" stroke-linecap="round">
+    <line x1="40" y1="150" x2="92" y2="150"/>
+    <line x1="548" y1="158" x2="600" y2="158"/>
+  </g>
+
+  <!-- Cabo da tirolesa (descendo da esquerda p/ direita) -->
+  <path d="M-10 118 Q320 168 650 196" fill="none" stroke="#2c343e" stroke-width="4"/>
+  <path d="M-10 106 Q320 156 650 184" fill="none" stroke="#4a5568" stroke-width="2.5"/>
+
+  <!-- Moedas e estrela no caminho -->
+  <use href="#moeda" transform="translate(168,196)"/>
+  <use href="#moeda" transform="translate(232,214) scale(0.9)"/>
+  <use href="#moeda" transform="translate(452,232) scale(0.95)"/>
+  <use href="#moeda" transform="translate(514,244) scale(0.85)"/>
+  <g fill="#ffd94d" stroke="#a87800" stroke-width="2">
+    <use href="#estrela" transform="translate(410,176) scale(0.9)"/>
+  </g>
+
+  <!-- Pássaro -->
+  <g transform="translate(120,150)">
+    <ellipse cx="0" cy="0" rx="17" ry="11" fill="#f2f4f6"/>
+    <circle cx="15" cy="-6" r="8" fill="#f2f4f6"/>
+    <polygon points="22,-6 34,-3 22,0" fill="#f26419"/>
+    <circle cx="17" cy="-8" r="2" fill="#14161a"/>
+    <path d="M-4 -6 Q-30 -30 -52 -26 Q-30 -8 -10 2 Z" fill="#9aa3ad"/>
+    <polygon points="-16,2 -34,10 -15,11" fill="#9aa3ad"/>
+  </g>
+
+  <!-- Jogador pendurado na roldana -->
+  <g transform="translate(320,158)">
+    <!-- roldana -->
+    <circle cx="0" cy="0" r="10" fill="none" stroke="#8a929e" stroke-width="6"/>
+    <rect x="-5" y="6" width="10" height="16" rx="3" fill="#d63a2f"/>
+    <!-- braços erguidos -->
+    <path d="M-26 66 L-8 24" stroke="#c98a5e" stroke-width="11" stroke-linecap="round"/>
+    <path d="M26 66 L8 24" stroke="#c98a5e" stroke-width="11" stroke-linecap="round"/>
+    <!-- tronco + mochila -->
+    <rect x="-24" y="58" width="48" height="58" rx="16" fill="#1d9e8a"/>
+    <rect x="-17" y="70" width="34" height="40" rx="8" fill="#f26419"/>
+    <!-- cinto do arnês -->
+    <rect x="-25" y="108" width="50" height="12" rx="5" fill="#333a44"/>
+    <!-- cabeça + capacete -->
+    <circle cx="0" cy="44" r="19" fill="#c98a5e"/>
+    <path d="M-22 44 A22 22 0 0 1 22 44 Z" fill="#f26419"/>
+    <rect x="-24" y="42" width="48" height="6" rx="3" fill="#d6541a"/>
+    <!-- pernas penduradas -->
+    <path d="M-13 118 L-20 152 L-12 178" fill="none" stroke="#2c4a7a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M13 118 L22 150 L30 174" fill="none" stroke="#2c4a7a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="-10" cy="182" rx="13" ry="6" fill="#f2f4f6"/>
+    <ellipse cx="33" cy="178" rx="13" ry="6" fill="#f2f4f6"/>
+  </g>
+
+  <!-- Título -->
+  <text x="320" y="60" text-anchor="middle"
+        font-family="Inter, Arial, Helvetica, sans-serif"
+        font-size="54" font-weight="900" letter-spacing="1"
+        fill="#ffffff" stroke="#06402a" stroke-width="9" paint-order="stroke">TIROLESA 3D</text>
+</svg>
