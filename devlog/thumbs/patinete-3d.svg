@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f9be0"/>
+      <stop offset="0.7" stop-color="#8fd0f5"/>
+      <stop offset="1" stop-color="#e6f7ff"/>
+    </linearGradient>
+    <polygon id="estrela" points="0,-20 5,-7 19,-6 8,3 12,17 0,9 -12,17 -8,3 -19,-6 -5,-7"/>
+    <g id="nuvem" fill="#ffffff" opacity="0.95">
+      <ellipse cx="0" cy="0" rx="42" ry="17"/>
+      <ellipse cx="-26" cy="6" rx="28" ry="13"/>
+      <ellipse cx="27" cy="6" rx="30" ry="14"/>
+    </g>
+    <g id="arvore">
+      <rect x="-5" y="-40" width="10" height="40" fill="#7a4a24"/>
+      <circle cx="0" cy="-62" r="30" fill="#2e9e57"/>
+      <circle cx="-22" cy="-46" r="20" fill="#37b564"/>
+      <circle cx="22" cy="-46" r="20" fill="#27854a"/>
+    </g>
+    <g id="cone">
+      <path d="M-16 0 L0 -46 L16 0 Z" fill="#ff6a1a"/>
+      <path d="M-9 -20 L9 -20 L12 -9 L-12 -9 Z" fill="#ffffff"/>
+      <rect x="-19" y="-4" width="38" height="6" rx="2" fill="#d8541e"/>
+    </g>
+    <g id="moeda">
+      <circle r="15" fill="#ffd94d" stroke="#d9a400" stroke-width="4"/>
+      <circle r="8" fill="#ffe98a"/>
+    </g>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#ceu)"/>
+
+  <!-- sol e nuvens -->
+  <circle cx="70" cy="54" r="38" fill="#fff6c8" opacity="0.45"/>
+  <circle cx="70" cy="54" r="25" fill="#ffe98a"/>
+  <use href="#nuvem" transform="translate(470,48)"/>
+  <use href="#nuvem" transform="translate(250,84) scale(0.66)"/>
+
+  <!-- morros ao fundo -->
+  <path d="M-20 208 Q140 118 300 188 Q460 118 660 203 L660 360 L-20 360 Z" fill="#5cab5e"/>
+
+  <!-- gramado e calçada em perspectiva -->
+  <rect y="214" width="640" height="146" fill="#47a34e"/>
+  <path d="M262 214 L378 214 L572 360 L68 360 Z" fill="#d8d0bc"/>
+  <path d="M262 214 L276 214 L128 360 L68 360 Z" fill="#2e9e57"/>
+  <path d="M364 214 L378 214 L572 360 L512 360 Z" fill="#2e9e57"/>
+  <g stroke="#b0a686" stroke-width="4">
+    <path d="M236 252 L404 252"/>
+    <path d="M196 292 L444 292"/>
+    <path d="M140 334 L500 334"/>
+    <path d="M320 214 L320 360"/>
+  </g>
+  <!-- canteiros de flores -->
+  <g>
+    <circle cx="96" cy="300" r="7" fill="#ff5a7a"/><circle cx="130" cy="326" r="8" fill="#ffd94d"/>
+    <circle cx="70" cy="338" r="8" fill="#ffffff"/><circle cx="150" cy="282" r="6" fill="#ff8c42"/>
+    <circle cx="545" cy="300" r="7" fill="#ffd94d"/><circle cx="512" cy="328" r="8" fill="#ff5a7a"/>
+    <circle cx="572" cy="340" r="8" fill="#ffffff"/><circle cx="492" cy="282" r="6" fill="#c77dff"/>
+  </g>
+
+  <!-- árvores e banco do parque -->
+  <use href="#arvore" transform="translate(88,272) scale(1.25)"/>
+  <use href="#arvore" transform="translate(556,266) scale(1.15)"/>
+  <use href="#arvore" transform="translate(196,234) scale(0.7)"/>
+  <use href="#arvore" transform="translate(448,232) scale(0.66)"/>
+  <g transform="translate(486,300)">
+    <rect x="-46" y="-34" width="92" height="9" rx="3" fill="#a06a34"/>
+    <rect x="-46" y="-18" width="92" height="9" rx="3" fill="#a06a34"/>
+    <rect x="-46" y="-2" width="92" height="10" rx="3" fill="#b57a3e"/>
+    <rect x="-40" y="8" width="9" height="22" fill="#2f6e45"/>
+    <rect x="31" y="8" width="9" height="22" fill="#2f6e45"/>
+  </g>
+
+  <!-- obstáculos e coletáveis na calçada -->
+  <use href="#cone" transform="translate(238,318) scale(1.15)"/>
+  <use href="#cone" transform="translate(414,268) scale(0.72)"/>
+  <g transform="translate(452,322)">
+    <path d="M-22 -52 L22 -52 L17 0 L-17 0 Z" fill="#2e8e4e"/>
+    <rect x="-25" y="-60" width="50" height="10" rx="4" fill="#1d6e3c"/>
+    <rect x="-20" y="-34" width="40" height="6" fill="#245c39"/>
+  </g>
+  <use href="#moeda" transform="translate(320,252) scale(0.8)"/>
+  <use href="#estrela" transform="translate(368,228) scale(0.85)" fill="#ffd94d" stroke="#d9a400" stroke-width="2"/>
+
+  <!-- menino de patinete (de costas, centro) -->
+  <g transform="translate(320,318)">
+    <!-- perna que empurra -->
+    <path d="M10 -52 L34 -18 L44 2" stroke="#b97a4e" stroke-width="13" fill="none" stroke-linecap="round"/>
+    <rect x="32" y="-4" width="30" height="11" rx="5" fill="#ffffff"/>
+    <rect x="32" y="4" width="30" height="6" rx="3" fill="#e23a2e"/>
+    <!-- plataforma e rodas -->
+    <rect x="-34" y="6" width="78" height="9" rx="4" fill="#e23a2e"/>
+    <circle cx="-26" cy="20" r="10" fill="#23262a"/><circle cx="-26" cy="20" r="4" fill="#e23a2e"/>
+    <circle cx="36" cy="20" r="10" fill="#23262a"/><circle cx="36" cy="20" r="4" fill="#e23a2e"/>
+    <!-- coluna e guidão -->
+    <path d="M-26 8 L-38 -78" stroke="#c8ced6" stroke-width="8" stroke-linecap="round"/>
+    <path d="M-66 -80 L-12 -80" stroke="#c8ced6" stroke-width="8" stroke-linecap="round"/>
+    <rect x="-72" y="-86" width="18" height="12" rx="6" fill="#23262a"/>
+    <rect x="-24" y="-86" width="18" height="12" rx="6" fill="#23262a"/>
+    <!-- perna de apoio -->
+    <path d="M-6 -52 L-12 -14 L-10 4" stroke="#b97a4e" stroke-width="13" fill="none" stroke-linecap="round"/>
+    <rect x="-24" y="-2" width="30" height="11" rx="5" fill="#ffffff"/>
+    <!-- shorts e tronco -->
+    <rect x="-22" y="-74" width="46" height="30" rx="8" fill="#2456a8"/>
+    <path d="M-24 -128 L22 -128 L26 -70 L-20 -70 Z" fill="#ffb03a"/>
+    <!-- braços até o guidão -->
+    <path d="M-22 -118 L-48 -92 L-58 -80" stroke="#ffb03a" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <path d="M20 -118 L-2 -96 L-16 -82" stroke="#ffb03a" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <circle cx="-60" cy="-79" r="8" fill="#b97a4e"/>
+    <circle cx="-15" cy="-80" r="8" fill="#b97a4e"/>
+    <!-- cabeça e capacete -->
+    <circle cx="-2" cy="-148" r="24" fill="#b97a4e"/>
+    <path d="M-28 -148 A26 26 0 0 1 24 -148 L24 -140 L-28 -140 Z" fill="#1d7fd6"/>
+    <rect x="-8" y="-176" width="12" height="30" rx="5" fill="#ffd94d"/>
+  </g>
+
+  <!-- título -->
+  <text x="320" y="66" text-anchor="middle" font-family="Inter, Arial, sans-serif"
+        font-size="52" font-weight="900" fill="#ffffff"
+        stroke="#104024" stroke-width="9" paint-order="stroke">PATINETE 3D</text>
+  <text x="320" y="104" text-anchor="middle" font-family="Inter, Arial, sans-serif"
+        font-size="25" font-weight="800" fill="#ffd94d"
+        stroke="#104024" stroke-width="6" paint-order="stroke">DESVIE E PULE NO PARQUE!</text>
+</svg>

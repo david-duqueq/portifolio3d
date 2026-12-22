@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Quatro em Linha 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; }
+  body { font-family:'Inter', system-ui, sans-serif; background:#0b1e3a; color:#fff; }
+  #cena { position:fixed; inset:0; }
+  #cena canvas { display:block; touch-action:none; }
+
+  #hud {
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:none; align-items:stretch; justify-content:center; gap:8px; flex-wrap:nowrap;
+    padding:10px 12px; pointer-events:none;
+  }
+  body.jogando #hud { display:flex; }
+  .hud-caixa {
+    background:rgba(13,38,76,.88); border:1px solid rgba(255,255,255,.22);
+    border-radius:14px; padding:7px 14px; text-align:center; min-width:96px;
+  }
+  .hud-caixa .rotulo { font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#bcd6ff; }
+  .hud-caixa .valor { font-size:24px; font-weight:900; line-height:1.15; }
+  #hud-score { color:#ffd94d; }
+  .hud-caixa.vez-ativa { border-color:rgba(255,217,77,.9); box-shadow:0 0 0 1px rgba(255,217,77,.55), 0 4px 18px rgba(0,0,0,.35); }
+
+  #prompt {
+    position:fixed; left:50%; bottom:16px; transform:translateX(-50%);
+    z-index:14; pointer-events:none; text-align:center; display:none;
+    font-size:clamp(13px,3.4vw,20px); max-width:94vw; font-weight:900;
+    text-shadow:0 3px 14px rgba(0,0,0,.7); white-space:nowrap;
+    background:rgba(13,38,76,.85); padding:7px 20px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.3);
+  }
+  body.jogando #prompt { display:block; }
+
+  #aviso {
+    position:fixed; left:50%; top:30%; transform:translate(-50%,-50%) scale(.9);
+    z-index:16; pointer-events:none; text-align:center; opacity:0;
+    font-size:clamp(26px,6.6vw,50px); font-weight:900;
+    text-shadow:0 3px 16px rgba(0,0,0,.7); transition:opacity .25s, transform .25s;
+    white-space:nowrap; max-width:96vw;
+    background:rgba(13,38,76,.92); padding:14px 34px; border-radius:22px;
+    border:2px solid rgba(255,217,77,.8);
+  }
+  #aviso.mostrar { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #aviso small { display:block; font-size:clamp(14px,3.4vw,20px); font-weight:700; color:#d6e7ff; margin-top:4px; }
+
+  .flutuante {
+    position:fixed; z-index:15; pointer-events:none; font-weight:900;
+    transform:translate(-50%,-50%); text-shadow:0 2px 8px rgba(0,0,0,.85);
+    animation:sobe 1.15s ease-out forwards; white-space:nowrap;
+  }
+  @keyframes sobe {
+    0% { opacity:0; transform:translate(-50%,-30%) scale(.6); }
+    16% { opacity:1; transform:translate(-50%,-60%) scale(1.18); }
+    100% { opacity:0; transform:translate(-50%,-220%) scale(1); }
+  }
+
+  .tela {
+    position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+    padding:14px; background:radial-gradient(ellipse at center, rgba(5,14,30,.14), rgba(5,14,30,.62));
+  }
+  .tela.oculta { display:none; }
+  .painel {
+    width:min(480px, 100%); max-height:calc(100vh - 28px); overflow-y:auto;
+    background:rgba(13,38,76,.95); border:1px solid rgba(255,255,255,.18);
+    border-radius:22px; padding:26px 26px 22px; text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,.55); backdrop-filter:blur(8px);
+  }
+  .painel h1 { font-size:clamp(30px, 7.6vw, 44px); font-weight:900; letter-spacing:-.01em; color:#ffd94d; }
+  .painel h2 { font-size:clamp(24px, 6vw, 32px); font-weight:900; }
+  .como-jogar { color:#e2eeff; font-size:15px; line-height:1.55; margin:10px 0 14px; }
+  .exemplos { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:0 0 18px; }
+  .exemplos span { background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.18);
+    border-radius:999px; padding:4px 11px; font-size:13px; font-weight:700; }
+  .exemplos b { color:#ffd94d; }
+  .botao {
+    display:block; width:100%; border:none; cursor:pointer; font-family:inherit;
+    font-size:19px; font-weight:900; padding:15px 20px; border-radius:15px;
+    background:linear-gradient(180deg,#e63946,#b91c2e); color:#fff;
+    box-shadow:0 8px 22px rgba(185,28,46,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .08s, filter .15s;
+  }
+  .botao:hover { filter:brightness(1.12); }
+  .botao:active { transform:scale(.97); }
+  .botao.secundario {
+    background:rgba(255,255,255,.1); box-shadow:none; border:1px solid rgba(255,255,255,.25);
+    font-size:16px; padding:12px 20px; margin-top:10px;
+  }
+  .botao:disabled { opacity:.45; cursor:default; filter:none; transform:none; }
+
+  .ranking { margin-top:20px; text-align:left; }
+  .ranking h3 { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#ffd94d; text-align:center; margin-bottom:8px; }
+  .ranking ol { list-style:none; }
+  .ranking li { display:flex; align-items:center; gap:10px; padding:6px 12px; border-radius:10px; font-size:15px; font-weight:600; }
+  .ranking li:nth-child(odd) { background:rgba(255,255,255,.06); }
+  .ranking .pos { width:26px; text-align:center; font-weight:900; color:#bcd6ff; }
+  .ranking li:nth-child(1) .pos { color:#ffd94d; }
+  .ranking li:nth-child(2) .pos { color:#e8edf5; }
+  .ranking li:nth-child(3) .pos { color:#f0a35e; }
+  .ranking .nome { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.04em; }
+  .ranking .pontos { font-weight:900; color:#ffd94d; }
+  .ranking .vazio { text-align:center; color:#bcd6ff; font-size:14px; padding:8px 0; }
+
+  .estatisticas { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:8px; margin:18px 0 6px; }
+  .estatisticas .caixa { background:rgba(255,255,255,.07); border-radius:14px; padding:12px 6px; }
+  .estatisticas .rotulo { font-size:9.5px; font-weight:800; letter-spacing:.11em; text-transform:uppercase; color:#bcd6ff; }
+  .estatisticas .valor { font-size:22px; font-weight:900; margin-top:2px; }
+  #score-final { font-size:56px; font-weight:900; color:#ffd94d; line-height:1.05; text-shadow:0 4px 24px rgba(255,180,0,.35); }
+  .rotulo-score { font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:#bcd6ff; margin-top:14px; }
+  #campo-nome {
+    width:100%; margin:16px 0 10px; padding:14px; border-radius:14px; text-align:center;
+    border:2px solid rgba(255,255,255,.25); background:rgba(0,0,0,.35); color:#fff;
+    font-family:inherit; font-size:19px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; outline:none;
+  }
+  #campo-nome:focus { border-color:#ffd94d; }
+  #msg-salvar { min-height:20px; font-size:14px; color:#37d67a; font-weight:700; margin-top:8px; }
+
+  #btn-som {
+    position:fixed; right:12px; bottom:12px; z-index:40; width:48px; height:48px;
+    border-radius:50%; border:1px solid rgba(255,255,255,.35); cursor:pointer;
+    background:rgba(13,38,76,.88); font-size:22px; line-height:1; backdrop-filter:blur(6px);
+  }
+  .btn-lateral {
+    position:fixed; right:12px; z-index:40; display:none;
+    border:1px solid rgba(255,255,255,.35); cursor:pointer; color:#fff;
+    background:rgba(13,38,76,.88); font-family:inherit; font-size:14px; font-weight:800;
+    padding:10px 16px; border-radius:999px; backdrop-filter:blur(6px);
+  }
+  #btn-desistir { bottom:70px; }
+  body.jogando .btn-lateral { display:block; }
+
+  @media (max-width:560px) {
+    .hud-caixa { min-width:0; flex:1; padding:6px 4px; border-radius:11px; }
+    .hud-caixa .valor { font-size:17px; }
+    .hud-caixa .rotulo { font-size:8px; letter-spacing:.08em; }
+    #hud { gap:5px; padding:8px; }
+    .painel { padding:20px 18px 16px; }
+    #prompt { bottom:112px; font-size:13px; padding:6px 14px; }
+    .estatisticas .valor { font-size:18px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cena"></div>
+<div id="prompt"></div>
+<div id="aviso"></div>
+
+<div id="hud">
+  <div class="hud-caixa">
+    <div class="rotulo">Pontos</div>
+    <div class="valor" id="hud-score">0</div>
+  </div>
+  <div class="hud-caixa" id="caixa-partida">
+    <div class="rotulo">Partida</div>
+    <div class="valor" id="hud-partida">1/5</div>
+  </div>
+  <div class="hud-caixa" id="caixa-placar">
+    <div class="rotulo">🔴 Você × 🟡 Comp.</div>
+    <div class="valor" id="hud-placar">0 × 0</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Tempo</div>
+    <div class="valor" id="hud-tempo">0:00</div>
+  </div>
+</div>
+
+<button class="btn-lateral" id="btn-desistir" title="Desistir da série">🏳️ Desistir</button>
+<button id="btn-som" title="Ligar/desligar som">🔊</button>
+
+<div class="tela" id="tela-inicio">
+  <div class="painel">
+    <h1>🔴🟡 Quatro em Linha 3D</h1>
+    <p class="como-jogar">Você joga com as <b>fichas vermelhas</b> contra o computador numa
+      <b>série de 5 partidas</b> (quem começa alterna a cada partida).
+      <b>Toque numa coluna</b> para soltar a ficha: ela cai até a casa livre mais baixa.
+      Vença ligando <b>4 fichas suas</b> em linha — na horizontal, vertical ou diagonal —
+      antes do computador. Se a grade encher sem linha, é <b>empate</b>.</p>
+    <div class="exemplos">
+      <span>🏆 vitória <b>500</b></span><span>🎯 casas livres <b>15/cada</b></span>
+      <span>⏱️ tempo <b>até 150</b></span><span>🤝 empate <b>200</b></span><span>🟡 derrota <b>50</b></span>
+    </div>
+    <button class="botao" id="btn-jogar">▶ Jogar</button>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-inicio"><li class="vazio">Carregando…</li></ol>
+    </div>
+  </div>
+</div>
+
+<div class="tela oculta" id="tela-fim">
+  <div class="painel">
+    <h2 id="fim-titulo">🔴🟡 Fim da série!</h2>
+    <div class="rotulo-score">Sua pontuação</div>
+    <div id="score-final">0</div>
+    <div class="estatisticas">
+      <div class="caixa"><div class="rotulo">🔴 Vitórias</div><div class="valor" id="fim-vitorias">0</div></div>
+      <div class="caixa"><div class="rotulo">🤝 Empates</div><div class="valor" id="fim-empates">0</div></div>
+      <div class="caixa"><div class="rotulo">Recorde</div><div class="valor" id="fim-recorde">0</div></div>
+      <div class="caixa"><div class="rotulo">Tempo</div><div class="valor" id="fim-tempo">0:00</div></div>
+    </div>
+    <input id="campo-nome" type="text" maxlength="20" placeholder="SEU NOME" autocomplete="off">
+    <button class="botao" id="btn-salvar">💾 Salvar no ranking</button>
+    <div id="msg-salvar"></div>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-fim"><li class="vazio">Carregando…</li></ol>
+    </div>
+    <button class="botao" id="btn-denovo" style="margin-top:18px">🔁 Jogar de novo</button>
+    <button class="botao secundario" id="btn-sair-fim">⬅ Sair</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   Quatro em Linha 3D (Connect Four) — arquivo único.
+   Série de 5 partidas contra IA minimax com poda alfa-beta e
+   avaliação por janelas de 4 casas. Quem começa alterna:
+   partidas 1, 3 e 5 o jogador; 2 e 4 o computador.
+   Pontos por partida: vitória 500 + 15 por casa livre restante
+   + bônus de tempo max(0, 150 − 2×segundos da partida);
+   empate 200; derrota 50.
+   Teto teórico exato da série (soma dos máximos): vitória mais
+   rápida possível = 4ª ficha do jogador. Começando, são 7
+   fichas na grade → 35 casas livres → 500+525+150 = 1175.
+   Com o computador começando, são 8 fichas → 34 livres →
+   500+510+150 = 1160. Série: 3×1175 + 2×1160 = 5845.
+   Cap sugerido p/ a regra do Firebase (board-lig4): 6000
+   (teto 5845 < cap, margem 155).
+   ============================================================ */
+
+var URL_RANKING = 'https://david-duque-default-rtdb.firebaseio.com/board-lig4.json';
+var CHAVE_RECORDE = 'lig43d-recorde';
+var CHAVE_NOME = 'lig43d-nome';
+var CHAVE_LOCAL = 'lig43d-ranking-local';
+var COLUNAS = 7, LINHAS = 6, TOTAL_PARTIDAS = 5;
+
+function el(id) { return document.getElementById(id); }
+
+/* ================= Motor de regras =================
+   grade[linha][coluna]: 1 = jogador (vermelho), -1 = IA
+   (amarelo), 0 = vazio. Linha 0 é a base da grade. */
+
+function gradeVazia() {
+  var g = [];
+  for (var r = 0; r < LINHAS; r++) g.push(new Array(COLUNAS).fill(0));
+  return g;
+}
+function linhaLivre(g, c) {
+  for (var r = 0; r < LINHAS; r++) if (g[r][c] === 0) return r;
+  return -1;
+}
+function colunasValidas(g) {
+  var res = [];
+  for (var c = 0; c < COLUNAS; c++) if (g[LINHAS - 1][c] === 0) res.push(c);
+  return res;
+}
+function gradeCheia(g) { return colunasValidas(g).length === 0; }
+function contarFichas(g) {
+  var jogador = 0, ia = 0;
+  for (var r = 0; r < LINHAS; r++)
+    for (var c = 0; c < COLUNAS; c++) {
+      if (g[r][c] === 1) jogador++;
+      else if (g[r][c] === -1) ia++;
+    }
+  return { jogador: jogador, ia: ia, livres: COLUNAS * LINHAS - jogador - ia };
+}
+
+var DIRECOES = [[0, 1], [1, 0], [1, 1], [1, -1]]; // horiz, vert, diag /, diag \
+
+// Linha vencedora que passa por (r,c) do lado dado, ou null.
+function linhaVencedoraEm(g, r, c, lado) {
+  for (var d = 0; d < 4; d++) {
+    var dr = DIRECOES[d][0], dc = DIRECOES[d][1];
+    var celulas = [[r, c]];
+    var rr = r + dr, cc = c + dc;
+    while (rr >= 0 && rr < LINHAS && cc >= 0 && cc < COLUNAS && g[rr][cc] === lado) {
+      celulas.push([rr, cc]); rr += dr; cc += dc;
+    }
+    rr = r - dr; cc = c - dc;
+    while (rr >= 0 && rr < LINHAS && cc >= 0 && cc < COLUNAS && g[rr][cc] === lado) {
+      celulas.unshift([rr, cc]); rr -= dr; cc -= dc;
+    }
+    if (celulas.length >= 4) return celulas;
+  }
+  return null;
+}
+// Varredura completa: {lado, celulas} ou null.
+function vencedorDaGrade(g) {
+  for (var r = 0; r < LINHAS; r++)
+    for (var c = 0; c < COLUNAS; c++)
+      if (g[r][c] !== 0) {
+        var linha = linhaVencedoraEm(g, r, c, g[r][c]);
+        if (linha) return { lado: g[r][c], celulas: linha };
+      }
+  return null;
+}
+function soltarNaGrade(g, c, lado) {
+  var r = linhaLivre(g, c);
+  if (r < 0) return -1;
+  g[r][c] = lado;
+  return r;
+}
+function copiarGrade(g) { return g.map(function (linha) { return linha.slice(); }); }
+
+/* ================= IA (minimax alfa-beta) =================
+   Avaliação por janelas de 4: 3 fichas + 1 vazia e 2 + 2 vazias
+   pontuam; ameaça adversária de 3 pesa mais (bloquear). Centro
+   vale bônus. Vitória/derrota terminais com preferência por
+   vencer rápido e perder devagar. Entre jogadas quase empatadas
+   (diferença <= 18) escolhe ao acaso: desafia, mas é vencível. */
+var ORDEM_COLUNAS = [3, 2, 4, 1, 5, 0, 6];
+var PROFUNDIDADE_IA = 6;
+
+var JANELAS = [];
+(function montarJanelas() {
+  var r, c, i;
+  for (r = 0; r < LINHAS; r++)
+    for (c = 0; c <= COLUNAS - 4; c++) {
+      var j = []; for (i = 0; i < 4; i++) j.push([r, c + i]); JANELAS.push(j);
+    }
+  for (c = 0; c < COLUNAS; c++)
+    for (r = 0; r <= LINHAS - 4; r++) {
+      var jv = []; for (i = 0; i < 4; i++) jv.push([r + i, c]); JANELAS.push(jv);
+    }
+  for (r = 0; r <= LINHAS - 4; r++)
+    for (c = 0; c <= COLUNAS - 4; c++) {
+      var jd = []; for (i = 0; i < 4; i++) jd.push([r + i, c + i]); JANELAS.push(jd);
+    }
+  for (r = 3; r < LINHAS; r++)
+    for (c = 0; c <= COLUNAS - 4; c++) {
+      var je = []; for (i = 0; i < 4; i++) je.push([r - i, c + i]); JANELAS.push(je);
+    }
+})();
+
+function avaliarJanela(g, janela, lado, alturas) {
+  var minhas = 0, dele = 0, vazias = 0, vaziaJogavel = false;
+  for (var i = 0; i < 4; i++) {
+    var v = g[janela[i][0]][janela[i][1]];
+    if (v === lado) minhas++;
+    else if (v === -lado) dele++;
+    else {
+      vazias++;
+      // Ameaça de verdade é a que dá p/ completar já na próxima ficha
+      if (alturas[janela[i][1]] === janela[i][0]) vaziaJogavel = true;
+    }
+  }
+  if (minhas === 4) return 100000;
+  if (dele === 4) return -100000;
+  var pontos = 0;
+  if (minhas === 3 && vazias === 1) pontos += vaziaJogavel ? 200 : 60;
+  else if (minhas === 2 && vazias === 2) pontos += 12;
+  if (dele === 3 && vazias === 1) pontos -= vaziaJogavel ? 260 : 80;
+  else if (dele === 2 && vazias === 2) pontos -= 10;
+  return pontos;
+}
+function avaliar(g, lado) {
+  var pontos = 0;
+  for (var r = 0; r < LINHAS; r++) {
+    if (g[r][3] === lado) pontos += 7;
+    else if (g[r][3] === -lado) pontos -= 7;
+  }
+  var alturas = [];
+  for (var c = 0; c < COLUNAS; c++) {
+    var livre = linhaLivre(g, c);
+    alturas.push(livre < 0 ? 99 : livre);
+  }
+  for (var i = 0; i < JANELAS.length; i++) pontos += avaliarJanela(g, JANELAS[i], lado, alturas);
+  return pontos;
+}
+
+// Valor da posição para quem vai jogar (lado), com profundidade
+// restante; `ply` = jogadas já feitas na busca (vencer rápido).
+function minimax(g, lado, profundidade, alfa, beta, ply) {
+  var validas = colunasValidas(g);
+  var venc = vencedorDaGrade(g);
+  if (venc) return venc.lado === lado ? 100000 - ply : -(100000 - ply);
+  if (!validas.length) return 0; // empate
+  if (profundidade <= 0) return avaliar(g, lado);
+  var melhor = -Infinity;
+  for (var i = 0; i < ORDEM_COLUNAS.length; i++) {
+    var c = ORDEM_COLUNAS[i];
+    if (validas.indexOf(c) < 0) continue;
+    var r = soltarNaGrade(g, c, lado);
+    var valor = -minimax(g, -lado, profundidade - 1, -beta, -alfa, ply + 1);
+    g[r][c] = 0;
+    if (valor > melhor) melhor = valor;
+    if (melhor > alfa) alfa = melhor;
+    if (alfa >= beta) break;
+  }
+  return melhor;
+}
+
+// Melhor coluna para o lado; profundidade opcional (piloto/testes).
+// Com `exato`, sem o sorteio entre quase-empates.
+function melhorColuna(g, lado, profundidade, exato) {
+  var validas = colunasValidas(g);
+  if (!validas.length) return -1;
+  var prof = profundidade || PROFUNDIDADE_IA;
+  var resultados = [];
+  var melhorValor = -Infinity;
+  ORDEM_COLUNAS.forEach(function (c) {
+    if (validas.indexOf(c) < 0) return;
+    var r = soltarNaGrade(g, c, lado);
+    var valor = -minimax(g, -lado, prof - 1, -Infinity, Infinity, 1);
+    g[r][c] = 0;
+    resultados.push({ coluna: c, valor: valor });
+    if (valor > melhorValor) melhorValor = valor;
+  });
+  var candidatas = resultados.filter(function (x) {
+    return exato ? x.valor === melhorValor : x.valor >= melhorValor - 6;
+  });
+  return candidatas[Math.floor(Math.random() * candidatas.length)].coluna;
+}
+</script>
+<script>
+'use strict';
+/* ================= Estado da série ================= */
+var grade = gradeVazia();
+var estado = 'inicio'; // inicio | jogando | entre | fim
+var vez = 1;
+var partida = 1;
+var vitoriasJogador = 0, vitoriasIA = 0, empates = 0;
+var animando = false;
+var colunaSelecionada = 3;
+var colunaHover = -1;
+var score = 0;
+var tempoSerie = 0, tempoPartida = 0;
+var ultimoRelogio = 0;
+var salvo = false;
+var recorde = 0;
+var VELOCIDADE = 1; // piloto de vídeo pode acelerar
+try { recorde = parseInt(localStorage.getItem(CHAVE_RECORDE), 10) || 0; } catch (e) {}
+
+/* ================= Cena 3D ================= */
+var cena = new THREE.Scene();
+cena.background = new THREE.Color(0x0b1e3a);
+cena.fog = new THREE.Fog(0x0b1e3a, 30, 56);
+var camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 100);
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+el('cena').appendChild(renderer.domElement);
+
+cena.add(new THREE.AmbientLight(0xfff2dd, 0.55));
+var luzSol = new THREE.DirectionalLight(0xffe9c4, 0.95);
+luzSol.position.set(7, 13, 9);
+luzSol.castShadow = true;
+luzSol.shadow.mapSize.set(2048, 2048);
+luzSol.shadow.camera.left = -9; luzSol.shadow.camera.right = 9;
+luzSol.shadow.camera.top = 9; luzSol.shadow.camera.bottom = -9;
+cena.add(luzSol);
+var luzPreenchimento = new THREE.DirectionalLight(0xbcd3ff, 0.3);
+luzPreenchimento.position.set(-8, 7, 6);
+cena.add(luzPreenchimento);
+
+var CELULA = 1.04;
+var LARGURA_GRADE = COLUNAS * CELULA;   // 7.28
+var ALTURA_GRADE = LINHAS * CELULA;     // 6.24
+var BASE_Y = -ALTURA_GRADE / 2;         // base da grade (linha 0 embaixo)
+
+function posicaoCasa(r, c) {
+  return new THREE.Vector3(
+    (c - (COLUNAS - 1) / 2) * CELULA,
+    BASE_Y + (r + 0.5) * CELULA,
+    0);
+}
+
+var chao = new THREE.Mesh(
+  new THREE.CylinderGeometry(14, 14, 0.4, 48),
+  new THREE.MeshStandardMaterial({ color: 0x12294d, roughness: 0.95 }));
+chao.position.y = BASE_Y - 1.15;
+chao.receiveShadow = true;
+cena.add(chao);
+
+var grupoGrade = new THREE.Group();
+cena.add(grupoGrade);
+var alvosColuna = []; // planos invisíveis por coluna (toque/hover)
+
+(function montarGrade() {
+  var matMoldura = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.45 });
+  var matMolduraClara = new THREE.MeshStandardMaterial({ color: 0x2f6bf0, roughness: 0.4 });
+  var matFundo = new THREE.MeshStandardMaterial({ color: 0x0a1830, roughness: 0.9 });
+
+  // Fundo escuro atrás das casas (as fichas aparecem sobre ele)
+  var fundo = new THREE.Mesh(
+    new THREE.BoxGeometry(LARGURA_GRADE + 0.5, ALTURA_GRADE + 0.5, 0.18), matFundo);
+  fundo.position.z = -0.34;
+  fundo.receiveShadow = true;
+  grupoGrade.add(fundo);
+
+  // Barras verticais e horizontais formando as 7×6 casas
+  var geoBarraV = new THREE.BoxGeometry(0.16, ALTURA_GRADE + 0.34, 0.5);
+  for (var c = 0; c <= COLUNAS; c++) {
+    var barra = new THREE.Mesh(geoBarraV, matMoldura);
+    barra.position.set((c - COLUNAS / 2) * CELULA, 0, 0);
+    barra.castShadow = true; barra.receiveShadow = true;
+    grupoGrade.add(barra);
+  }
+  var geoBarraH = new THREE.BoxGeometry(LARGURA_GRADE + 0.34, 0.16, 0.5);
+  for (var r = 0; r <= LINHAS; r++) {
+    var barraH = new THREE.Mesh(geoBarraH, matMoldura);
+    barraH.position.set(0, BASE_Y + r * CELULA, 0);
+    barraH.castShadow = true; barraH.receiveShadow = true;
+    grupoGrade.add(barraH);
+  }
+  // Anéis frontais de cada casa (o "buraco" clássico da grade)
+  var geoAnel = new THREE.TorusGeometry(0.45, 0.075, 12, 36);
+  for (var rr = 0; rr < LINHAS; rr++) {
+    for (var cc = 0; cc < COLUNAS; cc++) {
+      var anel = new THREE.Mesh(geoAnel, matMolduraClara);
+      var pos = posicaoCasa(rr, cc);
+      anel.position.set(pos.x, pos.y, 0.22);
+      anel.castShadow = true;
+      grupoGrade.add(anel);
+    }
+  }
+  // Calha superior por onde as fichas entram + pés
+  var calha = new THREE.Mesh(
+    new THREE.BoxGeometry(LARGURA_GRADE + 0.7, 0.3, 0.72), matMolduraClara);
+  calha.position.set(0, ALTURA_GRADE / 2 + 0.32, 0);
+  calha.castShadow = true;
+  grupoGrade.add(calha);
+  var geoPe = new THREE.BoxGeometry(0.55, 1.0, 1.5);
+  [-1, 1].forEach(function (sinal) {
+    var pe = new THREE.Mesh(geoPe, matMoldura);
+    pe.position.set(sinal * (LARGURA_GRADE / 2 - 0.4), BASE_Y - 0.55, 0);
+    pe.castShadow = true; pe.receiveShadow = true;
+    grupoGrade.add(pe);
+  });
+  var base = new THREE.Mesh(
+    new THREE.BoxGeometry(LARGURA_GRADE + 1.1, 0.28, 1.9), matMoldura);
+  base.position.set(0, BASE_Y - 1.02, 0);
+  base.castShadow = true; base.receiveShadow = true;
+  grupoGrade.add(base);
+
+  // Planos invisíveis de toque/hover, um por coluna
+  for (var c2 = 0; c2 < COLUNAS; c2++) {
+    var plano = new THREE.Mesh(
+      new THREE.PlaneGeometry(CELULA, ALTURA_GRADE + 1.6),
+      new THREE.MeshBasicMaterial({ visible: false }));
+    plano.position.set((c2 - (COLUNAS - 1) / 2) * CELULA, 0.4, 0.6);
+    plano.userData.coluna = c2;
+    grupoGrade.add(plano);
+    alvosColuna.push(plano);
+  }
+})();
+
+/* Fichas */
+var matVermelha = new THREE.MeshStandardMaterial({ color: 0xe63946, roughness: 0.35 });
+var matAmarela = new THREE.MeshStandardMaterial({ color: 0xffc93c, roughness: 0.35 });
+var geoFicha = new THREE.CylinderGeometry(0.44, 0.44, 0.34, 36);
+var geoSulco = new THREE.TorusGeometry(0.28, 0.03, 10, 36);
+
+function criarFichaMesh(lado) {
+  var grupo = new THREE.Group();
+  var ficha = new THREE.Mesh(geoFicha, lado === 1 ? matVermelha : matAmarela);
+  ficha.rotation.x = Math.PI / 2;
+  ficha.castShadow = true; ficha.receiveShadow = true;
+  grupo.add(ficha);
+  var sulco = new THREE.Mesh(geoSulco, new THREE.MeshStandardMaterial({
+    color: lado === 1 ? 0xb91c2e : 0xe0a81e, roughness: 0.4 }));
+  sulco.position.z = 0.175;
+  grupo.add(sulco);
+  return grupo;
+}
+
+var grupoFichas = new THREE.Group();
+grupoGrade.add(grupoFichas);
+var meshesFichas = {}; // "r,c" -> mesh
+var celulasVencedoras = []; // meshes da linha vencedora (pulsam)
+
+function reconstruirFichas() {
+  while (grupoFichas.children.length) grupoFichas.remove(grupoFichas.children[0]);
+  meshesFichas = {};
+  celulasVencedoras = [];
+  for (var r = 0; r < LINHAS; r++) {
+    for (var c = 0; c < COLUNAS; c++) {
+      if (!grade[r][c]) continue;
+      var mesh = criarFichaMesh(grade[r][c]);
+      var pos = posicaoCasa(r, c);
+      mesh.position.copy(pos);
+      grupoFichas.add(mesh);
+      meshesFichas[r + ',' + c] = mesh;
+    }
+  }
+}
+
+/* Destaque da coluna: faixa translúcida + ficha fantasma no topo */
+var faixaColuna = new THREE.Mesh(
+  new THREE.PlaneGeometry(CELULA - 0.08, ALTURA_GRADE),
+  new THREE.MeshBasicMaterial({ color: 0xffd94d, transparent: true, opacity: 0.16, depthWrite: false }));
+faixaColuna.position.z = 0.3;
+faixaColuna.visible = false;
+grupoGrade.add(faixaColuna);
+
+var fichaFantasma = criarFichaMesh(1);
+fichaFantasma.traverse(function (o) {
+  if (o.material) {
+    o.material = o.material.clone();
+    o.material.transparent = true;
+    o.material.opacity = 0.55;
+  }
+  o.castShadow = false;
+});
+fichaFantasma.visible = false;
+grupoGrade.add(fichaFantasma);
+
+function colunaDestacada() {
+  return colunaHover >= 0 ? colunaHover : colunaSelecionada;
+}
+function redesenharDestaque() {
+  var mostrar = estado === 'jogando' && vez === 1 && !animando;
+  var c = colunaDestacada();
+  if (!mostrar || linhaLivre(grade, c) < 0) {
+    faixaColuna.visible = false;
+    fichaFantasma.visible = false;
+    return;
+  }
+  var x = (c - (COLUNAS - 1) / 2) * CELULA;
+  faixaColuna.position.x = x;
+  faixaColuna.visible = true;
+  fichaFantasma.position.set(x, ALTURA_GRADE / 2 + 0.92, 0);
+  fichaFantasma.visible = true;
+}
+
+/* Som */
+var audioCtx = null, somLigado = true;
+function iniciarAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function bip(freq, dur, tipo, vol, atraso) {
+  if (!somLigado || !audioCtx) return;
+  var t = audioCtx.currentTime + (atraso || 0);
+  var osc = audioCtx.createOscillator(), ganho = audioCtx.createGain();
+  osc.type = tipo || 'sine';
+  osc.frequency.setValueAtTime(freq, t);
+  ganho.gain.setValueAtTime(vol || 0.12, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(ganho).connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + dur);
+}
+function somCair() { bip(520, 0.07, 'triangle', 0.08); }
+function somPousar() { bip(190, 0.1, 'sine', 0.14); bip(320, 0.08, 'triangle', 0.1, 0.02); }
+function somErro() { bip(160, 0.16, 'sawtooth', 0.06); }
+function somVitoriaPartida() {
+  [523, 659, 784, 1046].forEach(function (f, i) { bip(f, 0.2, 'triangle', 0.13, i * 0.12); });
+}
+function somFim(vitoria) {
+  var notas = vitoria ? [523, 659, 784, 1046, 1318] : [392, 330, 262, 196];
+  notas.forEach(function (f, i) { bip(f, 0.22, 'triangle', 0.13, i * 0.13); });
+}
+
+/* HUD / avisos */
+function formatarTempo(seg) {
+  seg = Math.max(0, Math.floor(seg));
+  return Math.floor(seg / 60) + ':' + ('0' + (seg % 60)).slice(-2);
+}
+function atualizarHUD() {
+  el('hud-score').textContent = score;
+  el('hud-partida').textContent = partida + '/' + TOTAL_PARTIDAS;
+  el('hud-placar').textContent = vitoriasJogador + ' × ' + vitoriasIA;
+  el('hud-tempo').textContent = formatarTempo(tempoSerie);
+  el('caixa-placar').classList.toggle('vez-ativa', estado === 'jogando' && vez === 1);
+}
+function mostrarPrompt(texto) { el('prompt').textContent = texto; }
+var avisoTimer = null;
+function mostrarAviso(html, ms) {
+  var aviso = el('aviso');
+  aviso.innerHTML = html;
+  aviso.classList.add('mostrar');
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(function () { aviso.classList.remove('mostrar'); }, (ms || 1500) / VELOCIDADE);
+}
+function pontosFlutuantes(r, c, texto, cor) {
+  var pos = posicaoCasa(r, c);
+  pos.y += 0.9; pos.z = 0.6;
+  grupoGrade.localToWorld(pos);
+  pos.project(camera);
+  var div = document.createElement('div');
+  div.className = 'flutuante';
+  div.textContent = texto;
+  div.style.left = ((pos.x * 0.5 + 0.5) * innerWidth) + 'px';
+  div.style.top = ((-pos.y * 0.5 + 0.5) * innerHeight) + 'px';
+  div.style.color = cor || '#ffd94d';
+  div.style.fontSize = '26px';
+  document.body.appendChild(div);
+  setTimeout(function () { div.remove(); }, 1200);
+}
+
+/* Animação de queda da ficha (gravidade + quique leve) */
+var animacoes = [];
+function animarQueda(mesh, destino, dur, aoFim) {
+  animacoes.push({
+    mesh: mesh, deY: mesh.position.y, paraY: destino.y,
+    inicio: performance.now(), dur: dur / VELOCIDADE, aoFim: aoFim
+  });
+}
+function atualizarAnimacoes(agora) {
+  for (var i = animacoes.length - 1; i >= 0; i--) {
+    var a = animacoes[i];
+    var t = Math.min(1, (agora - a.inicio) / a.dur);
+    var queda = t < 0.78 ? (t / 0.78) * (t / 0.78)
+      : 1 - Math.sin((t - 0.78) / 0.22 * Math.PI) * 0.045;
+    a.mesh.position.y = a.deY + (a.paraY - a.deY) * queda;
+    if (t >= 1) {
+      a.mesh.position.y = a.paraY;
+      animacoes.splice(i, 1);
+      if (a.aoFim) a.aoFim();
+    }
+  }
+}
+var geracao = 0; // invalida timers de séries/cenários anteriores
+function esperar(ms, fn) {
+  var g = geracao;
+  setTimeout(function () { if (g === geracao) fn(); }, ms / VELOCIDADE);
+}
+</script>
+<script>
+'use strict';
+/* ================= Fluxo da série ================= */
+function quemComeca(n) { return n % 2 === 1 ? 1 : -1; }
+
+function iniciarSerie() {
+  iniciarAudio();
+  geracao++;
+  estado = 'jogando';
+  partida = 1;
+  vitoriasJogador = 0; vitoriasIA = 0; empates = 0;
+  score = 0; tempoSerie = 0; salvo = false;
+  document.body.classList.add('jogando');
+  el('tela-inicio').classList.add('oculta');
+  el('tela-fim').classList.add('oculta');
+  ajustarCamera();
+  iniciarPartida();
+}
+
+function iniciarPartida() {
+  grade = gradeVazia();
+  vez = quemComeca(partida);
+  animando = false;
+  animacoes = [];
+  colunaSelecionada = 3;
+  colunaHover = -1;
+  tempoPartida = 0;
+  reconstruirFichas();
+  atualizarHUD();
+  redesenharDestaque();
+  if (vez === 1) {
+    mostrarAviso('🔴 Partida ' + partida + ' de ' + TOTAL_PARTIDAS +
+      '<small>Você começa: toque numa coluna!</small>', 1400);
+    mostrarPrompt('Sua vez: toque numa coluna! 🔴');
+  } else {
+    mostrarAviso('🟡 Partida ' + partida + ' de ' + TOTAL_PARTIDAS +
+      '<small>O computador começa…</small>', 1400);
+    mostrarPrompt('O computador começa… 🟡');
+    esperar(1100, turnoIA);
+  }
+}
+
+// Solta a ficha do lado na coluna, com animação; aoFim(r) no pouso.
+function executarJogada(c, lado, aoFim) {
+  var r = linhaLivre(grade, c);
+  if (r < 0) return false;
+  animando = true;
+  redesenharDestaque();
+  grade[r][c] = lado;
+  var pos = posicaoCasa(r, c);
+  var mesh = criarFichaMesh(lado);
+  mesh.position.set(pos.x, ALTURA_GRADE / 2 + 0.92, 0);
+  grupoFichas.add(mesh);
+  meshesFichas[r + ',' + c] = mesh;
+  somCair();
+  var distancia = (ALTURA_GRADE / 2 + 0.92) - pos.y;
+  animarQueda(mesh, pos, 240 + distancia * 62, function () {
+    animando = false;
+    somPousar();
+    aoFim(r);
+  });
+  return true;
+}
+
+function aposJogada(r, c, lado) {
+  if (estado !== 'jogando') return;
+  var linha = linhaVencedoraEm(grade, r, c, lado);
+  if (linha) { encerrarPartida(lado, linha); return; }
+  if (gradeCheia(grade)) { encerrarPartida(0, null); return; }
+  vez = -lado;
+  atualizarHUD();
+  if (vez === 1) {
+    mostrarPrompt('Sua vez: toque numa coluna! 🔴');
+    redesenharDestaque();
+  } else {
+    redesenharDestaque();
+    mostrarPrompt('Computador pensando… 🤔');
+    esperar(600, turnoIA);
+  }
+}
+
+function turnoIA() {
+  if (estado !== 'jogando' || vez !== -1 || animando) return;
+  var c = melhorColuna(grade, -1);
+  if (c < 0) return;
+  executarJogada(c, -1, function (r) { aposJogada(r, c, -1); });
+}
+
+function jogarNaColuna(c) {
+  if (estado !== 'jogando' || animando || vez !== 1) return false;
+  if (c < 0 || c >= COLUNAS || linhaLivre(grade, c) < 0) {
+    somErro();
+    mostrarPrompt('Coluna cheia! Escolha outra. 🔴');
+    return false;
+  }
+  colunaSelecionada = c;
+  return executarJogada(c, 1, function (r) { aposJogada(r, c, 1); });
+}
+
+function pontosDaPartida(resultado) {
+  if (resultado === 1) {
+    var livres = contarFichas(grade).livres;
+    var bonusTempo = Math.max(0, 150 - 2 * Math.floor(tempoPartida));
+    return 500 + 15 * livres + bonusTempo;
+  }
+  if (resultado === 0) return 200;
+  return 50;
+}
+
+function encerrarPartida(resultado, linha) {
+  estado = 'entre';
+  redesenharDestaque();
+  var pontos = pontosDaPartida(resultado);
+  score += pontos;
+  if (resultado === 1) vitoriasJogador++;
+  else if (resultado === -1) vitoriasIA++;
+  else empates++;
+  atualizarHUD();
+  if (linha) {
+    celulasVencedoras = linha.map(function (rc) {
+      return meshesFichas[rc[0] + ',' + rc[1]];
+    }).filter(Boolean);
+    var meio = linha[Math.floor(linha.length / 2)];
+    pontosFlutuantes(meio[0], meio[1], '+' + pontos,
+      resultado === 1 ? '#ffd94d' : '#ffc93c');
+  }
+  var titulo, detalhe;
+  if (resultado === 1) {
+    titulo = '🏆 Você venceu a partida ' + partida + '!';
+    detalhe = '+' + pontos + ' pontos (vitória, casas livres e tempo)';
+    somVitoriaPartida();
+  } else if (resultado === 0) {
+    titulo = '🤝 Empate na partida ' + partida + '!';
+    detalhe = 'Grade cheia sem linha: +' + pontos + ' pontos';
+  } else {
+    titulo = '🟡 O computador venceu a partida ' + partida;
+    detalhe = '+' + pontos + ' pontos — bloqueie as ameaças dele!';
+    somErro();
+  }
+  mostrarAviso(titulo + '<small>' + detalhe + '</small>', 2300);
+  mostrarPrompt(titulo);
+  if (partida >= TOTAL_PARTIDAS) {
+    esperar(2600, encerrarSerie);
+  } else {
+    partida++;
+    esperar(2600, function () {
+      estado = 'jogando';
+      iniciarPartida();
+    });
+  }
+}
+
+function encerrarSerie(desistiu) {
+  if (estado === 'fim') return;
+  estado = 'fim';
+  document.body.classList.remove('jogando');
+  redesenharDestaque();
+  var titulo;
+  if (desistiu) titulo = '🏳️ Você desistiu da série';
+  else if (vitoriasJogador > vitoriasIA) {
+    titulo = '🏆 Você venceu a série por ' + vitoriasJogador + ' a ' + vitoriasIA + '!';
+  } else if (vitoriasJogador === vitoriasIA) {
+    titulo = '🤝 Série empatada em ' + vitoriasJogador + ' a ' + vitoriasIA + '!';
+  } else {
+    titulo = '🟡 O computador venceu a série por ' + vitoriasIA + ' a ' + vitoriasJogador;
+  }
+  somFim(!desistiu && vitoriasJogador > vitoriasIA);
+  if (score > recorde) {
+    recorde = score;
+    try { localStorage.setItem(CHAVE_RECORDE, String(recorde)); } catch (e) {}
+  }
+  el('fim-titulo').textContent = titulo;
+  el('score-final').textContent = score;
+  el('fim-vitorias').textContent = vitoriasJogador;
+  el('fim-empates').textContent = empates;
+  el('fim-recorde').textContent = recorde;
+  el('fim-tempo').textContent = formatarTempo(tempoSerie);
+  try { el('campo-nome').value = localStorage.getItem(CHAVE_NOME) || ''; } catch (e) {}
+  el('btn-salvar').disabled = false;
+  el('msg-salvar').textContent = '';
+  salvo = false;
+  atualizarHUD();
+  carregarRanking(el('ranking-fim'));
+  setTimeout(function () { if (estado === 'fim') el('tela-fim').classList.remove('oculta'); }, 500 / VELOCIDADE);
+}
+
+/* Entrada: toque/clique, hover e teclado */
+var raio = new THREE.Raycaster();
+function colunaDoPonteiro(e) {
+  var ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1,
+                              -(e.clientY / innerHeight) * 2 + 1);
+  raio.setFromCamera(ndc, camera);
+  var alvos = raio.intersectObjects(alvosColuna, false);
+  return alvos.length ? alvos[0].object.userData.coluna : -1;
+}
+renderer.domElement.addEventListener('pointermove', function (e) {
+  if (estado !== 'jogando' || vez !== 1 || animando) return;
+  var c = colunaDoPonteiro(e);
+  if (c !== colunaHover) {
+    colunaHover = c;
+    if (c >= 0) colunaSelecionada = c;
+    redesenharDestaque();
+  }
+});
+renderer.domElement.addEventListener('pointerdown', function (e) {
+  e.preventDefault();
+  iniciarAudio();
+  if (estado !== 'jogando' || animando || vez !== 1) return;
+  var c = colunaDoPonteiro(e);
+  if (c >= 0) jogarNaColuna(c);
+});
+
+document.addEventListener('keydown', function (e) {
+  if (estado !== 'jogando' || vez !== 1 || animando) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault();
+    colunaSelecionada = Math.max(0, Math.min(COLUNAS - 1,
+      colunaSelecionada + (e.key === 'ArrowLeft' ? -1 : 1)));
+    colunaHover = -1;
+    redesenharDestaque();
+  } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    jogarNaColuna(colunaSelecionada);
+  } else if (e.key >= '1' && e.key <= '7') {
+    jogarNaColuna(parseInt(e.key, 10) - 1);
+  }
+});
+
+/* Ranking (Firebase com fallback local); campo t sempre string */
+function lerLocal() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_LOCAL)) || []; }
+  catch (e) { return []; }
+}
+function gravarLocal(lista) {
+  try { localStorage.setItem(CHAVE_LOCAL, JSON.stringify(lista.slice(0, 50))); } catch (e) {}
+}
+function ordenar(lista) {
+  return lista
+    .filter(function (e) { return e && typeof e.s === 'number' && e.n; })
+    .sort(function (a, b) { return b.s - a.s; })
+    .slice(0, 10);
+}
+function mostrarRanking(ol, lista) {
+  ol.innerHTML = '';
+  if (!lista.length) {
+    var vazio = document.createElement('li');
+    vazio.className = 'vazio';
+    vazio.textContent = 'Nenhuma pontuação ainda. Seja o primeiro!';
+    ol.appendChild(vazio);
+    return;
+  }
+  lista.forEach(function (entrada, i) {
+    var li = document.createElement('li');
+    var pos = document.createElement('span'); pos.className = 'pos'; pos.textContent = (i + 1) + 'º';
+    var nome = document.createElement('span'); nome.className = 'nome';
+    nome.textContent = String(entrada.n).slice(0, 20);
+    var pontos = document.createElement('span'); pontos.className = 'pontos';
+    pontos.textContent = entrada.s;
+    li.appendChild(pos); li.appendChild(nome); li.appendChild(pontos);
+    ol.appendChild(li);
+  });
+}
+function carregarRanking(ol) {
+  fetch(URL_RANKING + '?orderBy="s"&limitToLast=10')
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (dados) {
+      var lista = dados ? Object.keys(dados).map(function (k) { return dados[k]; }) : [];
+      mostrarRanking(ol, ordenar(lista));
+    })
+    .catch(function () { mostrarRanking(ol, ordenar(lerLocal())); });
+}
+function salvarRanking() {
+  if (salvo) return;
+  var nome = (el('campo-nome').value || '').trim().toUpperCase().slice(0, 20) || 'JOGADOR';
+  el('campo-nome').value = nome;
+  try { localStorage.setItem(CHAVE_NOME, nome); } catch (e) {}
+  salvo = true;
+  el('btn-salvar').disabled = true;
+  el('msg-salvar').textContent = 'Salvando…';
+  var entrada = { n: nome, s: score, d: Date.now(), t: String(formatarTempo(tempoSerie)) };
+  fetch(URL_RANKING, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entrada)
+  })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function () {
+      el('msg-salvar').textContent = '✅ Pontuação salva no ranking!';
+      carregarRanking(el('ranking-fim'));
+      carregarRanking(el('ranking-inicio'));
+    })
+    .catch(function () {
+      var lista = lerLocal();
+      lista.push(entrada);
+      lista.sort(function (a, b) { return b.s - a.s; });
+      gravarLocal(lista);
+      el('msg-salvar').textContent = '✅ Pontuação salva neste aparelho!';
+      mostrarRanking(el('ranking-fim'), ordenar(lerLocal()));
+      mostrarRanking(el('ranking-inicio'), ordenar(lerLocal()));
+    });
+}
+
+/* Botões */
+el('btn-jogar').addEventListener('click', iniciarSerie);
+el('btn-som').addEventListener('click', function () {
+  somLigado = !somLigado;
+  this.textContent = somLigado ? '🔊' : '🔇';
+  if (somLigado) iniciarAudio();
+});
+el('btn-denovo').addEventListener('click', iniciarSerie);
+el('btn-salvar').addEventListener('click', salvarRanking);
+el('btn-sair-fim').addEventListener('click', function () { location.href = '../../'; });
+el('btn-desistir').addEventListener('click', function () { encerrarSerie(true); });
+el('campo-nome').addEventListener('keydown', function (e) { if (e.key === 'Enter') salvarRanking(); });
+
+/* Câmera: grade inteira na tela, celular e computador */
+function ajustarCamera() {
+  var aspecto = innerWidth / innerHeight;
+  camera.aspect = aspecto;
+  camera.fov = aspecto < 1 ? 50 : 42;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  var tanV = Math.tan(camera.fov * Math.PI / 360);
+  var meiaLarg = LARGURA_GRADE / 2 + 0.75;
+  var meiaAlt = ALTURA_GRADE / 2 + 1.55;
+  var dist = Math.max(meiaLarg / (tanV * aspecto), meiaAlt / tanV, 11);
+  var elevacao = 13 * Math.PI / 180;
+  camera.position.set(0, dist * Math.sin(elevacao) + 0.4, dist * Math.cos(elevacao));
+  camera.lookAt(0, 0.25, 0);
+}
+addEventListener('resize', ajustarCamera);
+
+/* Loop principal */
+function animar() {
+  requestAnimationFrame(animar);
+  var agora = performance.now();
+  if ((estado === 'jogando' || estado === 'entre') && ultimoRelogio) {
+    var dt = (agora - ultimoRelogio) / 1000;
+    tempoSerie += dt;
+    if (estado === 'jogando') tempoPartida += dt;
+    el('hud-tempo').textContent = formatarTempo(tempoSerie);
+  }
+  ultimoRelogio = agora;
+  atualizarAnimacoes(agora);
+  if (fichaFantasma.visible) {
+    fichaFantasma.position.y = ALTURA_GRADE / 2 + 0.92 + Math.sin(agora / 260) * 0.07;
+  }
+  if (celulasVencedoras.length) {
+    var pulso = 1 + Math.sin(agora / 180) * 0.13;
+    celulasVencedoras.forEach(function (mesh) { mesh.scale.set(pulso, pulso, 1); });
+  }
+  if (estado === 'inicio') {
+    var t = agora / 9000;
+    var dist = camera.position.length();
+    camera.position.x = Math.sin(t) * dist * 0.16;
+    camera.lookAt(0, 0.25, 0);
+  }
+  renderer.render(cena, camera);
+}
+
+/* Gancho de teste (não aparece para o jogador) */
+window.__jogo = {
+  estado: function () {
+    var cont = contarFichas(grade);
+    return {
+      fase: estado, vez: vez, animando: animando,
+      grade: grade.map(function (linha) { return linha.slice(); }),
+      fichasJogador: cont.jogador, fichasIA: cont.ia, livres: cont.livres,
+      partida: partida, vitoriasJogador: vitoriasJogador,
+      vitoriasIA: vitoriasIA, empates: empates,
+      score: score, tempo: Math.round(tempoSerie),
+      colunaSelecionada: colunaSelecionada,
+      validas: colunasValidas(grade)
+    };
+  },
+  jogar: function (c) { return jogarNaColuna(c); },
+  melhorColuna: function (lado, profundidade) {
+    return melhorColuna(grade, lado || vez, profundidade, true);
+  },
+  vencedor: function () { return vencedorDaGrade(grade); },
+  // Carrega um cenário: {grade:'R'=jogador,'Y'=IA,'.'=vazio, 42 casas
+  // da linha de cima p/ a de baixo, vez, partida, score, vitoriasJogador,
+  // vitoriasIA, empates, tempoPartida} e segue o fluxo normal.
+  cenario: function (c) {
+    geracao++;
+    grade = gradeVazia();
+    var texto = c.grade;
+    for (var i = 0; i < 42; i++) {
+      var r = LINHAS - 1 - Math.floor(i / COLUNAS);
+      var col = i % COLUNAS;
+      grade[r][col] = texto[i] === 'R' ? 1 : texto[i] === 'Y' ? -1 : 0;
+    }
+    estado = 'jogando';
+    vez = c.vez || 1;
+    partida = c.partida || 1;
+    if (c.score !== undefined) score = c.score;
+    if (c.vitoriasJogador !== undefined) vitoriasJogador = c.vitoriasJogador;
+    if (c.vitoriasIA !== undefined) vitoriasIA = c.vitoriasIA;
+    if (c.empates !== undefined) empates = c.empates;
+    if (c.tempoPartida !== undefined) tempoPartida = c.tempoPartida;
+    if (c.tempo !== undefined) tempoSerie = c.tempo;
+    animando = false; animacoes = [];
+    colunaSelecionada = 3; colunaHover = -1;
+    document.body.classList.add('jogando');
+    el('tela-inicio').classList.add('oculta');
+    el('tela-fim').classList.add('oculta');
+    ajustarCamera();
+    reconstruirFichas();
+    atualizarHUD();
+    redesenharDestaque();
+    if (vez === -1) esperar(500, turnoIA);
+    return this.estado();
+  },
+  acelerar: function (v) { VELOCIDADE = v || 1; },
+  // Simulação com o motor puro: IA (profundidade dada) contra
+  // adversário ganancioso (vence/bloqueia, senão centro) e
+  // aleatório; alterna quem começa. Também IA×IA se `espelho`.
+  simular: function (n, profundidade, espelho) {
+    var resultado = { partidas: n, vitoriasIA: 0, empates: 0, derrotasIA: 0,
+                      ilegais: 0, naoTerminaram: 0 };
+    for (var g = 0; g < n; g++) {
+      var tab = gradeVazia();
+      var ladoIA = g % 2 === 0 ? -1 : 1;
+      var lado = 1; // nas simulações o lado 1 sempre abre, alternando o papel da IA
+      var fim = null, passos = 0;
+      while (!fim && passos < 60) {
+        var validas = colunasValidas(tab);
+        if (!validas.length) { fim = 0; break; }
+        var c;
+        if (espelho || lado === ladoIA) {
+          c = melhorColuna(tab, lado, profundidade || PROFUNDIDADE_IA, !!espelho);
+        } else if (g % 3 === 2) {
+          c = validas[Math.floor(Math.random() * validas.length)];
+        } else {
+          c = -1;
+          // ganancioso: vence se der, bloqueia se precisar, senão centro
+          for (var k = 0; k < ORDEM_COLUNAS.length && c < 0; k++) {
+            var cc = ORDEM_COLUNAS[k];
+            if (validas.indexOf(cc) < 0) continue;
+            var r1 = soltarNaGrade(tab, cc, lado);
+            if (linhaVencedoraEm(tab, r1, cc, lado)) c = cc;
+            tab[r1][cc] = 0;
+          }
+          for (var k2 = 0; k2 < ORDEM_COLUNAS.length && c < 0; k2++) {
+            var cb = ORDEM_COLUNAS[k2];
+            if (validas.indexOf(cb) < 0) continue;
+            var r2 = soltarNaGrade(tab, cb, -lado);
+            if (linhaVencedoraEm(tab, r2, cb, -lado)) c = cb;
+            tab[r2][cb] = 0;
+          }
+          if (c < 0) {
+            for (var k3 = 0; k3 < ORDEM_COLUNAS.length; k3++) {
+              if (validas.indexOf(ORDEM_COLUNAS[k3]) >= 0) { c = ORDEM_COLUNAS[k3]; break; }
+            }
+          }
+        }
+        if (c < 0 || validas.indexOf(c) < 0) { resultado.ilegais++; fim = 99; break; }
+        var r = soltarNaGrade(tab, c, lado);
+        if (linhaVencedoraEm(tab, r, c, lado)) fim = lado;
+        else if (gradeCheia(tab)) fim = 0;
+        lado = -lado; passos++;
+      }
+      if (fim === null || fim === 99) { resultado.naoTerminaram++; continue; }
+      if (fim === 0) resultado.empates++;
+      else if (fim === ladoIA) resultado.vitoriasIA++;
+      else resultado.derrotasIA++;
+    }
+    return resultado;
+  },
+  // Coordenadas de tela do centro de uma coluna (toques reais)
+  alvoTela: function (c) {
+    var pos = new THREE.Vector3((c - (COLUNAS - 1) / 2) * CELULA, 0, 0.6);
+    grupoGrade.localToWorld(pos);
+    pos.project(camera);
+    return { x: (pos.x * 0.5 + 0.5) * innerWidth, y: (-pos.y * 0.5 + 0.5) * innerHeight };
+  }
+};
+
+/* Começo: grade de demonstração atrás da tela inicial */
+(function demonstracao() {
+  var demo = [
+    '.......',
+    '.......',
+    '...Y...',
+    '..RYR..',
+    '.YRYRY.',
+    'RRYRYRY'
+  ].join('');
+  for (var i = 0; i < 42; i++) {
+    var r = LINHAS - 1 - Math.floor(i / COLUNAS);
+    grade[r][i % COLUNAS] = demo[i] === 'R' ? 1 : demo[i] === 'Y' ? -1 : 0;
+  }
+  reconstruirFichas();
+})();
+ajustarCamera();
+atualizarHUD();
+carregarRanking(el('ranking-inicio'));
+animar();
+</script>
+
+<style>#btn-voltar-inicio{position:fixed;left:16px;bottom:16px;z-index:60;background:rgba(15,23,42,.8);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:10px 18px;font-family:Inter,sans-serif;font-weight:700;font-size:15px;cursor:pointer;backdrop-filter:blur(10px);touch-action:manipulation}
+#btn-voltar-inicio:hover{background:rgba(255,255,255,.25)}
+@media (max-width:640px){#btn-voltar-inicio{left:10px;bottom:10px;padding:9px 15px;font-size:14px}}</style>
+<button id="btn-voltar-inicio" title="Sair do jogo e voltar ao site">⬅ Sair</button>
+<script>(function(){var b=document.getElementById('btn-voltar-inicio');
+['pointerdown','touchstart','mousedown'].forEach(function(ev){b.addEventListener(ev,function(e){e.stopPropagation();},{passive:true});});
+b.addEventListener('click',function(e){e.stopPropagation();location.href='../../';});})();</script>
+</body>
+</html>
