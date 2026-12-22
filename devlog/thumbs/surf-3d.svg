@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f9be0"/>
+      <stop offset="0.7" stop-color="#8fd0f5"/>
+      <stop offset="1" stop-color="#e6f7ff"/>
+    </linearGradient>
+    <linearGradient id="mar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#17b6cb"/>
+      <stop offset="1" stop-color="#0a6d96"/>
+    </linearGradient>
+    <polygon id="estrela" points="0,-20 5,-7 19,-6 8,3 12,17 0,9 -12,17 -8,3 -19,-6 -5,-7"/>
+    <g id="nuvem" fill="#ffffff" opacity="0.95">
+      <ellipse cx="0" cy="0" rx="42" ry="17"/>
+      <ellipse cx="-26" cy="6" rx="28" ry="13"/>
+      <ellipse cx="27" cy="6" rx="30" ry="14"/>
+    </g>
+    <g id="palmeira">
+      <path d="M0 0 Q6 -38 20 -62" stroke="#9a6a3e" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <g stroke="#2e9e57" stroke-width="8" fill="none" stroke-linecap="round">
+        <path d="M20 -62 Q-14 -84 -40 -70"/>
+        <path d="M20 -62 Q2 -92 -22 -92"/>
+        <path d="M20 -62 Q34 -94 58 -90"/>
+        <path d="M20 -62 Q52 -80 74 -60"/>
+        <path d="M20 -62 Q20 -96 6 -104"/>
+      </g>
+      <circle cx="14" cy="-56" r="6" fill="#6a4a24"/>
+      <circle cx="26" cy="-54" r="6" fill="#6a4a24"/>
+    </g>
+    <g id="boia">
+      <ellipse cx="0" cy="6" rx="30" ry="8" fill="#ffffff" opacity="0.85"/>
+      <circle cx="0" cy="-12" r="24" fill="#ff6a1a"/>
+      <path d="M-24 -12 Q0 -2 24 -12 L24 -4 Q0 6 -24 -4 Z" fill="#ffffff"/>
+      <rect x="-6" y="-46" width="12" height="14" rx="3" fill="#d8541e"/>
+      <circle cx="0" cy="-50" r="7" fill="#ffffff"/>
+    </g>
+    <g id="moeda">
+      <circle r="15" fill="#ffd94d" stroke="#d9a400" stroke-width="4"/>
+      <circle r="8" fill="#ffe98a"/>
+    </g>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#ceu)"/>
+
+  <!-- sol, nuvens e gaivotas -->
+  <circle cx="572" cy="52" r="38" fill="#fff6c8" opacity="0.45"/>
+  <circle cx="572" cy="52" r="25" fill="#ffe98a"/>
+  <use href="#nuvem" transform="translate(120,52)"/>
+  <use href="#nuvem" transform="translate(360,84) scale(0.66)"/>
+  <g stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M238 66 Q250 54 262 66 Q274 54 286 66"/>
+    <path d="M448 44 Q457 35 466 44 Q475 35 484 44"/>
+  </g>
+
+  <!-- ilha ao fundo -->
+  <path d="M-20 196 Q90 140 200 190 L200 220 L-20 220 Z" fill="#3f9e8a"/>
+  <use href="#palmeira" transform="translate(70,196) scale(0.62)"/>
+
+  <!-- mar e parede da onda à esquerda -->
+  <rect y="196" width="640" height="164" fill="url(#mar)"/>
+  <path d="M0 360 L0 150 Q70 196 96 262 Q112 312 108 360 Z" fill="#14b8cc"/>
+  <path d="M0 150 Q70 196 96 262 Q104 292 106 322" stroke="#ffffff" stroke-width="13" fill="none" stroke-linecap="round"/>
+  <g stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.75">
+    <path d="M150 300 q26 -10 52 0"/>
+    <path d="M430 326 q26 -10 52 0"/>
+    <path d="M520 268 q22 -9 44 0"/>
+    <path d="M210 238 q20 -8 40 0"/>
+  </g>
+
+  <!-- praia à direita -->
+  <path d="M470 196 L640 196 L640 360 L560 360 Q520 280 470 196 Z" fill="#f2dcab"/>
+  <path d="M470 196 Q520 280 560 360" stroke="#ffffff" stroke-width="10" fill="none" opacity="0.9"/>
+  <use href="#palmeira" transform="translate(566,300) scale(1.05)"/>
+  <g transform="translate(520,262)">
+    <line x1="0" y1="0" x2="-6" y2="-44" stroke="#e8e2d4" stroke-width="5" stroke-linecap="round"/>
+    <path d="M-42 -40 Q-6 -72 30 -40 Q12 -50 -6 -40 Q-24 -50 -42 -40 Z" fill="#ff5a5a"/>
+  </g>
+
+  <!-- rocha e boia -->
+  <g transform="translate(452,300)">
+    <ellipse cx="0" cy="16" rx="46" ry="10" fill="#ffffff" opacity="0.9"/>
+    <polygon points="-38,16 -22,-26 4,-38 34,-14 40,16" fill="#6a7278"/>
+    <polygon points="-22,-26 4,-38 12,-8 -12,2" fill="#7d868e"/>
+  </g>
+  <use href="#boia" transform="translate(178,316)"/>
+
+  <!-- moedas e estrela -->
+  <use href="#moeda" transform="translate(262,252)"/>
+  <use href="#moeda" transform="translate(306,232) scale(0.85)"/>
+  <use href="#estrela" transform="translate(392,214)" fill="#ffd94d" stroke="#d9a400" stroke-width="3"/>
+
+  <!-- surfista na prancha -->
+  <g transform="translate(322,286)">
+    <ellipse cx="6" cy="34" rx="86" ry="12" fill="#ffffff" opacity="0.8"/>
+    <path d="M-88 22 Q0 40 96 10 Q104 6 96 16 Q0 52 -80 34 Q-96 30 -88 22 Z" fill="#ffc21a"/>
+    <path d="M-70 27 Q0 42 78 15" stroke="#0e9db8" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <!-- pernas dobradas -->
+    <path d="M-16 24 L-26 -16 L-4 -34" stroke="#a06a42" stroke-width="15" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M34 16 L22 -20 L2 -34" stroke="#a06a42" stroke-width="15" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M-26 -16 L-4 -34 L14 -30 L22 -20 L10 -6 L-14 -4 Z" fill="#ff5a3c"/>
+    <!-- tronco -->
+    <path d="M-6 -32 Q-2 -74 14 -92 L42 -84 Q36 -52 26 -30 Z" fill="#ffb03a"/>
+    <!-- braços abertos -->
+    <path d="M30 -84 Q66 -98 92 -84" stroke="#a06a42" stroke-width="13" fill="none" stroke-linecap="round"/>
+    <path d="M8 -80 Q-34 -88 -58 -68" stroke="#a06a42" stroke-width="13" fill="none" stroke-linecap="round"/>
+    <!-- cabeça e cabelo -->
+    <circle cx="34" cy="-108" r="19" fill="#a06a42"/>
+    <path d="M15 -112 Q18 -132 38 -130 Q56 -128 53 -108 Q44 -120 32 -119 Q20 -118 15 -112 Z" fill="#241a12"/>
+    <path d="M18 -116 q-8 22 -4 36" stroke="#241a12" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M26 -120 q-6 24 -1 38" stroke="#241a12" stroke-width="7" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>

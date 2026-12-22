@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d4470"/>
+      <stop offset="0.55" stop-color="#122c4e"/>
+      <stop offset="1" stop-color="#0a1a30"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.42" r="0.62">
+      <stop offset="0" stop-color="#ffd94d" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ffd94d" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#fundo)"/>
+  <rect width="640" height="360" fill="url(#brilho)"/>
+  <g opacity="0.8">
+    <polygon points="52,52 82,52 52,82" fill="#2aa8b8"/>
+    <polygon points="588,44 614,44 601,70" fill="#ec4899"/>
+    <rect x="566" y="288" width="26" height="26" rx="4" fill="#37d67a" transform="rotate(24 579 301)"/>
+    <polygon points="40,300 66,300 53,326" fill="#ff8c42"/>
+  </g>
+  <g fill="#ffd94d">
+    <path d="M320 44 l3.5 9.5 9.5 3.5 -9.5 3.5 -3.5 9.5 -3.5 -9.5 -9.5 -3.5 9.5 -3.5 Z"/>
+    <circle cx="120" cy="40" r="4"/>
+    <circle cx="520" cy="58" r="4.5"/>
+    <circle cx="330" cy="318" r="4"/>
+  </g>
+  <!-- Coração montado com as 7 peças -->
+  <g>
+<polygon points="124.2,116.2 36.5,203.9 211.8,203.9" fill="#e63946" stroke="rgba(255,255,255,.85)" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="36.5,116.2 36.5,203.9 124.2,116.2" fill="#ffb703" stroke="rgba(255,255,255,.85)" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="168.0,160.1 211.8,116.2 168.0,72.4 124.2,116.2" fill="#ffd94d" stroke="rgba(255,255,255,.85)" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="124.2,291.6 211.8,203.9 36.5,203.9" fill="#f4845f" stroke="rgba(255,255,255,.85)" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="211.8,203.9 255.7,160.1 168.0,160.1" fill="#06d6a0" stroke="rgba(255,255,255,.85)" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="168.0,160.1 255.7,160.1 299.5,116.2 211.8,116.2" fill="#9b5de5" stroke="rgba(255,255,255,.85)" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="80.3,72.4 36.5,116.2 124.2,116.2" fill="#118ab2" stroke="rgba(255,255,255,.85)" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+  <!-- Silhueta do gato esperando as peças -->
+  <g>
+<polygon points="493.9,203.9 406.2,116.2 406.2,291.6" fill="#0a1830" stroke="rgba(255,255,255,.85)" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="537.8,160.1 450.1,160.1 406.2,116.2 493.9,116.2" fill="#0a1830" stroke="rgba(255,255,255,.85)" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="493.9,203.9 406.2,291.6 581.6,291.6" fill="#0a1830" stroke="rgba(255,255,255,.85)" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="537.8,160.1 450.1,160.1 537.8,247.8" fill="#0a1830" stroke="rgba(255,255,255,.85)" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="537.8,160.1 581.6,116.2 537.8,72.4 493.9,116.2" fill="#0a1830" stroke="rgba(255,255,255,.85)" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="362.4,247.8 406.2,291.6 406.2,203.9" fill="#0a1830" stroke="rgba(255,255,255,.85)" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="450.1,72.4 406.2,116.2 493.9,116.2" fill="#0a1830" stroke="rgba(255,255,255,.85)" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+  <!-- Peça voando para a silhueta -->
+  <polygon points="330,120 386,120 330,176" fill="#ffb703" stroke="rgba(255,255,255,.9)" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M300 210 Q 360 250 420 216" fill="none" stroke="#ffd94d" stroke-width="4" stroke-dasharray="10 9" stroke-linecap="round" opacity="0.9"/>
+</svg>

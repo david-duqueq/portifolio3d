@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Truco 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; }
+  body { font-family:'Inter', system-ui, sans-serif; background:#06281a; color:#fff; }
+  #cena { position:fixed; inset:0; }
+  #cena canvas { display:block; touch-action:none; }
+
+  #hud {
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:none; align-items:stretch; justify-content:center; gap:8px; flex-wrap:nowrap;
+    padding:10px 12px; pointer-events:none;
+  }
+  body.jogando #hud { display:flex; }
+  .hud-caixa {
+    background:rgba(6,42,28,.9); border:1px solid rgba(255,255,255,.22);
+    border-radius:14px; padding:7px 14px; text-align:center; min-width:92px;
+  }
+  .hud-caixa .rotulo { font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#a7e8c5; }
+  .hud-caixa .valor { font-size:24px; font-weight:900; line-height:1.15; }
+  #hud-valor { color:#ffd94d; }
+  .hud-caixa.vez-ativa { border-color:rgba(255,217,77,.9); box-shadow:0 0 0 1px rgba(255,217,77,.55), 0 4px 18px rgba(0,0,0,.35); }
+
+  #info-mao {
+    position:fixed; left:50%; top:76px; transform:translateX(-50%);
+    z-index:11; pointer-events:none; display:none; text-align:center;
+    font-size:clamp(11px,2.2vw,15px); font-weight:800; max-width:96vw; white-space:nowrap;
+    background:rgba(6,42,28,.85); padding:5px 16px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.28); text-shadow:0 2px 8px rgba(0,0,0,.6);
+  }
+  body.jogando #info-mao { display:block; }
+  #info-mao b { color:#ffd94d; }
+
+  #prompt {
+    position:fixed; left:50%; top:120px; transform:translateX(-50%);
+    z-index:14; pointer-events:none; text-align:center; display:none;
+    font-size:clamp(13px,2.6vw,19px); max-width:94vw; font-weight:900;
+    text-shadow:0 3px 14px rgba(0,0,0,.7);
+    background:rgba(6,42,28,.88); padding:7px 20px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.3);
+  }
+  body.jogando #prompt { display:block; }
+
+  #acoes {
+    position:fixed; left:50%; bottom:70px; transform:translateX(-50%);
+    z-index:15; display:none; gap:10px; justify-content:center; align-items:center;
+    min-height:56px; width:max-content; max-width:98vw;
+  }
+  body.jogando #acoes { display:flex; }
+  .btn-acao {
+    border:none; cursor:pointer; font-family:inherit; color:#fff;
+    font-size:clamp(15px,4vw,19px); font-weight:900; padding:14px 22px;
+    border-radius:999px; touch-action:manipulation;
+    box-shadow:0 8px 22px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .08s, filter .15s;
+  }
+  .btn-acao:hover { filter:brightness(1.12); }
+  .btn-acao:active { transform:scale(.96); }
+  .btn-acao.oculto { display:none; }
+  #btn-truco { background:linear-gradient(180deg,#f97316,#c2410c); }
+  #btn-aceitar { background:linear-gradient(180deg,#22c55e,#15803d); }
+  #btn-correr { background:linear-gradient(180deg,#64748b,#334155); }
+
+  #aviso {
+    position:fixed; left:50%; top:34%; transform:translate(-50%,-50%) scale(.9);
+    z-index:16; pointer-events:none; text-align:center; opacity:0;
+    font-size:clamp(22px,6.2vw,50px); font-weight:900;
+    text-shadow:0 3px 16px rgba(0,0,0,.7); transition:opacity .25s, transform .25s;
+    max-width:94vw;
+    background:rgba(6,42,28,.93); padding:14px 34px; border-radius:22px;
+    border:2px solid rgba(255,217,77,.8);
+  }
+  #aviso.mostrar { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #aviso small { display:block; font-size:clamp(14px,3.4vw,20px); font-weight:700; color:#c9f2dc; margin-top:4px; }
+
+  .tela {
+    position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+    padding:14px; background:radial-gradient(ellipse at center, rgba(3,20,12,.14), rgba(3,20,12,.62));
+  }
+  .tela.oculta { display:none; }
+  .painel {
+    width:min(520px, 100%); max-height:calc(100vh - 28px); overflow-y:auto;
+    background:rgba(6,42,28,.96); border:1px solid rgba(255,255,255,.18);
+    border-radius:22px; padding:26px 26px 22px; text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,.55); backdrop-filter:blur(8px);
+  }
+  .painel h1 { font-size:clamp(32px, 7.6vw, 46px); font-weight:900; letter-spacing:-.01em; color:#ffd94d; }
+  .painel h2 { font-size:clamp(24px, 6vw, 32px); font-weight:900; }
+  .como-jogar { color:#dcf5e8; font-size:15px; line-height:1.55; margin:10px 0 14px; text-align:left; }
+  .como-jogar b { color:#ffd94d; }
+  .exemplos { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:0 0 18px; }
+  .exemplos span { background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.18);
+    border-radius:999px; padding:4px 11px; font-size:13px; font-weight:700; }
+  .exemplos b { color:#ffd94d; }
+  .botao {
+    display:block; width:100%; border:none; cursor:pointer; font-family:inherit;
+    font-size:19px; font-weight:900; padding:15px 20px; border-radius:15px;
+    background:linear-gradient(180deg,#f97316,#c2410c); color:#fff;
+    box-shadow:0 8px 22px rgba(194,65,12,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .08s, filter .15s;
+  }
+  .botao:hover { filter:brightness(1.12); }
+  .botao:active { transform:scale(.97); }
+  .botao.secundario {
+    background:rgba(255,255,255,.1); box-shadow:none; border:1px solid rgba(255,255,255,.25);
+    font-size:16px; padding:12px 20px; margin-top:10px;
+  }
+  .botao:disabled { opacity:.45; cursor:default; filter:none; transform:none; }
+
+  .ranking { margin-top:20px; text-align:left; }
+  .ranking h3 { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#ffd94d; text-align:center; margin-bottom:8px; }
+  .ranking ol { list-style:none; }
+  .ranking li { display:flex; align-items:center; gap:10px; padding:6px 12px; border-radius:10px; font-size:15px; font-weight:600; }
+  .ranking li:nth-child(odd) { background:rgba(255,255,255,.06); }
+  .ranking .pos { width:26px; text-align:center; font-weight:900; color:#a7e8c5; }
+  .ranking li:nth-child(1) .pos { color:#ffd94d; }
+  .ranking li:nth-child(2) .pos { color:#e8edf5; }
+  .ranking li:nth-child(3) .pos { color:#f0a35e; }
+  .ranking .nome { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.04em; }
+  .ranking .pontos { font-weight:900; color:#ffd94d; }
+  .ranking .vazio { text-align:center; color:#a7e8c5; font-size:14px; padding:8px 0; }
+
+  .estatisticas { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:8px; margin:18px 0 6px; }
+  .estatisticas .caixa { background:rgba(255,255,255,.07); border-radius:14px; padding:12px 6px; }
+  .estatisticas .rotulo { font-size:9.5px; font-weight:800; letter-spacing:.11em; text-transform:uppercase; color:#a7e8c5; }
+  .estatisticas .valor { font-size:22px; font-weight:900; margin-top:2px; }
+  #score-final { font-size:56px; font-weight:900; color:#ffd94d; line-height:1.05; text-shadow:0 4px 24px rgba(255,180,0,.35); }
+  .rotulo-score { font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:#a7e8c5; margin-top:14px; }
+  #campo-nome {
+    width:100%; margin:16px 0 10px; padding:14px; border-radius:14px; text-align:center;
+    border:2px solid rgba(255,255,255,.25); background:rgba(0,0,0,.35); color:#fff;
+    font-family:inherit; font-size:19px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; outline:none;
+  }
+  #campo-nome:focus { border-color:#ffd94d; }
+  #msg-salvar { min-height:20px; font-size:14px; color:#37d67a; font-weight:700; margin-top:8px; }
+
+  #btn-som {
+    position:fixed; right:12px; bottom:12px; z-index:40; width:48px; height:48px;
+    border-radius:50%; border:1px solid rgba(255,255,255,.35); cursor:pointer;
+    background:rgba(6,42,28,.9); font-size:22px; line-height:1; backdrop-filter:blur(6px);
+  }
+  .btn-lateral {
+    position:fixed; right:12px; z-index:40; display:none;
+    border:1px solid rgba(255,255,255,.35); cursor:pointer; color:#fff;
+    background:rgba(6,42,28,.9); font-family:inherit; font-size:14px; font-weight:800;
+    padding:10px 16px; border-radius:999px; backdrop-filter:blur(6px);
+  }
+  #btn-desistir { bottom:142px; }
+  body.jogando .btn-lateral { display:block; }
+
+  @media (max-width:560px) {
+    .hud-caixa { min-width:0; flex:1; padding:6px 4px; border-radius:11px; }
+    .hud-caixa .valor { font-size:17px; }
+    .hud-caixa .rotulo { font-size:8px; letter-spacing:.08em; }
+    #hud { gap:5px; padding:8px; }
+    #info-mao { top:62px; }
+    .painel { padding:20px 18px 16px; }
+    #prompt { top:104px; font-size:13px; padding:6px 14px; }
+    #acoes { bottom:66px; gap:8px; }
+    .btn-acao { padding:13px 16px; }
+    #btn-desistir { bottom:126px; padding:8px 12px; font-size:12px; }
+    .estatisticas .valor { font-size:18px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cena"></div>
+<div id="info-mao"></div>
+<div id="prompt"></div>
+<div id="aviso"></div>
+
+<div id="hud">
+  <div class="hud-caixa" id="caixa-voce">
+    <div class="rotulo">🃏 Você</div>
+    <div class="valor" id="hud-voce">0</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Mão vale</div>
+    <div class="valor" id="hud-valor">1</div>
+  </div>
+  <div class="hud-caixa" id="caixa-ia">
+    <div class="rotulo">🤖 Computador</div>
+    <div class="valor" id="hud-ia">0</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Tempo</div>
+    <div class="valor" id="hud-tempo">0:00</div>
+  </div>
+</div>
+
+<div id="acoes">
+  <button class="btn-acao oculto" id="btn-truco">🔥 Pedir truco!</button>
+  <button class="btn-acao oculto" id="btn-aceitar">✅ Aceitar</button>
+  <button class="btn-acao oculto" id="btn-correr">🏃 Correr</button>
+</div>
+
+<button class="btn-lateral" id="btn-desistir" title="Desistir da partida">🏳️ Desistir</button>
+<button id="btn-som" title="Ligar/desligar som">🔊</button>
+
+<div class="tela" id="tela-inicio">
+  <div class="painel">
+    <h1>🃏 Truco 3D</h1>
+    <p class="como-jogar">Truco paulista <b>1 contra 1</b> contra o computador: quem fizer
+      <b>12 pontos</b> vence. Cada mão tem 3 cartas e vale 1 ponto — a <b>vira</b> define as
+      <b>manilhas</b> (a carta seguinte à vira; força por naipe: ♣ paus &gt; ♥ copas &gt; ♠ espadas &gt; ♦ ouros).
+      Sem manilha, manda <b>3 &gt; 2 &gt; A &gt; K &gt; J &gt; Q &gt; 7 &gt; 6 &gt; 5 &gt; 4</b>.
+      Vença <b>2 das 3 vazas</b>: se uma vaza empatar, quem fez a outra leva a mão; se as três
+      empatarem, ninguém pontua. Na sua vez, <b>peça truco</b> para subir a mão para
+      <b>3, 6, 9 ou 12</b> — quem corre entrega os pontos de antes do pedido.
+      Na <b>mão de 11</b> (alguém com 11 pontos) não pode pedir truco: a mão vale 1.
+      Toque numa carta ou use as teclas <b>1, 2, 3</b>.</p>
+    <div class="exemplos">
+      <span>🏆 vitória <b>1000</b></span><span>📏 margem <b>50/ponto</b></span>
+      <span>🃏 mãos <b>40</b></span><span>🎯 vazas <b>15</b></span><span>⏱️ tempo <b>até 300</b></span>
+    </div>
+    <button class="botao" id="btn-jogar">▶ Jogar</button>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-inicio"><li class="vazio">Carregando…</li></ol>
+    </div>
+  </div>
+</div>
+
+<div class="tela oculta" id="tela-fim">
+  <div class="painel">
+    <h2 id="fim-titulo">🃏 Fim da partida!</h2>
+    <div class="rotulo-score">Sua pontuação</div>
+    <div id="score-final">0</div>
+    <div class="estatisticas">
+      <div class="caixa"><div class="rotulo">Placar</div><div class="valor" id="fim-placar">0 × 0</div></div>
+      <div class="caixa"><div class="rotulo">🃏 Mãos vencidas</div><div class="valor" id="fim-maos">0</div></div>
+      <div class="caixa"><div class="rotulo">🎯 Vazas</div><div class="valor" id="fim-vazas">0</div></div>
+      <div class="caixa"><div class="rotulo">Tempo</div><div class="valor" id="fim-tempo">0:00</div></div>
+    </div>
+    <input id="campo-nome" type="text" maxlength="20" placeholder="SEU NOME" autocomplete="off">
+    <button class="botao" id="btn-salvar">💾 Salvar no ranking</button>
+    <div id="msg-salvar"></div>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-fim"><li class="vazio">Carregando…</li></ol>
+    </div>
+    <button class="botao" id="btn-denovo" style="margin-top:18px">🔁 Jogar de novo</button>
+    <button class="botao secundario" id="btn-sair-fim">⬅ Sair</button>
+  </div>
+</div>
+<script>
+'use strict';
+
+/* ============================================================
+   Truco 3D — truco paulista 1×1 contra IA, arquivo único.
+   Baralho de 40 cartas (sem 8, 9, 10). A vira define as
+   manilhas: o valor seguinte ao da vira na ordem
+   4,5,6,7,Q,J,K,A,2,3 (vira 3 → manilha 4). Força das
+   manilhas por naipe: paus > copas > espadas > ouros.
+   Hierarquia comum: 3>2>A>K>J>Q>7>6>5>4.
+   Mão: 3 cartas, melhor de 3 vazas. Empate de vaza (canga):
+   quem fez a outra vaza leva a mão; vaza empatada depois de
+   1×1 decide para quem fez a primeira; três empates = mão
+   empatada, ninguém pontua. Quem começa alterna a cada mão;
+   quem faz a vaza sai na seguinte (empate: sai o mesmo).
+   Apostas: mão vale 1; pedir truco sobe para 3, depois 6, 9
+   e 12 (só quem aceitou o último pedido pode subir de novo).
+   Quem corre entrega os pontos anteriores ao pedido.
+   Mão de 11 (simplificada e declarada na tela inicial): se
+   alguém está com 11, não pode pedir truco e a mão vale 1.
+   Partida até 12 pontos.
+   Pontos de RANKING (separados do placar):
+     vitória 1000
+     + 50 × (12 − pontos da IA)        [margem, só na vitória]
+     + 25 × min(pontos do jogador,12)
+     + 40 × mãos vencidas (inclui vitória por corrida)
+     + 15 × vazas vencidas
+     + max(0, 300 − 2 × segundos)
+   Teto teórico exato (soma dos máximos): 1000 + 50×12 +
+   25×12 + 40×12 + 15×24 + 300 = 3040. (Mãos vencidas no
+   máximo 12: cada uma vale ≥1 e a partida acaba aos 12;
+   vazas no máximo 2 por mão — 2 vazas já decidem — logo 24.)
+   Cap sugerido p/ a regra do Firebase (board-truco): 3200
+   (teto 3040 < cap, margem 160). Score nunca negativo.
+   ============================================================ */
+
+var URL_RANKING = 'https://david-duque-default-rtdb.firebaseio.com/board-truco.json';
+var CHAVE_RECORDE = 'truco3d-recorde';
+var CHAVE_NOME = 'truco3d-nome';
+var CHAVE_LOCAL = 'truco3d-ranking-local';
+
+function el(id) { return document.getElementById(id); }
+
+/* ================= Motor de regras (puro) =================
+   Carta: {v:'4'..'3', n:'ouros'|'espadas'|'copas'|'paus'}.
+   Lado: 1 = jogador, -1 = IA. */
+
+var ORDEM_VALORES = ['4', '5', '6', '7', 'Q', 'J', 'K', 'A', '2', '3'];
+var FORCA_NAIPE_MANILHA = { ouros: 0, espadas: 1, copas: 2, paus: 3 };
+var SIMBOLO_NAIPE = { ouros: '♦', espadas: '♠', copas: '♥', paus: '♣' };
+var NOME_NAIPE = { ouros: 'ouros', espadas: 'espadas', copas: 'copas', paus: 'paus' };
+var PROXIMO_VALOR = { 1: 3, 3: 6, 6: 9, 9: 12 };
+var NOME_PEDIDO = { 3: 'TRUCO', 6: 'SEIS', 9: 'NOVE', 12: 'DOZE' };
+
+function manilhaDe(vira) {
+  var i = ORDEM_VALORES.indexOf(vira.v);
+  return ORDEM_VALORES[(i + 1) % ORDEM_VALORES.length];
+}
+// Força numérica 0..13: comum 0..9 (4..3), manilha 10..13 por naipe.
+function forcaCarta(carta, manilha) {
+  if (carta.v === manilha) return 10 + FORCA_NAIPE_MANILHA[carta.n];
+  return ORDEM_VALORES.indexOf(carta.v);
+}
+// 1 se a vence b, -1 se b vence a, 0 empate.
+function compararCartas(a, b, manilha) {
+  var fa = forcaCarta(a, manilha), fb = forcaCarta(b, manilha);
+  return fa > fb ? 1 : fa < fb ? -1 : 0;
+}
+function baralhoNovo() {
+  var cartas = [];
+  ORDEM_VALORES.forEach(function (v) {
+    ['ouros', 'espadas', 'copas', 'paus'].forEach(function (n) {
+      cartas.push({ v: v, n: n });
+    });
+  });
+  for (var i = cartas.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = cartas[i]; cartas[i] = cartas[j]; cartas[j] = tmp;
+  }
+  return cartas;
+}
+function nomeCarta(carta) { return carta.v + SIMBOLO_NAIPE[carta.n]; }
+function codigoCarta(carta) {
+  return carta.v + { ouros: 'O', espadas: 'E', copas: 'C', paus: 'P' }[carta.n];
+}
+function cartaDeCodigo(codigo) {
+  var naipe = { O: 'ouros', E: 'espadas', C: 'copas', P: 'paus' }[codigo.slice(-1)];
+  return { v: codigo.slice(0, -1), n: naipe };
+}
+
+// Vencedor da mão a partir das vazas jogadas (array de 1/-1/0).
+// Retorna 1, -1, 0 (mão empatada) ou null (ainda não decidiu).
+function vencedorMao(vazas) {
+  var v1 = vazas.filter(function (x) { return x === 1; }).length;
+  var v2 = vazas.filter(function (x) { return x === -1; }).length;
+  if (v1 >= 2) return 1;
+  if (v2 >= 2) return -1;
+  if (vazas.length === 2) {
+    if (vazas[0] !== 0 && vazas[1] === 0) return vazas[0];
+    if (vazas[0] === 0 && vazas[1] !== 0) return vazas[1];
+    return null; // 1×1 ou 0×0: terceira vaza decide
+  }
+  if (vazas.length >= 3) {
+    for (var i = 0; i < 3; i++) if (vazas[i] !== 0) return vazas[i];
+    return 0; // três empates: ninguém pontua
+  }
+  return null;
+}
+
+/* Força estimada da mão restante: 0..1 (média + carta maior). */
+function forcaMao(cartas, manilha, vazas, lado) {
+  if (!cartas.length) return 0;
+  var soma = 0, maior = 0;
+  cartas.forEach(function (c) {
+    var f = forcaCarta(c, manilha);
+    soma += f;
+    if (f > maior) maior = f;
+  });
+  var forca = (soma + maior) / (13 * (cartas.length + 1));
+  if (vazas) {
+    var minhas = vazas.filter(function (x) { return x === lado; }).length;
+    var dele = vazas.filter(function (x) { return x === -lado; }).length;
+    forca += 0.07 * (minhas - dele);
+  }
+  return Math.max(0, Math.min(1, forca));
+}
+
+/* Escolha de carta (IA e piloto): devolve índice na mão.
+   cartaMesa = carta já jogada pelo adversário nesta vaza ou null. */
+function escolherCartaIdx(mao, cartaMesa, manilha, vazas, lado) {
+  var ordenadas = mao.map(function (c, i) {
+    return { i: i, f: forcaCarta(c, manilha) };
+  }).sort(function (a, b) { return a.f - b.f; });
+  if (mao.length === 1) return 0;
+  var minhasVazas = vazas.filter(function (x) { return x === lado; }).length;
+  var ultimaVaza = vazas.length === 2;
+
+  if (cartaMesa) {
+    var fMesa = forcaCarta(cartaMesa, manilha);
+    var vencem = ordenadas.filter(function (x) { return x.f > fMesa; });
+    if (vencem.length) {
+      var barata = vencem[0];
+      // Não gastar manilha na primeira vaza contra carta forte:
+      // guarda para decidir a mão (a menos que seja a última vaza
+      // ou já tenha feito uma vaza e possa fechar agora).
+      if (barata.f >= 10 && vazas.length === 0 && fMesa >= 9) {
+        return ordenadas[0].i;
+      }
+      return barata.i;
+    }
+    // Não vence: empata barato se der, senão descarta a menor.
+    var empata = ordenadas.filter(function (x) { return x.f === fMesa && x.f <= 7; });
+    if (empata.length && !ultimaVaza) return empata[0].i;
+    return ordenadas[0].i;
+  }
+
+  // Saindo na vaza:
+  if (ultimaVaza || minhasVazas >= 1) return ordenadas[ordenadas.length - 1].i;
+  if (vazas.length === 1) return ordenadas[ordenadas.length - 1].i; // perdeu/empatou a 1ª: força
+  // Primeira vaza: sai com a maior comum (guarda manilha), ou a
+  // segunda maior se só tiver manilhas e carta fraca.
+  var comuns = ordenadas.filter(function (x) { return x.f < 10; });
+  if (comuns.length) return comuns[comuns.length - 1].i;
+  return ordenadas[0].i;
+}
+
+/* Decisão de pedir truco/seis/nove/doze (com blefe básico). */
+function decisaoChamar(forca, valorAtual, agressivo) {
+  if (agressivo && forca >= 0.72) return true; // piloto de teste/vídeo
+  if (forca >= 0.88) return true;
+  if (forca >= 0.75) return Math.random() < 0.6;
+  if (forca >= 0.62) return Math.random() < 0.35;
+  if (forca >= 0.5) return Math.random() < 0.15;
+  // Blefe com mão fraca, mais raro conforme o valor sobe
+  return Math.random() < (valorAtual <= 1 ? 0.06 : 0.03);
+}
+/* Resposta a um pedido: 'aceitar', 'correr' ou 'aumentar'. */
+function decisaoResponder(forca, proposta) {
+  if (forca >= 0.85 && proposta < 12 && Math.random() < 0.6) return 'aumentar';
+  if (forca >= 0.58) return 'aceitar';
+  if (forca >= 0.47) return Math.random() < 0.6 ? 'aceitar' : 'correr'; // às vezes corre com mão média
+  if (forca >= 0.38) return Math.random() < 0.25 ? 'aceitar' : 'correr';
+  return Math.random() < 0.08 ? 'aceitar' : 'correr'; // blefe raro
+}
+
+function pontosRanking(vitoria, pontosJogador, pontosIA, maosVencidas, vazasVencidas, segundos) {
+  var total = 0;
+  if (vitoria) total += 1000 + 50 * Math.max(0, 12 - pontosIA);
+  total += 25 * Math.min(pontosJogador, 12);
+  total += 40 * maosVencidas;
+  total += 15 * vazasVencidas;
+  total += Math.max(0, 300 - 2 * Math.floor(segundos));
+  return Math.max(0, Math.round(total));
+}
+</script>
+<script>
+'use strict';
+/* ================= Estado da partida ================= */
+var estado = 'inicio'; // inicio | jogando | fim
+var aguardando = 'nada'; // jogador-carta | jogador-aposta | ia | animacao | entre | nada
+var placar = { '1': 0, '-1': 0 };
+var numeroMao = 0;
+var liderInicial = 1; // quem sai na mão (alterna)
+var mao = null; // {jogador:[], ia:[], vira, manilha, vazas:[], mesa:{}, lider, vez, valor, proposta, pedinte, ultimoPediu, maoDe11}
+var maosVencidas = 0, vazasVencidas = 0;
+var tempoPartida = 0, ultimoRelogio = 0;
+var score = 0, salvo = false, recorde = 0;
+var VELOCIDADE = 1; // piloto de vídeo pode acelerar
+var geracao = 0; // invalida timers de partidas/cenários anteriores
+try { recorde = parseInt(localStorage.getItem(CHAVE_RECORDE), 10) || 0; } catch (e) {}
+
+function esperar(ms, fn) {
+  var g = geracao;
+  setTimeout(function () { if (g === geracao) fn(); }, ms / VELOCIDADE);
+}
+function cartasDe(lado) { return lado === 1 ? mao.jogador : mao.ia; }
+
+/* ================= Cena 3D ================= */
+var cena = new THREE.Scene();
+cena.background = new THREE.Color(0x06281a);
+cena.fog = new THREE.Fog(0x06281a, 30, 58);
+var camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 100);
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+el('cena').appendChild(renderer.domElement);
+
+cena.add(new THREE.AmbientLight(0xfff2dd, 0.6));
+var luzSol = new THREE.DirectionalLight(0xffe9c4, 0.95);
+luzSol.position.set(6, 12, 10);
+luzSol.castShadow = true;
+luzSol.shadow.mapSize.set(2048, 2048);
+luzSol.shadow.camera.left = -9; luzSol.shadow.camera.right = 9;
+luzSol.shadow.camera.top = 9; luzSol.shadow.camera.bottom = -9;
+cena.add(luzSol);
+var luzPreenchimento = new THREE.DirectionalLight(0xbcd3ff, 0.3);
+luzPreenchimento.position.set(-8, 7, 6);
+cena.add(luzPreenchimento);
+
+var FX = 1; // compressão horizontal em telas estreitas
+
+/* Mesa de feltro verde com borda de madeira e fichas decorativas */
+var grupoMesa = new THREE.Group();
+cena.add(grupoMesa);
+(function montarMesa() {
+  var cnv = document.createElement('canvas');
+  cnv.width = cnv.height = 512;
+  var ctx = cnv.getContext('2d');
+  var grad = ctx.createRadialGradient(256, 256, 60, 256, 256, 256);
+  grad.addColorStop(0, '#178a52');
+  grad.addColorStop(0.65, '#0f6b3e');
+  grad.addColorStop(1, '#0a4d2c');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = 'rgba(255,255,255,.16)';
+  ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(256, 256, 205, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,217,77,.28)';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(256, 256, 150, 0, Math.PI * 2); ctx.stroke();
+  var texturaFeltro = new THREE.CanvasTexture(cnv);
+
+  var borda = new THREE.Mesh(
+    new THREE.CylinderGeometry(6.35, 6.35, 0.34, 64),
+    new THREE.MeshStandardMaterial({ color: 0x6b3f1d, roughness: 0.6 }));
+  borda.rotation.x = Math.PI / 2;
+  borda.scale.set(1, 1, 0.62);
+  borda.position.set(0, 0.1, -1.55);
+  borda.receiveShadow = true;
+  grupoMesa.add(borda);
+
+  var feltro = new THREE.Mesh(
+    new THREE.CircleGeometry(6.05, 64),
+    new THREE.MeshStandardMaterial({ map: texturaFeltro, roughness: 0.95 }));
+  feltro.scale.set(1, 0.62, 1);
+  feltro.position.set(0, 0.1, -1.35);
+  feltro.receiveShadow = true;
+  grupoMesa.add(feltro);
+
+  // Pilhas de fichas decorativas dos lados
+  var coresFicha = [0xe63946, 0x2563eb, 0xffc93c, 0x111827];
+  [[-4.9, -1.5], [4.9, -1.5], [-5.15, 1.15], [5.15, 1.15]].forEach(function (pos, pilha) {
+    var n = 4 + (pilha % 3);
+    for (var i = 0; i < n; i++) {
+      var ficha = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.27, 0.27, 0.09, 28),
+        new THREE.MeshStandardMaterial({ color: coresFicha[(pilha + i) % 4], roughness: 0.4 }));
+      ficha.rotation.x = Math.PI / 2;
+      ficha.position.set(pos[0] + i * 0.045, pos[1] + i * 0.05, -0.9 + i * 0.1);
+      ficha.castShadow = true;
+      grupoMesa.add(ficha);
+    }
+  });
+})();
+
+/* Texturas das cartas (canvas): frente por carta, verso único */
+var cacheTexturas = {};
+function texturaFrente(carta, ehManilha) {
+  var chave = codigoCarta(carta) + (ehManilha ? '-M' : '');
+  if (cacheTexturas[chave]) return cacheTexturas[chave];
+  var cnv = document.createElement('canvas');
+  cnv.width = 256; cnv.height = 358;
+  var ctx = cnv.getContext('2d');
+  var vermelho = carta.n === 'copas' || carta.n === 'ouros';
+  var cor = vermelho ? '#c81e2b' : '#17202b';
+  function retanguloArredondado(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  retanguloArredondado(3, 3, 250, 352, 26);
+  ctx.fillStyle = ehManilha ? '#fff7dd' : '#ffffff';
+  ctx.fill();
+  ctx.lineWidth = ehManilha ? 11 : 4;
+  ctx.strokeStyle = ehManilha ? '#e8a812' : '#c9d1d9';
+  ctx.stroke();
+  ctx.fillStyle = cor;
+  ctx.textAlign = 'center';
+  ctx.font = '900 62px Inter, Arial, sans-serif';
+  ctx.fillText(carta.v, 46, 72);
+  ctx.font = '900 54px Arial, sans-serif';
+  ctx.fillText(SIMBOLO_NAIPE[carta.n], 46, 128);
+  ctx.save();
+  ctx.translate(210, 286);
+  ctx.rotate(Math.PI);
+  ctx.font = '900 62px Inter, Arial, sans-serif';
+  ctx.fillText(carta.v, 0, 0);
+  ctx.font = '900 54px Arial, sans-serif';
+  ctx.fillText(SIMBOLO_NAIPE[carta.n], 0, 56);
+  ctx.restore();
+  // Naipe grande no centro (letra grande nas figuras)
+  if (carta.v === 'Q' || carta.v === 'J' || carta.v === 'K') {
+    ctx.font = '900 150px Inter, Arial, sans-serif';
+    ctx.fillText(carta.v, 128, 228);
+    ctx.font = '900 64px Arial, sans-serif';
+    ctx.fillText(SIMBOLO_NAIPE[carta.n], 128, 302);
+  } else {
+    ctx.font = '900 168px Arial, sans-serif';
+    ctx.fillText(SIMBOLO_NAIPE[carta.n], 128, 252);
+  }
+  if (ehManilha) {
+    ctx.fillStyle = '#e8a812';
+    ctx.font = '900 44px Arial, sans-serif';
+    ctx.fillText('★', 128, 58);
+  }
+  var textura = new THREE.CanvasTexture(cnv);
+  textura.anisotropy = 4;
+  cacheTexturas[chave] = textura;
+  return textura;
+}
+var texturaVerso = null;
+function obterTexturaVerso() {
+  if (texturaVerso) return texturaVerso;
+  var cnv = document.createElement('canvas');
+  cnv.width = 256; cnv.height = 358;
+  var ctx = cnv.getContext('2d');
+  ctx.beginPath();
+  var r = 26;
+  ctx.moveTo(3 + r, 3);
+  ctx.arcTo(253, 3, 253, 355, r);
+  ctx.arcTo(253, 355, 3, 355, r);
+  ctx.arcTo(3, 355, 3, 3, r);
+  ctx.arcTo(3, 3, 253, 3, r);
+  ctx.closePath();
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = '#b91c2e';
+  ctx.fillRect(14, 14, 228, 330);
+  ctx.strokeStyle = 'rgba(255,255,255,.4)';
+  ctx.lineWidth = 3;
+  for (var i = -8; i < 16; i++) {
+    ctx.beginPath(); ctx.moveTo(i * 32, 0); ctx.lineTo(i * 32 + 180, 358); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(i * 32 + 180, 0); ctx.lineTo(i * 32, 358); ctx.stroke();
+  }
+  ctx.strokeStyle = '#ffd94d';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(26, 26, 204, 306);
+  ctx.restore();
+  texturaVerso = new THREE.CanvasTexture(cnv);
+  texturaVerso.anisotropy = 4;
+  return texturaVerso;
+}
+
+var LARG_CARTA = 1.5, ALT_CARTA = 2.1;
+function criarCartaMesh(carta, ehManilha, escala) {
+  var grupo = new THREE.Group();
+  var geo = new THREE.PlaneGeometry(LARG_CARTA, ALT_CARTA);
+  var frente = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    map: texturaFrente(carta, ehManilha), transparent: true, roughness: 0.55 }));
+  frente.position.z = 0.024;
+  frente.castShadow = false;
+  grupo.add(frente);
+  var verso = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    map: obterTexturaVerso(), transparent: true, roughness: 0.55 }));
+  verso.position.z = -0.024;
+  verso.rotation.y = Math.PI;
+  verso.castShadow = false;
+  grupo.add(verso);
+  var miolo = new THREE.Mesh(
+    new THREE.BoxGeometry(LARG_CARTA - 0.06, ALT_CARTA - 0.06, 0.04),
+    new THREE.MeshStandardMaterial({ color: 0xf5f5f0, roughness: 0.7 }));
+  grupo.add(miolo);
+  if (escala) grupo.scale.set(escala, escala, 1);
+  grupo.userData.carta = carta;
+  return grupo;
+}
+
+var grupoCartas = new THREE.Group();
+cena.add(grupoCartas);
+var meshesJogador = []; // {mesh, baseY, indice}
+var cartaAnimando = null; // código da carta da mesa em animação
+var hoverIndice = -1;
+
+function posicaoMaoJogador(i, total) {
+  var espacamento = 1.72 * FX;
+  return new THREE.Vector3((i - (total - 1) / 2) * espacamento, -2.02, 1.1);
+}
+function posicaoMaoIA(i, total) {
+  var espacamento = 1.5 * FX;
+  return new THREE.Vector3((i - (total - 1) / 2) * espacamento, 2.72, -0.4);
+}
+function posicaoMesa(lado) {
+  return lado === 1
+    ? new THREE.Vector3(-0.82 * FX, -0.62, 0.55)
+    : new THREE.Vector3(0.82 * FX, 1.02, 0.35);
+}
+
+function reconstruirCartas() {
+  while (grupoCartas.children.length) grupoCartas.remove(grupoCartas.children[0]);
+  meshesJogador = [];
+  if (!mao) return;
+
+  // Baralho + vira (esquerda)
+  var baralho = criarCartaMesh(mao.vira, false, 0.82);
+  baralho.position.set(-3.85 * FX - 0.14, 0.32, -0.15);
+  baralho.rotation.set(0, Math.PI, 0.1);
+  grupoCartas.add(baralho);
+  var viraMesh = criarCartaMesh(mao.vira, false, 0.82);
+  viraMesh.position.set(-3.85 * FX + 0.34, 0.42, 0.05);
+  viraMesh.rotation.z = 0.14;
+  grupoCartas.add(viraMesh);
+
+  // Mão da IA (verso para a câmera)
+  mao.ia.forEach(function (carta, i) {
+    var mesh = criarCartaMesh(carta, carta.v === mao.manilha, 0.84);
+    mesh.position.copy(posicaoMaoIA(i, mao.ia.length));
+    mesh.rotation.set(-0.12, Math.PI, (i - (mao.ia.length - 1) / 2) * -0.09);
+    grupoCartas.add(mesh);
+  });
+
+  // Cartas na mesa
+  [1, -1].forEach(function (lado) {
+    var carta = mao.mesa[lado];
+    if (!carta || codigoCarta(carta) + lado === cartaAnimando) return;
+    var mesh = criarCartaMesh(carta, carta.v === mao.manilha, 0.96);
+    mesh.position.copy(posicaoMesa(lado));
+    mesh.rotation.z = lado === 1 ? -0.07 : 0.07;
+    grupoCartas.add(mesh);
+  });
+
+  // Mão do jogador (clicável)
+  mao.jogador.forEach(function (carta, i) {
+    var mesh = criarCartaMesh(carta, carta.v === mao.manilha, 0.98);
+    var pos = posicaoMaoJogador(i, mao.jogador.length);
+    mesh.position.copy(pos);
+    mesh.rotation.set(-0.16, 0, (i - (mao.jogador.length - 1) / 2) * -0.07);
+    mesh.userData.indice = i;
+    mesh.traverse(function (o) { o.userData.indiceJogador = i; });
+    grupoCartas.add(mesh);
+    meshesJogador.push({ mesh: mesh, baseY: pos.y, indice: i });
+  });
+}
+
+/* Tweens de carta */
+var tweens = [];
+function animarCarta(mesh, paraPos, paraRotY, paraRotZ, dur, aoFim) {
+  tweens.push({
+    mesh: mesh, dePos: mesh.position.clone(), paraPos: paraPos,
+    deRotY: mesh.rotation.y, paraRotY: paraRotY,
+    deRotX: mesh.rotation.x, deRotZ: mesh.rotation.z, paraRotZ: paraRotZ,
+    inicio: performance.now(), dur: dur / VELOCIDADE, aoFim: aoFim
+  });
+}
+function atualizarTweens(agora) {
+  for (var i = tweens.length - 1; i >= 0; i--) {
+    var t = tweens[i];
+    var k = Math.min(1, (agora - t.inicio) / t.dur);
+    var e = 1 - Math.pow(1 - k, 3);
+    t.mesh.position.lerpVectors(t.dePos, t.paraPos, e);
+    t.mesh.position.z += Math.sin(k * Math.PI) * 0.05;
+    t.mesh.rotation.y = t.deRotY + (t.paraRotY - t.deRotY) * e;
+    t.mesh.rotation.x = t.deRotX * (1 - e);
+    t.mesh.rotation.z = t.deRotZ + (t.paraRotZ - t.deRotZ) * e;
+    if (k >= 1) {
+      tweens.splice(i, 1);
+      if (t.aoFim) t.aoFim();
+    }
+  }
+}
+
+/* Som */
+var audioCtx = null, somLigado = true;
+function iniciarAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function bip(freq, dur, tipo, vol, atraso) {
+  if (!somLigado || !audioCtx) return;
+  var t = audioCtx.currentTime + (atraso || 0);
+  var osc = audioCtx.createOscillator(), ganho = audioCtx.createGain();
+  osc.type = tipo || 'sine';
+  osc.frequency.setValueAtTime(freq, t);
+  ganho.gain.setValueAtTime(vol || 0.12, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(ganho).connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + dur);
+}
+function somCarta() { bip(700, 0.06, 'triangle', 0.07); bip(480, 0.08, 'sine', 0.09, 0.05); }
+function somTruco() { [392, 523, 659].forEach(function (f, i) { bip(f, 0.16, 'square', 0.06, i * 0.09); }); }
+function somErro() { bip(160, 0.16, 'sawtooth', 0.06); }
+function somVaza(ganhou) {
+  if (ganhou) { bip(784, 0.14, 'triangle', 0.12); bip(1046, 0.18, 'triangle', 0.12, 0.1); }
+  else { bip(330, 0.16, 'triangle', 0.1); }
+}
+function somFim(vitoria) {
+  var notas = vitoria ? [523, 659, 784, 1046, 1318] : [392, 330, 262, 196];
+  notas.forEach(function (f, i) { bip(f, 0.22, 'triangle', 0.13, i * 0.13); });
+}
+
+/* HUD / avisos / controles */
+function formatarTempo(seg) {
+  seg = Math.max(0, Math.floor(seg));
+  return Math.floor(seg / 60) + ':' + ('0' + (seg % 60)).slice(-2);
+}
+function textoVazas() {
+  if (!mao || !mao.vazas.length) return 'vazas 0 × 0';
+  var simbolos = mao.vazas.map(function (v) {
+    return v === 1 ? '🟢' : v === -1 ? '🔴' : '⚪';
+  }).join('');
+  var minhas = mao.vazas.filter(function (v) { return v === 1; }).length;
+  var dele = mao.vazas.filter(function (v) { return v === -1; }).length;
+  return 'vazas ' + minhas + ' × ' + dele + ' ' + simbolos;
+}
+function atualizarHUD() {
+  el('hud-voce').textContent = placar[1];
+  el('hud-ia').textContent = placar[-1];
+  el('hud-valor').textContent = mao ? (mao.proposta || mao.valor) : 1;
+  el('hud-tempo').textContent = formatarTempo(tempoPartida);
+  el('caixa-voce').classList.toggle('vez-ativa',
+    estado === 'jogando' && (aguardando === 'jogador-carta' || aguardando === 'jogador-aposta'));
+  el('caixa-ia').classList.toggle('vez-ativa',
+    estado === 'jogando' && aguardando === 'ia');
+  if (mao) {
+    el('info-mao').innerHTML = 'Mão ' + numeroMao + ' · vira <b>' + nomeCarta(mao.vira) +
+      '</b> · manilha <b>' + mao.manilha + '</b> · ' + textoVazas() +
+      (mao.maoDe11 ? ' · <b>mão de 11</b>' : '');
+  }
+}
+function mostrarPrompt(texto) { el('prompt').textContent = texto; }
+var avisoTimer = null;
+function mostrarAviso(html, ms) {
+  var aviso = el('aviso');
+  aviso.innerHTML = html;
+  aviso.classList.add('mostrar');
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(function () { aviso.classList.remove('mostrar'); }, (ms || 1400) / VELOCIDADE);
+}
+function podePedir(lado) {
+  return mao && !mao.maoDe11 && !mao.proposta && mao.valor < 12 &&
+    mao.ultimoPediu !== lado && cartasDe(lado).length > 0;
+}
+function atualizarControles() {
+  var btnTruco = el('btn-truco'), btnAceitar = el('btn-aceitar'), btnCorrer = el('btn-correr');
+  btnTruco.classList.add('oculto');
+  btnAceitar.classList.add('oculto');
+  btnCorrer.classList.add('oculto');
+  if (estado !== 'jogando' || !mao) return;
+  if (aguardando === 'jogador-aposta') {
+    btnAceitar.classList.remove('oculto');
+    btnCorrer.classList.remove('oculto');
+    if (mao.proposta < 12) {
+      btnTruco.textContent = '🔥 Pedir ' + NOME_PEDIDO[PROXIMO_VALOR[mao.proposta]].toLowerCase() + '!';
+      btnTruco.classList.remove('oculto');
+    }
+  } else if (aguardando === 'jogador-carta' && podePedir(1)) {
+    btnTruco.textContent = '🔥 Pedir ' + NOME_PEDIDO[PROXIMO_VALOR[mao.valor]].toLowerCase() + '!';
+    btnTruco.classList.remove('oculto');
+  }
+  atualizarHUD();
+}
+</script>
+<script>
+'use strict';
+/* ================= Fluxo da partida ================= */
+function iniciarPartida() {
+  iniciarAudio();
+  geracao++;
+  estado = 'jogando';
+  placar = { '1': 0, '-1': 0 };
+  numeroMao = 0;
+  liderInicial = 1;
+  maosVencidas = 0; vazasVencidas = 0;
+  tempoPartida = 0; score = 0; salvo = false;
+  document.body.classList.add('jogando');
+  el('tela-inicio').classList.add('oculta');
+  el('tela-fim').classList.add('oculta');
+  ajustarCamera();
+  novaMao();
+}
+
+function novaMao() {
+  numeroMao++;
+  var baralho = baralhoNovo();
+  var vira = baralho[6];
+  mao = {
+    jogador: baralho.slice(0, 3),
+    ia: baralho.slice(3, 6),
+    vira: vira,
+    manilha: manilhaDe(vira),
+    vazas: [],
+    mesa: { '1': null, '-1': null },
+    lider: liderInicial,
+    vez: liderInicial,
+    valor: 1,
+    proposta: null,
+    pedinte: 0,
+    ultimoPediu: 0,
+    maoDe11: placar[1] === 11 || placar[-1] === 11
+  };
+  liderInicial = -liderInicial; // alterna quem começa
+  cartaAnimando = null;
+  tweens = [];
+  hoverIndice = -1;
+  reconstruirCartas();
+  atualizarHUD();
+  var quem = mao.lider === 1 ? 'Você sai nesta mão!' : 'O computador sai nesta mão.';
+  mostrarPrompt('Mão ' + numeroMao + ': vira ' + nomeCarta(vira) +
+    ', manilha é ' + mao.manilha + '. ' + quem);
+  if (mao.maoDe11) {
+    mostrarAviso('🃏 Mão de 11!<small>Sem pedir truco: a mão vale 1 ponto.</small>', 1700);
+    esperar(1500, function () { vezDeJogar(mao.vez); });
+  } else {
+    vezDeJogar(mao.vez);
+  }
+}
+
+// Chegou a vez de `lado` jogar carta (pode pedir truco antes).
+function vezDeJogar(lado) {
+  if (estado !== 'jogando' || !mao) return;
+  mao.vez = lado;
+  if (lado === 1) {
+    aguardando = 'jogador-carta';
+    mostrarPrompt(podePedir(1)
+      ? 'Sua vez: toque numa carta ou peça truco! 🃏'
+      : 'Sua vez: toque numa carta! 🃏');
+    atualizarControles();
+  } else {
+    aguardando = 'ia';
+    atualizarControles();
+    mostrarPrompt('Computador pensando… 🤔');
+    esperar(780, turnoIA);
+  }
+}
+
+function turnoIA() {
+  if (estado !== 'jogando' || aguardando !== 'ia' || !mao) return;
+  var forca = forcaMao(mao.ia, mao.manilha, mao.vazas, -1);
+  if (podePedir(-1) && decisaoChamar(forca, mao.valor)) {
+    pedirAposta(-1);
+    return;
+  }
+  var idx = escolherCartaIdx(mao.ia, mao.mesa[1], mao.manilha, mao.vazas, -1);
+  jogarCarta(-1, idx);
+}
+
+function jogarCarta(lado, indice) {
+  if (estado !== 'jogando' || !mao) return false;
+  var cartas = cartasDe(lado);
+  if (indice < 0 || indice >= cartas.length) return false;
+  if (mao.mesa[lado]) return false;
+  var carta = cartas.splice(indice, 1)[0];
+  mao.mesa[lado] = carta;
+  aguardando = 'animacao';
+  hoverIndice = -1;
+  atualizarControles();
+  somCarta();
+
+  // Anima da mão até o centro da mesa
+  var totalAntes = cartas.length + 1;
+  var dePos = lado === 1 ? posicaoMaoJogador(indice, totalAntes)
+                         : posicaoMaoIA(indice, totalAntes);
+  var mesh = criarCartaMesh(carta, carta.v === mao.manilha, 0.96);
+  mesh.position.copy(dePos);
+  mesh.rotation.y = lado === 1 ? 0 : Math.PI;
+  mesh.rotation.z = (indice - (totalAntes - 1) / 2) * -0.07;
+  grupoCartas.add(mesh);
+  cartaAnimando = codigoCarta(carta) + lado;
+  reconstruirCartas();
+  grupoCartas.add(mesh); // reconstruir limpa o grupo; recoloca a carta animada
+  animarCarta(mesh, posicaoMesa(lado), 0, lado === 1 ? -0.07 : 0.07, 460, function () {
+    cartaAnimando = null;
+    reconstruirCartas();
+    aposCarta(lado);
+  });
+  return true;
+}
+
+function aposCarta(lado) {
+  if (estado !== 'jogando' || !mao) return;
+  var outro = -lado;
+  if (!mao.mesa[outro]) {
+    vezDeJogar(outro);
+    return;
+  }
+  // Vaza completa
+  aguardando = 'entre';
+  atualizarControles();
+  var cmp = compararCartas(mao.mesa[1], mao.mesa[-1], mao.manilha);
+  var vencedorVaza = cmp > 0 ? 1 : cmp < 0 ? -1 : 0;
+  mao.vazas.push(vencedorVaza);
+  if (vencedorVaza === 1) vazasVencidas++;
+  atualizarHUD();
+  var texto;
+  if (vencedorVaza === 1) texto = '🎯 Você fez a vaza!';
+  else if (vencedorVaza === -1) texto = '🤖 O computador fez a vaza.';
+  else texto = '⚪ Vaza empatada (canga)!';
+  mostrarAviso(texto + '<small>' + nomeCarta(mao.mesa[1]) + ' × ' +
+    nomeCarta(mao.mesa[-1]) + ' · ' + textoVazas() + '</small>', 1250);
+  mostrarPrompt(texto);
+  somVaza(vencedorVaza === 1);
+  var vencedor = vencedorMao(mao.vazas);
+  esperar(1400, function () {
+    if (vencedor !== null) {
+      encerrarMao(vencedor, mao.valor, false);
+    } else {
+      mao.mesa = { '1': null, '-1': null };
+      mao.lider = vencedorVaza !== 0 ? vencedorVaza : mao.lider;
+      reconstruirCartas();
+      vezDeJogar(mao.lider);
+    }
+  });
+}
+
+/* ---------- Apostas ---------- */
+function pedirAposta(lado, ehAumento) {
+  if (!mao || mao.proposta) return false;
+  if (!ehAumento) mao.vezCarta = lado; // quem joga a carta após o aceite
+  var base = mao.valor;
+  mao.proposta = PROXIMO_VALOR[base];
+  mao.pedinte = lado;
+  aguardando = lado === 1 ? 'ia' : 'jogador-aposta';
+  somTruco();
+  var nome = NOME_PEDIDO[mao.proposta];
+  if (lado === 1) {
+    mostrarAviso('🔥 ' + nome + '!<small>Você pediu: a mão passa a valer ' + mao.proposta + '.</small>', 1400);
+    mostrarPrompt('Você pediu ' + nome.toLowerCase() + '! O computador decide…');
+    atualizarControles();
+    esperar(1150, function () { responderIA(); });
+  } else {
+    mostrarAviso('🔥 ' + nome + '!<small>O computador pediu: aceitar, correr ou subir?</small>', 1600);
+    mostrarPrompt('O computador pediu ' + nome.toLowerCase() + ' (' + mao.proposta +
+      ' pontos). Aceita, corre ou sobe?');
+    atualizarControles();
+  }
+  return true;
+}
+
+function responderIA() {
+  if (estado !== 'jogando' || !mao || !mao.proposta || mao.pedinte !== 1) return;
+  var forca = forcaMao(mao.ia, mao.manilha, mao.vazas, -1);
+  responder(-1, decisaoResponder(forca, mao.proposta));
+}
+
+// `lado` responde ao pedido pendente: aceitar | correr | aumentar
+function responder(lado, acao) {
+  if (estado !== 'jogando' || !mao || !mao.proposta || mao.pedinte === lado) return false;
+  var proposta = mao.proposta;
+  var pedinte = mao.pedinte;
+  if (acao === 'correr') {
+    mao.proposta = null;
+    var quemCorre = lado === 1 ? 'Você correu' : 'O computador correu';
+    mostrarAviso('🏃 ' + quemCorre + '!<small>' +
+      (pedinte === 1 ? 'Você leva ' : 'O computador leva ') + mao.valor +
+      (mao.valor === 1 ? ' ponto.' : ' pontos.') + '</small>', 1500);
+    mostrarPrompt(quemCorre + ' do ' + NOME_PEDIDO[proposta].toLowerCase() + '.');
+    aguardando = 'entre';
+    atualizarControles();
+    esperar(1500, function () { encerrarMao(pedinte, mao.valor, true); });
+    return true;
+  }
+  if (acao === 'aumentar' && proposta < 12) {
+    // Aceita o valor atual e sobe para o próximo degrau
+    mao.valor = proposta;
+    mao.ultimoPediu = pedinte;
+    mao.proposta = null;
+    return pedirAposta(lado, true);
+  }
+  // Aceitar
+  mao.valor = proposta;
+  mao.ultimoPediu = pedinte;
+  mao.proposta = null;
+  var quemAceitou = lado === 1 ? 'Você aceitou' : 'O computador aceitou';
+  mostrarAviso('✅ ' + quemAceitou + '!<small>A mão vale ' + mao.valor + ' pontos.</small>', 1200);
+  mostrarPrompt(quemAceitou + ': a mão vale ' + mao.valor + '.');
+  atualizarHUD();
+  esperar(900, function () { vezDeJogar(mao.vezCarta || pedinte); });
+  return true;
+}
+
+function encerrarMao(vencedor, pontos, porCorrida) {
+  if (estado !== 'jogando') return;
+  aguardando = 'entre';
+  atualizarControles();
+  if (vencedor !== 0) {
+    placar[vencedor] += pontos;
+    if (vencedor === 1) maosVencidas++;
+  }
+  atualizarHUD();
+  var titulo, detalhe;
+  if (vencedor === 1) {
+    titulo = '🏆 Você venceu a mão ' + numeroMao + '!';
+    detalhe = '+' + pontos + (pontos === 1 ? ' ponto' : ' pontos') +
+      (porCorrida ? ' (computador correu)' : '') + ' · placar ' + placar[1] + ' × ' + placar[-1];
+    somVaza(true);
+  } else if (vencedor === -1) {
+    titulo = '🤖 O computador venceu a mão ' + numeroMao;
+    detalhe = '+' + pontos + (pontos === 1 ? ' ponto' : ' pontos') +
+      (porCorrida ? ' (você correu)' : '') + ' · placar ' + placar[1] + ' × ' + placar[-1];
+    somVaza(false);
+  } else {
+    titulo = '⚪ Mão ' + numeroMao + ' empatada!';
+    detalhe = 'Três vazas empatadas: ninguém pontua · placar ' + placar[1] + ' × ' + placar[-1];
+  }
+  mostrarAviso(titulo + '<small>' + detalhe + '</small>', 2100);
+  mostrarPrompt(titulo);
+  if (placar[1] >= 12 || placar[-1] >= 12) {
+    esperar(2300, function () { encerrarPartida(placar[1] >= 12); });
+  } else {
+    esperar(2300, novaMao);
+  }
+}
+
+function encerrarPartida(vitoria, desistiu) {
+  if (estado === 'fim') return;
+  estado = 'fim';
+  aguardando = 'nada';
+  document.body.classList.remove('jogando');
+  atualizarControles();
+  score = pontosRanking(!!vitoria && !desistiu, placar[1], placar[-1],
+    maosVencidas, vazasVencidas, tempoPartida);
+  var titulo;
+  if (desistiu) titulo = '🏳️ Você desistiu da partida';
+  else if (vitoria) titulo = '🏆 Você venceu por ' + placar[1] + ' a ' + placar[-1] + '!';
+  else titulo = '🤖 O computador venceu por ' + placar[-1] + ' a ' + placar[1];
+  somFim(!!vitoria && !desistiu);
+  if (score > recorde) {
+    recorde = score;
+    try { localStorage.setItem(CHAVE_RECORDE, String(recorde)); } catch (e) {}
+  }
+  el('fim-titulo').textContent = titulo;
+  el('score-final').textContent = score;
+  el('fim-placar').textContent = placar[1] + ' × ' + placar[-1];
+  el('fim-maos').textContent = maosVencidas;
+  el('fim-vazas').textContent = vazasVencidas;
+  el('fim-tempo').textContent = formatarTempo(tempoPartida);
+  try { el('campo-nome').value = localStorage.getItem(CHAVE_NOME) || ''; } catch (e) {}
+  el('btn-salvar').disabled = false;
+  el('msg-salvar').textContent = '';
+  salvo = false;
+  carregarRanking(el('ranking-fim'));
+  setTimeout(function () { if (estado === 'fim') el('tela-fim').classList.remove('oculta'); }, 500 / VELOCIDADE);
+}
+
+/* Entrada: toque/clique nas cartas, hover e teclado */
+var raio = new THREE.Raycaster();
+function indiceDoPonteiro(e) {
+  var ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1,
+                              -(e.clientY / innerHeight) * 2 + 1);
+  raio.setFromCamera(ndc, camera);
+  var alvos = raio.intersectObjects(grupoCartas.children, true);
+  for (var i = 0; i < alvos.length; i++) {
+    if (alvos[i].object.userData.indiceJogador !== undefined) {
+      return alvos[i].object.userData.indiceJogador;
+    }
+  }
+  return -1;
+}
+renderer.domElement.addEventListener('pointermove', function (e) {
+  if (estado !== 'jogando' || aguardando !== 'jogador-carta') { hoverIndice = -1; return; }
+  hoverIndice = indiceDoPonteiro(e);
+});
+renderer.domElement.addEventListener('pointerdown', function (e) {
+  e.preventDefault();
+  iniciarAudio();
+  if (estado !== 'jogando' || aguardando !== 'jogador-carta') return;
+  var idx = indiceDoPonteiro(e);
+  if (idx >= 0) jogarCarta(1, idx);
+});
+document.addEventListener('keydown', function (e) {
+  if (estado !== 'jogando') return;
+  if (aguardando === 'jogador-carta' && e.key >= '1' && e.key <= '3') {
+    jogarCarta(1, parseInt(e.key, 10) - 1);
+  } else if ((e.key === 't' || e.key === 'T') &&
+             (aguardando === 'jogador-carta' && podePedir(1) ||
+              aguardando === 'jogador-aposta' && mao && mao.proposta < 12)) {
+    if (aguardando === 'jogador-aposta') responder(1, 'aumentar');
+    else pedirAposta(1);
+  } else if (aguardando === 'jogador-aposta' && (e.key === 'a' || e.key === 'A' || e.key === 'Enter')) {
+    responder(1, 'aceitar');
+  } else if (aguardando === 'jogador-aposta' && (e.key === 'c' || e.key === 'C')) {
+    responder(1, 'correr');
+  }
+});
+
+/* Ranking (Firebase com fallback local); campo t sempre string */
+function lerLocal() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_LOCAL)) || []; }
+  catch (e) { return []; }
+}
+function gravarLocal(lista) {
+  try { localStorage.setItem(CHAVE_LOCAL, JSON.stringify(lista.slice(0, 50))); } catch (e) {}
+}
+function ordenar(lista) {
+  return lista
+    .filter(function (e) { return e && typeof e.s === 'number' && e.n; })
+    .sort(function (a, b) { return b.s - a.s; })
+    .slice(0, 10);
+}
+function mostrarRanking(ol, lista) {
+  ol.innerHTML = '';
+  if (!lista.length) {
+    var vazio = document.createElement('li');
+    vazio.className = 'vazio';
+    vazio.textContent = 'Nenhuma pontuação ainda. Seja o primeiro!';
+    ol.appendChild(vazio);
+    return;
+  }
+  lista.forEach(function (entrada, i) {
+    var li = document.createElement('li');
+    var pos = document.createElement('span'); pos.className = 'pos'; pos.textContent = (i + 1) + 'º';
+    var nome = document.createElement('span'); nome.className = 'nome';
+    nome.textContent = String(entrada.n).slice(0, 20);
+    var pontos = document.createElement('span'); pontos.className = 'pontos';
+    pontos.textContent = entrada.s;
+    li.appendChild(pos); li.appendChild(nome); li.appendChild(pontos);
+    ol.appendChild(li);
+  });
+}
+function carregarRanking(ol) {
+  fetch(URL_RANKING + '?orderBy="s"&limitToLast=10')
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (dados) {
+      var lista = dados ? Object.keys(dados).map(function (k) { return dados[k]; }) : [];
+      mostrarRanking(ol, ordenar(lista));
+    })
+    .catch(function () { mostrarRanking(ol, ordenar(lerLocal())); });
+}
+function salvarRanking() {
+  if (salvo) return;
+  var nome = (el('campo-nome').value || '').trim().toUpperCase().slice(0, 20) || 'JOGADOR';
+  el('campo-nome').value = nome;
+  try { localStorage.setItem(CHAVE_NOME, nome); } catch (e) {}
+  salvo = true;
+  el('btn-salvar').disabled = true;
+  el('msg-salvar').textContent = 'Salvando…';
+  var entrada = { n: nome, s: score, d: Date.now(), t: String(formatarTempo(tempoPartida)) };
+  fetch(URL_RANKING, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entrada)
+  })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function () {
+      el('msg-salvar').textContent = '✅ Pontuação salva no ranking!';
+      carregarRanking(el('ranking-fim'));
+      carregarRanking(el('ranking-inicio'));
+    })
+    .catch(function () {
+      var lista = lerLocal();
+      lista.push(entrada);
+      lista.sort(function (a, b) { return b.s - a.s; });
+      gravarLocal(lista);
+      el('msg-salvar').textContent = '✅ Pontuação salva neste aparelho!';
+      mostrarRanking(el('ranking-fim'), ordenar(lerLocal()));
+      mostrarRanking(el('ranking-inicio'), ordenar(lerLocal()));
+    });
+}
+
+/* Botões */
+el('btn-jogar').addEventListener('click', iniciarPartida);
+el('btn-som').addEventListener('click', function () {
+  somLigado = !somLigado;
+  this.textContent = somLigado ? '🔊' : '🔇';
+  if (somLigado) iniciarAudio();
+});
+el('btn-denovo').addEventListener('click', iniciarPartida);
+el('btn-salvar').addEventListener('click', salvarRanking);
+el('btn-sair-fim').addEventListener('click', function () { location.href = '../../'; });
+el('btn-desistir').addEventListener('click', function () { encerrarPartida(false, true); });
+el('btn-truco').addEventListener('click', function () {
+  iniciarAudio();
+  if (aguardando === 'jogador-aposta') responder(1, 'aumentar');
+  else if (aguardando === 'jogador-carta' && podePedir(1)) pedirAposta(1);
+});
+el('btn-aceitar').addEventListener('click', function () {
+  if (aguardando === 'jogador-aposta') responder(1, 'aceitar');
+});
+el('btn-correr').addEventListener('click', function () {
+  if (aguardando === 'jogador-aposta') responder(1, 'correr');
+});
+el('campo-nome').addEventListener('keydown', function (e) { if (e.key === 'Enter') salvarRanking(); });
+
+/* Câmera: mesa inteira na tela, celular e computador */
+function ajustarCamera() {
+  var aspecto = innerWidth / innerHeight;
+  camera.aspect = aspecto;
+  camera.fov = aspecto < 1 ? 50 : 42;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  FX = aspecto < 0.75 ? 0.74 : aspecto < 1.05 ? 0.88 : 1;
+  grupoMesa.scale.x = FX;
+  var tanV = Math.tan(camera.fov * Math.PI / 360);
+  var meiaLarg = 5.35 * FX;
+  var meiaAlt = 4.5;
+  var dist = Math.max(meiaLarg / (tanV * aspecto), meiaAlt / tanV, 10.5);
+  var elevacao = 11 * Math.PI / 180;
+  camera.position.set(0, dist * Math.sin(elevacao) + 0.25, dist * Math.cos(elevacao));
+  camera.lookAt(0, 0.25, 0);
+  if (mao && !cartaAnimando) reconstruirCartas();
+}
+addEventListener('resize', ajustarCamera);
+
+/* Loop principal */
+function animar() {
+  requestAnimationFrame(animar);
+  var agora = performance.now();
+  if (estado === 'jogando' && ultimoRelogio) {
+    tempoPartida += (agora - ultimoRelogio) / 1000;
+    el('hud-tempo').textContent = formatarTempo(tempoPartida);
+  }
+  ultimoRelogio = agora;
+  atualizarTweens(agora);
+  meshesJogador.forEach(function (item) {
+    var alvo = item.baseY + (item.indice === hoverIndice &&
+      aguardando === 'jogador-carta' ? 0.3 : 0);
+    item.mesh.position.y += (alvo - item.mesh.position.y) * 0.25;
+  });
+  if (estado === 'inicio') {
+    var t = agora / 9000;
+    var dist = camera.position.length();
+    camera.position.x = Math.sin(t) * dist * 0.13;
+    camera.lookAt(0, 0.25, 0);
+  }
+  renderer.render(cena, camera);
+}
+</script>
+<script>
+'use strict';
+/* Simulação IA × IA com o motor puro (testes): mesmas decisões
+   de aposta/carta do jogo, dos dois lados. */
+function simularPartidas(n) {
+  var resultado = { partidas: n, vitoriasLado1: 0, vitoriasLado2: 0,
+                    maos: 0, maosEmpatadas: 0, corridas: 0,
+                    ilegais: 0, naoTerminaram: 0 };
+  for (var p = 0; p < n; p++) {
+    var pontos = { '1': 0, '-1': 0 };
+    var liderInicialSim = 1;
+    var guarda = 0;
+    while (pontos[1] < 12 && pontos[-1] < 12 && guarda < 600) {
+      guarda++;
+      resultado.maos++;
+      var baralho = baralhoNovo();
+      var vira = baralho[6];
+      var manilha = manilhaDe(vira);
+      var maos = { '1': baralho.slice(0, 3), '-1': baralho.slice(3, 6) };
+      var maoDe11 = pontos[1] === 11 || pontos[-1] === 11;
+      var valor = 1, ultimoPediu = 0, vazas = [], lider = liderInicialSim;
+      liderInicialSim = -liderInicialSim;
+      var vencedor = null, pontosMao = 1, porCorrida = false;
+      while (vencedor === null) {
+        var mesa = { '1': null, '-1': null };
+        var vez = lider;
+        for (var jogada = 0; jogada < 2 && vencedor === null; jogada++) {
+          // Fase de apostas antes de jogar a carta
+          var guardaAposta = 0;
+          while (!maoDe11 && valor < 12 && ultimoPediu !== vez && guardaAposta < 8) {
+            guardaAposta++;
+            var forca = forcaMao(maos[vez], manilha, vazas, vez);
+            if (!decisaoChamar(forca, valor)) break;
+            var proposta = PROXIMO_VALOR[valor];
+            var pedinte = vez, respondente = -vez, resolvido = false;
+            var vezCarta = vez;
+            var guardaResp = 0;
+            while (!resolvido && guardaResp < 8) {
+              guardaResp++;
+              var forcaResp = forcaMao(maos[respondente], manilha, vazas, respondente);
+              var acao = decisaoResponder(forcaResp, proposta);
+              if (acao === 'correr') {
+                vencedor = pedinte; pontosMao = valor; porCorrida = true;
+                resolvido = true;
+              } else if (acao === 'aumentar' && proposta < 12) {
+                valor = proposta; ultimoPediu = pedinte;
+                proposta = PROXIMO_VALOR[valor];
+                var tmp = pedinte; pedinte = respondente; respondente = tmp;
+              } else {
+                valor = proposta; ultimoPediu = pedinte;
+                resolvido = true;
+              }
+            }
+            if (vencedor !== null) break;
+            // Aceito: joga a carta quem estava na vez de jogar
+            vez = vezCarta;
+            break;
+          }
+          if (vencedor !== null) break;
+          if (!maos[vez].length) { resultado.ilegais++; vencedor = 0; break; }
+          var idx = escolherCartaIdx(maos[vez], mesa[-vez], manilha, vazas, vez);
+          if (idx < 0 || idx >= maos[vez].length) { resultado.ilegais++; vencedor = 0; break; }
+          mesa[vez] = maos[vez].splice(idx, 1)[0];
+          vez = -vez;
+        }
+        if (vencedor !== null) break;
+        var cmp = compararCartas(mesa[1], mesa[-1], manilha);
+        var vencedorVaza = cmp > 0 ? 1 : cmp < 0 ? -1 : 0;
+        vazas.push(vencedorVaza);
+        vencedor = vencedorMao(vazas);
+        if (vencedor !== null) pontosMao = valor;
+        else lider = vencedorVaza !== 0 ? vencedorVaza : lider;
+      }
+      if (vencedor === 0) resultado.maosEmpatadas++;
+      else if (vencedor !== null) {
+        pontos[vencedor] += pontosMao;
+        if (porCorrida) resultado.corridas++;
+      }
+    }
+    if (pontos[1] >= 12) resultado.vitoriasLado1++;
+    else if (pontos[-1] >= 12) resultado.vitoriasLado2++;
+    else resultado.naoTerminaram++;
+  }
+  return resultado;
+}
+
+/* Piloto automático (testes/vídeo): age pelo jogador com as
+   mesmas heurísticas da IA. Retorna a ação feita ou null. */
+function autoJogador() {
+  if (estado !== 'jogando' || !mao) return null;
+  if (aguardando === 'jogador-aposta') {
+    var forcaResp = forcaMao(mao.jogador, mao.manilha, mao.vazas, 1);
+    var acao = decisaoResponder(forcaResp, mao.proposta);
+    if (acao === 'aumentar') acao = 'aceitar'; // piloto não sobe aposta
+    responder(1, acao);
+    return 'responder:' + acao;
+  }
+  if (aguardando === 'jogador-carta') {
+    var forca = forcaMao(mao.jogador, mao.manilha, mao.vazas, 1);
+    if (podePedir(1) && mao.valor === 1 && decisaoChamar(forca, mao.valor, true)) {
+      pedirAposta(1);
+      return 'pedir';
+    }
+    var idx = escolherCartaIdx(mao.jogador, mao.mesa[-1], mao.manilha, mao.vazas, 1);
+    jogarCarta(1, idx);
+    return 'carta:' + idx;
+  }
+  return null;
+}
+
+/* Gancho de teste (não aparece para o jogador) */
+window.__truco = {
+  estado: function () {
+    return {
+      fase: estado, aguardando: aguardando,
+      placar: [placar[1], placar[-1]],
+      numeroMao: numeroMao,
+      maoJogador: mao ? mao.jogador.map(codigoCarta) : [],
+      maoIA: mao ? mao.ia.map(codigoCarta) : [],
+      vira: mao ? codigoCarta(mao.vira) : null,
+      manilha: mao ? mao.manilha : null,
+      vazas: mao ? mao.vazas.slice() : [],
+      mesa: mao ? {
+        jogador: mao.mesa[1] ? codigoCarta(mao.mesa[1]) : null,
+        ia: mao.mesa[-1] ? codigoCarta(mao.mesa[-1]) : null
+      } : null,
+      valor: mao ? mao.valor : 1,
+      proposta: mao ? mao.proposta : null,
+      pedinte: mao ? mao.pedinte : 0,
+      maoDe11: mao ? mao.maoDe11 : false,
+      maosVencidas: maosVencidas, vazasVencidas: vazasVencidas,
+      score: score, tempo: Math.round(tempoPartida)
+    };
+  },
+  jogarCarta: function (i) {
+    return aguardando === 'jogador-carta' ? jogarCarta(1, i) : false;
+  },
+  pedirTruco: function () {
+    if (aguardando === 'jogador-aposta') return responder(1, 'aumentar');
+    if (aguardando === 'jogador-carta' && podePedir(1)) return pedirAposta(1);
+    return false;
+  },
+  responder: function (acao) {
+    return aguardando === 'jogador-aposta' ? responder(1, acao) : false;
+  },
+  auto: autoJogador,
+  acelerar: function (v) { VELOCIDADE = v || 1; },
+  // Motor puro p/ testes de hierarquia
+  manilhaDe: function (viraCodigo) { return manilhaDe(cartaDeCodigo(viraCodigo)); },
+  forca: function (cartaCodigo, viraCodigo) {
+    return forcaCarta(cartaDeCodigo(cartaCodigo), manilhaDe(cartaDeCodigo(viraCodigo)));
+  },
+  comparar: function (a, b, viraCodigo) {
+    return compararCartas(cartaDeCodigo(a), cartaDeCodigo(b),
+      manilhaDe(cartaDeCodigo(viraCodigo)));
+  },
+  vencedorMao: vencedorMao,
+  pontosRanking: pontosRanking,
+  simular: simularPartidas,
+  // Carrega um cenário e segue o fluxo normal:
+  // {placar:[j,ia], maoJogador:['3P',..], maoIA:[..], vira:'7C',
+  //  lider, valor, vazas:[1], mesa:{jogador:'3O',ia:null},
+  //  maosVencidas, vazasVencidas, tempo, numeroMao}
+  cenario: function (c) {
+    geracao++;
+    estado = 'jogando';
+    placar = { '1': c.placar ? c.placar[0] : 0, '-1': c.placar ? c.placar[1] : 0 };
+    numeroMao = c.numeroMao || 1;
+    var vira = cartaDeCodigo(c.vira || '7C');
+    mao = {
+      jogador: (c.maoJogador || []).map(cartaDeCodigo),
+      ia: (c.maoIA || []).map(cartaDeCodigo),
+      vira: vira,
+      manilha: manilhaDe(vira),
+      vazas: c.vazas ? c.vazas.slice() : [],
+      mesa: {
+        '1': c.mesa && c.mesa.jogador ? cartaDeCodigo(c.mesa.jogador) : null,
+        '-1': c.mesa && c.mesa.ia ? cartaDeCodigo(c.mesa.ia) : null
+      },
+      lider: c.lider || 1,
+      vez: c.lider || 1,
+      valor: c.valor || 1,
+      proposta: null,
+      pedinte: 0,
+      ultimoPediu: c.ultimoPediu || 0,
+      maoDe11: placar[1] === 11 || placar[-1] === 11
+    };
+    liderInicial = -mao.lider;
+    if (c.maosVencidas !== undefined) maosVencidas = c.maosVencidas;
+    if (c.vazasVencidas !== undefined) vazasVencidas = c.vazasVencidas;
+    if (c.tempo !== undefined) tempoPartida = c.tempo;
+    salvo = false;
+    cartaAnimando = null;
+    tweens = [];
+    document.body.classList.add('jogando');
+    el('tela-inicio').classList.add('oculta');
+    el('tela-fim').classList.add('oculta');
+    ajustarCamera();
+    reconstruirCartas();
+    atualizarHUD();
+    var vez = mao.mesa[1] && !mao.mesa[-1] ? -1
+      : mao.mesa[-1] && !mao.mesa[1] ? 1 : mao.lider;
+    vezDeJogar(vez);
+    return this.estado();
+  },
+  // Coordenadas de tela do centro de uma carta do jogador (toques reais)
+  alvoTela: function (i) {
+    var item = meshesJogador[i];
+    if (!item) return null;
+    var pos = item.mesh.position.clone();
+    pos.project(camera);
+    return { x: (pos.x * 0.5 + 0.5) * innerWidth, y: (-pos.y * 0.5 + 0.5) * innerHeight };
+  }
+};
+
+/* Começo: mão de demonstração atrás da tela inicial */
+(function demonstracao() {
+  numeroMao = 1;
+  var vira = cartaDeCodigo('7C');
+  mao = {
+    jogador: ['QP', '3O', '2E'].map(cartaDeCodigo),
+    ia: ['4O', '5E', '6C'].map(cartaDeCodigo),
+    vira: vira, manilha: manilhaDe(vira),
+    vazas: [], mesa: { '1': 'AC', '-1': 'KE' },
+    lider: 1, vez: 1, valor: 3, proposta: null, pedinte: 0,
+    ultimoPediu: 0, maoDe11: false
+  };
+  reconstruirCartas();
+})();
+ajustarCamera();
+atualizarHUD();
+carregarRanking(el('ranking-inicio'));
+animar();
+</script>
+
+<style>#btn-voltar-inicio{position:fixed;left:16px;bottom:16px;z-index:60;background:rgba(15,23,42,.8);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:10px 18px;font-family:Inter,sans-serif;font-weight:700;font-size:15px;cursor:pointer;backdrop-filter:blur(10px);touch-action:manipulation}
+#btn-voltar-inicio:hover{background:rgba(255,255,255,.25)}
+@media (max-width:640px){#btn-voltar-inicio{left:10px;bottom:10px;padding:9px 15px;font-size:14px}}</style>
+<button id="btn-voltar-inicio" title="Sair do jogo e voltar ao site">⬅ Sair</button>
+<script>(function(){var b=document.getElementById('btn-voltar-inicio');
+['pointerdown','touchstart','mousedown'].forEach(function(ev){b.addEventListener(ev,function(e){e.stopPropagation();},{passive:true});});
+b.addEventListener('click',function(e){e.stopPropagation();location.href='../../';});})();</script>
+</body>
+</html>
