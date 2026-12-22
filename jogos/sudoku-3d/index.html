@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sudoku 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; }
+  body { font-family:'Inter', system-ui, sans-serif; background:#10233f; color:#fff; }
+  #cena { position:fixed; inset:0; }
+  #cena canvas { display:block; touch-action:none; }
+
+  #btn-sair {
+    position:fixed; left:12px; top:12px; z-index:45; cursor:pointer;
+    font-family:inherit; font-size:16px; font-weight:900; color:#fff;
+    background:rgba(13,32,56,.87); border:1px solid rgba(255,255,255,.4);
+    border-radius:999px; padding:9px 18px; backdrop-filter:blur(6px);
+    box-shadow:0 6px 18px rgba(0,0,10,.5); touch-action:manipulation;
+  }
+  #btn-sair:hover { filter:brightness(1.35); }
+  #btn-sair:active { transform:scale(.96); }
+  #btn-som {
+    position:fixed; right:12px; top:12px; z-index:45; width:44px; height:44px;
+    border-radius:50%; border:1px solid rgba(255,255,255,.35); cursor:pointer;
+    background:rgba(13,32,56,.87); font-size:20px; line-height:1; backdrop-filter:blur(6px);
+  }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:none; align-items:stretch; justify-content:center; gap:8px; flex-wrap:nowrap;
+    padding:10px 122px; pointer-events:none;
+  }
+  body.jogando #hud { display:flex; }
+  .hud-caixa {
+    background:rgba(13,32,56,.87); border:1px solid rgba(255,255,255,.22);
+    border-radius:14px; padding:7px 14px; text-align:center; min-width:96px;
+  }
+  .hud-caixa .rotulo { font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#a9d3f5; }
+  .hud-caixa .valor { font-size:24px; font-weight:900; line-height:1.15; font-variant-numeric:tabular-nums; }
+  #hud-score { color:#ffd94d; }
+  #hud-erros { color:#ff8a7a; }
+
+  #prompt {
+    position:fixed; left:50%; bottom:158px; transform:translateX(-50%);
+    z-index:14; pointer-events:none; text-align:center; display:none;
+    font-size:clamp(13px,3.4vw,19px); font-weight:900;
+    text-shadow:0 3px 14px rgba(0,0,0,.7); width:max-content; max-width:min(94vw, 680px);
+    background:rgba(13,32,56,.85); padding:7px 20px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.3);
+  }
+  body.jogando #prompt { display:block; }
+
+  #aviso {
+    position:fixed; left:50%; top:34%; transform:translate(-50%,-50%) scale(.9);
+    z-index:16; pointer-events:none; text-align:center; opacity:0;
+    font-size:clamp(22px,6.6vw,48px); font-weight:900;
+    text-shadow:0 3px 16px rgba(0,0,0,.7); transition:opacity .25s, transform .25s;
+    width:max-content; max-width:94vw;
+    background:rgba(13,32,56,.92); padding:14px 30px; border-radius:22px;
+    border:2px solid rgba(255,217,77,.8);
+  }
+  #aviso.mostrar { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #aviso small { display:block; font-size:clamp(14px,3.4vw,20px); font-weight:700; color:#d7ecff; margin-top:4px; }
+
+  .flutuante {
+    position:fixed; z-index:15; pointer-events:none; font-weight:900;
+    transform:translate(-50%,-50%); text-shadow:0 2px 8px rgba(0,0,0,.85);
+    animation:sobe 1.15s ease-out forwards; white-space:nowrap;
+  }
+  @keyframes sobe {
+    0% { opacity:0; transform:translate(-50%,-30%) scale(.6); }
+    16% { opacity:1; transform:translate(-50%,-60%) scale(1.18); }
+    100% { opacity:0; transform:translate(-50%,-220%) scale(1); }
+  }
+
+  /* ---------- Teclado numérico ---------- */
+  #teclado {
+    position:fixed; left:50%; bottom:10px; transform:translateX(-50%);
+    z-index:20; display:none; flex-direction:column; gap:7px;
+    width:min(560px, 96vw);
+  }
+  body.jogando #teclado { display:flex; }
+  #numeros { display:grid; grid-template-columns:repeat(9, minmax(0, 1fr)); gap:6px; }
+  .btn-num {
+    font-family:inherit; cursor:pointer; border-radius:13px; padding:7px 0 5px;
+    background:rgba(16,42,72,.92); color:#fff; border:1px solid rgba(255,255,255,.28);
+    font-size:26px; font-weight:900; line-height:1; touch-action:manipulation;
+    box-shadow:0 5px 14px rgba(0,0,10,.45);
+  }
+  .btn-num small { display:block; font-size:10px; font-weight:800; color:#a9d3f5; margin-top:3px; }
+  .btn-num:hover { filter:brightness(1.3); }
+  .btn-num:active { transform:scale(.94); }
+  .btn-num.completo { opacity:.32; }
+  #acoes { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; }
+  .btn-acao {
+    font-family:inherit; cursor:pointer; border-radius:13px; padding:11px 4px;
+    background:rgba(13,32,56,.92); color:#fff; border:1px solid rgba(255,255,255,.28);
+    font-size:15px; font-weight:900; touch-action:manipulation;
+    box-shadow:0 5px 14px rgba(0,0,10,.45); white-space:nowrap;
+    min-width:0; overflow:hidden; text-overflow:ellipsis;
+  }
+  .btn-acao:hover { filter:brightness(1.3); }
+  .btn-acao:active { transform:scale(.95); }
+  .btn-acao.ativo { background:linear-gradient(180deg,#2aa8b8,#166b8f); border-color:#ffd94d; }
+  .btn-acao:disabled { opacity:.4; cursor:default; filter:none; transform:none; }
+
+  /* ---------- Telas (início / fim) ---------- */
+  .tela {
+    position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+    padding:14px; background:radial-gradient(ellipse at center, rgba(8,20,38,.14), rgba(8,20,38,.62));
+  }
+  .tela.oculta { display:none; }
+  .painel {
+    width:min(480px, 100%); max-height:calc(100vh - 28px); overflow-y:auto;
+    background:rgba(16,42,72,.94); border:1px solid rgba(255,255,255,.18);
+    border-radius:22px; padding:26px 26px 22px; text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,.55); backdrop-filter:blur(8px);
+  }
+  .painel h1 { font-size:clamp(32px, 8vw, 46px); font-weight:900; letter-spacing:-.01em; color:#ffd94d; }
+  .painel h2 { font-size:clamp(24px, 6vw, 32px); font-weight:900; }
+  .como-jogar { color:#e6f3ff; font-size:15px; line-height:1.55; margin:10px 0 14px; }
+  .exemplos { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:0 0 18px; }
+  .exemplos span { background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.18);
+    border-radius:999px; padding:4px 11px; font-size:13px; font-weight:700; }
+  .exemplos b { color:#ffd94d; }
+  .botao {
+    display:block; width:100%; border:none; cursor:pointer; font-family:inherit;
+    font-size:19px; font-weight:900; padding:15px 20px; border-radius:15px;
+    background:linear-gradient(180deg,#2aa8b8,#166b8f); color:#fff;
+    box-shadow:0 8px 22px rgba(22,107,143,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .08s, filter .15s;
+  }
+  .botao:hover { filter:brightness(1.12); }
+  .botao:active { transform:scale(.97); }
+  .botao.secundario {
+    background:rgba(255,255,255,.1); box-shadow:none; border:1px solid rgba(255,255,255,.25);
+    font-size:16px; padding:12px 20px; margin-top:10px;
+  }
+  .botao:disabled { opacity:.45; cursor:default; filter:none; transform:none; }
+
+  .ranking { margin-top:20px; text-align:left; }
+  .ranking h3 { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#ffd94d; text-align:center; margin-bottom:8px; }
+  .ranking ol { list-style:none; }
+  .ranking li { display:flex; align-items:center; gap:10px; padding:6px 12px; border-radius:10px; font-size:15px; font-weight:600; }
+  .ranking li:nth-child(odd) { background:rgba(255,255,255,.06); }
+  .ranking .pos { width:26px; text-align:center; font-weight:900; color:#a9d3f5; }
+  .ranking li:nth-child(1) .pos { color:#ffd94d; }
+  .ranking li:nth-child(2) .pos { color:#e8edf5; }
+  .ranking li:nth-child(3) .pos { color:#f0a35e; }
+  .ranking .nome { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.04em; }
+  .ranking .pontos { font-weight:900; color:#ffd94d; }
+  .ranking .vazio { text-align:center; color:#a9d3f5; font-size:14px; padding:8px 0; }
+
+  .estatisticas { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:8px; margin:18px 0 6px; }
+  .estatisticas .caixa { background:rgba(255,255,255,.07); border-radius:14px; padding:12px 6px; }
+  .estatisticas .rotulo { font-size:9.5px; font-weight:800; letter-spacing:.11em; text-transform:uppercase; color:#a9d3f5; }
+  .estatisticas .valor { font-size:22px; font-weight:900; margin-top:2px; }
+  #score-final { font-size:56px; font-weight:900; color:#ffd94d; line-height:1.05; text-shadow:0 4px 24px rgba(255,180,0,.35); }
+  .rotulo-score { font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:#a9d3f5; margin-top:14px; }
+  #fim-detalhe { color:#d7ecff; font-size:14px; font-weight:700; margin-top:4px; min-height:18px; }
+  #campo-nome {
+    width:100%; margin:16px 0 10px; padding:14px; border-radius:14px; text-align:center;
+    border:2px solid rgba(255,255,255,.25); background:rgba(0,0,0,.35); color:#fff;
+    font-family:inherit; font-size:19px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; outline:none;
+  }
+  #campo-nome:focus { border-color:#ffd94d; }
+  #msg-salvar { min-height:20px; font-size:14px; color:#37d67a; font-weight:700; margin-top:8px; }
+
+  @media (max-width:560px) {
+    #hud { top:58px; gap:5px; padding:4px 8px; }
+    .hud-caixa { min-width:0; flex:1; padding:5px 4px; border-radius:11px; }
+    .hud-caixa .valor { font-size:17px; }
+    .hud-caixa .rotulo { font-size:8px; letter-spacing:.08em; }
+    .painel { padding:20px 18px 16px; }
+    #prompt { bottom:146px; font-size:13px; padding:6px 14px; border-radius:18px; }
+    .btn-num { font-size:22px; padding:6px 0 4px; border-radius:11px; }
+    .btn-num small { font-size:8px; white-space:nowrap; }
+    #hud-fase { font-size:14px; white-space:nowrap; padding-top:2px; }
+    .btn-acao { font-size:11.5px; padding:10px 1px; }
+    .estatisticas .valor { font-size:18px; }
+  }
+
+  /* Paisagem baixa (celular deitado / janela pequena): HUD e teclado
+     compactos p/ o tabuleiro continuar grande e legível */
+  @media (max-height:560px) and (min-width:561px) {
+    #hud { padding:6px 118px; gap:6px; }
+    .hud-caixa { min-width:82px; padding:4px 10px; border-radius:11px; }
+    .hud-caixa .valor { font-size:17px; }
+    .hud-caixa .rotulo { font-size:8px; }
+    #hud-fase { white-space:nowrap; }
+    #prompt { bottom:104px; font-size:14px; padding:5px 16px; }
+    #teclado { bottom:6px; gap:5px; width:min(520px, 92vw); }
+    .btn-num { font-size:19px; padding:4px 0 3px; border-radius:10px; }
+    .btn-num small { font-size:8px; margin-top:1px; }
+    .btn-acao { font-size:13px; padding:7px 2px; border-radius:10px; }
+    #btn-sair { font-size:14px; padding:7px 14px; }
+    #btn-som { width:38px; height:38px; font-size:17px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cena"></div>
+<button id="btn-sair" title="Voltar para o site">⬅ Sair</button>
+<button id="btn-som" title="Ligar/desligar som">🔊</button>
+<div id="prompt"></div>
+<div id="aviso"></div>
+
+<!-- HUD da partida -->
+<div id="hud">
+  <div class="hud-caixa">
+    <div class="rotulo">Pontos</div>
+    <div class="valor" id="hud-score">0</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Fase</div>
+    <div class="valor" id="hud-fase">1/3 · Fácil</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Erros</div>
+    <div class="valor" id="hud-erros">0/3</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Tempo</div>
+    <div class="valor" id="hud-tempo">0:00</div>
+  </div>
+</div>
+
+<!-- Teclado numérico -->
+<div id="teclado">
+  <div id="numeros"></div>
+  <div id="acoes">
+    <button class="btn-acao" id="btn-apagar" title="Apagar as notas da casa (tecla Apagar)">⌫ Apagar</button>
+    <button class="btn-acao" id="btn-notas" title="Modo de notas (tecla N)">✏️ Notas</button>
+    <button class="btn-acao" id="btn-dica" title="Revela a casa selecionada (custa 100 pontos)">💡 Dica −100</button>
+    <button class="btn-acao" id="btn-encerrar" title="Encerrar e salvar os pontos acumulados">🏁 Encerrar</button>
+  </div>
+</div>
+
+<!-- Tela inicial -->
+<div class="tela" id="tela-inicio">
+  <div class="painel">
+    <h1>🔢 Sudoku 3D</h1>
+    <p class="como-jogar">Complete a grade <b>9×9</b> em <b>3 fases</b> — <b>Fácil</b>,
+      <b>Médio</b> e <b>Difícil</b>. Cada linha, coluna e bloco 3×3 precisa ter os
+      números de <b>1 a 9</b> sem repetir. <b>Toque</b> numa casa e depois no número,
+      ou use as <b>setas</b> e as teclas <b>1–9</b>. Cuidado: <b>3 erros</b> na fase
+      e o jogo acaba!</p>
+    <div class="exemplos">
+      <span>🔢 fase completa <b>800–1.800</b></span><span>⏱️ rápido <b>bônus</b></span>
+      <span>✖ erro <b>−50</b></span><span>💡 dica <b>−100</b></span><span>✏️ notas <b>grátis</b></span>
+    </div>
+    <button class="botao" id="btn-jogar">▶ Começar a jogar</button>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-inicio"><li class="vazio">Carregando…</li></ol>
+    </div>
+  </div>
+</div>
+
+<!-- Tela de fim de jogo -->
+<div class="tela oculta" id="tela-fim">
+  <div class="painel">
+    <h2 id="fim-titulo">🔢 Fim de jogo!</h2>
+    <div class="rotulo-score">Sua pontuação</div>
+    <div id="score-final">0</div>
+    <div id="fim-detalhe"></div>
+    <div class="estatisticas">
+      <div class="caixa"><div class="rotulo">Fases</div><div class="valor" id="fim-fases">0/3</div></div>
+      <div class="caixa"><div class="rotulo">Erros</div><div class="valor" id="fim-erros">0</div></div>
+      <div class="caixa"><div class="rotulo">Tempo</div><div class="valor" id="fim-tempo">0:00</div></div>
+      <div class="caixa"><div class="rotulo">Dicas</div><div class="valor" id="fim-dicas">0</div></div>
+    </div>
+    <input id="campo-nome" type="text" maxlength="20" placeholder="SEU NOME" autocomplete="off">
+    <button class="botao" id="btn-salvar">💾 Salvar no ranking</button>
+    <div id="msg-salvar"></div>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-fim"><li class="vazio">Carregando…</li></ol>
+    </div>
+    <button class="botao" id="btn-denovo" style="margin-top:18px">🔁 Jogar de novo</button>
+    <button class="botao secundario" id="btn-sair-fim">⬅ Sair</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   Sudoku 3D — jogo de navegador em arquivo único
+   3 fases sequenciais (Fácil, Médio, Difícil). Cada quebra-
+   cabeça é gerado na hora com SOLUÇÃO ÚNICA comprovada: o
+   gerador remove casas uma a uma e só aceita a remoção se o
+   solver (contando soluções, com teto de 2) confirmar que
+   continua existindo exatamente 1 solução.
+   Score por fase concluída:
+     base ............ 800 / 1.200 / 1.800        (= 3.800)
+     bônus de tempo .. 2 pontos por segundo abaixo do par
+                       de 240 / 360 / 480 s → máx. 480 / 720 / 960
+                                                    (= 2.160)
+     erro ............ −50 cada (3 erros na fase = fim de jogo)
+     dica ............ −100 cada (máx. 3 por fase)
+   Teto teórico: 3.800 + 2.160 = 5.960 (sem erros nem dicas,
+   tempo zero). Cap sugerido p/ a regra do Firebase
+   (board-sudoku): 6000.
+   ============================================================ */
+
+var URL_RANKING = 'https://david-duque-default-rtdb.firebaseio.com/board-sudoku.json';
+var CHAVE_RECORDE = 'sudoku3d-recorde';
+var CHAVE_NOME = 'sudoku3d-nome';
+var CHAVE_LOCAL = 'sudoku3d-ranking-local';
+
+function el(id) { return document.getElementById(id); }
+
+/* ================= Fases e regras ================= */
+
+var FASES = [
+  { nome: 'Fácil',   base: 800,  parTempo: 240, dicas: 38 },
+  { nome: 'Médio',   base: 1200, parTempo: 360, dicas: 30 },
+  { nome: 'Difícil', base: 1800, parTempo: 480, dicas: 25 }
+];
+var MAX_ERROS_FASE = 3;
+var MAX_DICAS_FASE = 3;
+var PENALIDADE_ERRO = 50;
+var CUSTO_DICA = 100;
+
+/* ================= Gerador com solução única =================
+   Solver por bitmasks com escolha da casa mais restrita (MRV).
+   contarSolucoes para ao atingir o limite (2), então provar a
+   unicidade é rápido: gerar uma fase leva poucos milissegundos. */
+
+function embaralhar(lista) {
+  for (var i = lista.length - 1; i > 0; i--) {
+    var j = (Math.random() * (i + 1)) | 0;
+    var tmp = lista[i]; lista[i] = lista[j]; lista[j] = tmp;
+  }
+  return lista;
+}
+function blocoDe(i) {
+  var r = (i / 9) | 0, c = i % 9;
+  return ((r / 3) | 0) * 3 + ((c / 3) | 0);
+}
+
+function gerarSolucao() {
+  var g = new Array(81).fill(0);
+  var lin = new Array(9).fill(0), col = new Array(9).fill(0), blk = new Array(9).fill(0);
+  function rec(pos) {
+    if (pos === 81) return true;
+    var r = (pos / 9) | 0, c = pos % 9, b = blocoDe(pos);
+    var usados = lin[r] | col[c] | blk[b];
+    var nums = embaralhar([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    for (var k = 0; k < 9; k++) {
+      var n = nums[k], bit = 1 << n;
+      if (usados & bit) continue;
+      g[pos] = n; lin[r] |= bit; col[c] |= bit; blk[b] |= bit;
+      if (rec(pos + 1)) return true;
+      g[pos] = 0; lin[r] &= ~bit; col[c] &= ~bit; blk[b] &= ~bit;
+    }
+    return false;
+  }
+  rec(0);
+  return g;
+}
+
+// Conta as soluções do quebra-cabeças, parando ao atingir o limite.
+function contarSolucoes(grade, limite) {
+  var g = grade.slice();
+  var lin = new Array(9).fill(0), col = new Array(9).fill(0), blk = new Array(9).fill(0);
+  for (var i = 0; i < 81; i++) {
+    var n = g[i];
+    if (!n) continue;
+    var r = (i / 9) | 0, c = i % 9, b = blocoDe(i), bit = 1 << n;
+    if ((lin[r] | col[c] | blk[b]) & bit) return 0; // contradição nas pistas
+    lin[r] |= bit; col[c] |= bit; blk[b] |= bit;
+  }
+  var conta = 0;
+  function rec() {
+    if (conta >= limite) return;
+    var melhor = -1, melhorMask = 0, melhorQtd = 10;
+    for (var i = 0; i < 81; i++) {
+      if (g[i]) continue;
+      var r = (i / 9) | 0, c = i % 9, b = blocoDe(i);
+      var mask = 0x3FE & ~(lin[r] | col[c] | blk[b]); // bits 1..9 livres
+      var q = 0, m = mask;
+      while (m) { q += m & 1; m >>= 1; }
+      if (q === 0) return; // casa sem candidato: beco sem saída
+      if (q < melhorQtd) {
+        melhorQtd = q; melhor = i; melhorMask = mask;
+        if (q === 1) break;
+      }
+    }
+    if (melhor < 0) { conta++; return; } // grade cheia: achou uma solução
+    var r2 = (melhor / 9) | 0, c2 = melhor % 9, b2 = blocoDe(melhor);
+    var mask2 = melhorMask;
+    while (mask2) {
+      var bit2 = mask2 & -mask2;
+      mask2 &= mask2 - 1;
+      var n2 = 31 - Math.clz32(bit2);
+      g[melhor] = n2; lin[r2] |= bit2; col[c2] |= bit2; blk[b2] |= bit2;
+      rec();
+      g[melhor] = 0; lin[r2] &= ~bit2; col[c2] &= ~bit2; blk[b2] &= ~bit2;
+      if (conta >= limite) return;
+    }
+  }
+  rec();
+  return conta;
+}
+
+// Gera um quebra-cabeças com a quantidade-alvo de pistas e solução
+// única. Remove casas em ordem aleatória; uma remoção só fica se a
+// unicidade se mantiver. Se não atingir o alvo, tenta de novo (a
+// unicidade vale em qualquer tentativa) e fica com a melhor.
+function gerarPuzzle(alvoPistas) {
+  var melhor = null;
+  for (var tentativa = 0; tentativa < 10; tentativa++) {
+    var solucao = gerarSolucao();
+    var puzzle = solucao.slice();
+    var pistas = 81;
+    var ordem = embaralhar(Array.from({ length: 81 }, function (_, i) { return i; }));
+    for (var k = 0; k < 81 && pistas > alvoPistas; k++) {
+      var i = ordem[k];
+      var guardado = puzzle[i];
+      puzzle[i] = 0;
+      if (contarSolucoes(puzzle, 2) !== 1) puzzle[i] = guardado;
+      else pistas--;
+    }
+    if (!melhor || pistas < melhor.pistas) {
+      melhor = { puzzle: puzzle, solucao: solucao, pistas: pistas };
+    }
+    if (pistas <= alvoPistas) break;
+  }
+  return melhor;
+}
+
+/* ================= Estado da partida ================= */
+
+var estado = 'inicio'; // inicio | jogando | transicao | fim
+var faseAtual = 0;
+var puzzle = new Array(81).fill(0);   // pistas dadas (0 = casa a preencher)
+var solucao = new Array(81).fill(0);
+var grade = new Array(81).fill(0);    // estado atual do jogador
+var origem = new Array(81).fill('');  // '' | dada | jogador | dica
+var notas = [];                       // por casa: array de booleanos 1..9
+var selecionada = -1;
+var modoNotas = false;
+var fasesCompletas = 0;
+var score = 0;
+var errosFase = 0, errosTotal = 0;
+var dicasFase = 0, dicasTotal = 0;
+var tempoPartida = 0, tempoFase = 0;
+var ultimoRelogio = 0;
+var totalBase = 0, totalBonusTempo = 0, totalPenalidades = 0;
+var salvo = false;
+var recorde = 0;
+try { recorde = parseInt(localStorage.getItem(CHAVE_RECORDE), 10) || 0; } catch (e) {}
+
+function casasRestantes() {
+  var restam = 0;
+  for (var i = 0; i < 81; i++) if (!grade[i]) restam++;
+  return restam;
+}
+function quantidadeDoNumero(n) {
+  var q = 0;
+  for (var i = 0; i < 81; i++) if (grade[i] === n) q++;
+  return q;
+}
+
+/* ================= Cena 3D =================
+   Grade 9×9 de plaquinhas 3D sobre uma moldura, levemente
+   inclinada para a câmera. Cada face é uma textura de canvas
+   redesenhada quando o estado da casa muda (número, notas,
+   destaque). A casa selecionada "pula" para a frente. */
+
+var cena = new THREE.Scene();
+cena.background = new THREE.Color(0x10233f);
+cena.fog = new THREE.Fog(0x10233f, 55, 115);
+
+var camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 140);
+var cameraBase = new THREE.Vector3(0, 0.8, 18);
+var alvoCameraY = 0;
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+el('cena').appendChild(renderer.domElement);
+
+cena.add(new THREE.AmbientLight(0xffffff, 0.78));
+var luzSol = new THREE.DirectionalLight(0xffffff, 0.8);
+luzSol.position.set(6, 10, 12);
+luzSol.castShadow = true;
+luzSol.shadow.mapSize.set(1024, 1024);
+luzSol.shadow.camera.left = -8; luzSol.shadow.camera.right = 8;
+luzSol.shadow.camera.top = 8; luzSol.shadow.camera.bottom = -8;
+cena.add(luzSol);
+var luzAzul = new THREE.PointLight(0x2aa8b8, 0.5, 44);
+luzAzul.position.set(-11, 5, 8);
+cena.add(luzAzul);
+
+// Chão
+var chao = new THREE.Mesh(
+  new THREE.CircleGeometry(22, 40),
+  new THREE.MeshStandardMaterial({ color: 0x17345c, roughness: 1 }));
+chao.rotation.x = -Math.PI / 2;
+chao.position.y = -6.4;
+chao.receiveShadow = true;
+cena.add(chao);
+
+// Números decorativos flutuando ao fundo
+var decorativos = [];
+(function () {
+  var cores = ['#2aa8b8', '#ffd94d', '#ec4899', '#37d67a', '#ff8c42'];
+  for (var i = 0; i < 22; i++) {
+    var canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 128;
+    var ctx = canvas.getContext('2d');
+    ctx.font = '900 96px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = cores[i % cores.length];
+    ctx.globalAlpha = 0.5;
+    ctx.fillText(String((i % 9) + 1), 64, 70);
+    var textura = new THREE.CanvasTexture(canvas);
+    var sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: textura, transparent: true, opacity: 0.55, depthWrite: false }));
+    var escala = 0.8 + Math.random() * 0.9;
+    sprite.scale.set(escala, escala, 1);
+    sprite.position.set((Math.random() - 0.5) * 27, (Math.random() - 0.5) * 15, -5 - Math.random() * 5);
+    sprite.userData = { fase: Math.random() * 6.28, yBase: sprite.position.y };
+    cena.add(sprite);
+    decorativos.push(sprite);
+  }
+})();
+
+// Tabuleiro
+var grupoTabuleiro = new THREE.Group();
+grupoTabuleiro.rotation.x = -0.07; // inclinação leve, sem prejudicar a leitura
+cena.add(grupoTabuleiro);
+
+var PASSO = 1.0;          // distância entre centros de casas vizinhas
+var FOLGA_BLOCO = 0.16;   // folga extra entre blocos 3×3
+function posicaoCasa(i) {
+  var r = (i / 9) | 0, c = i % 9;
+  var x = (c - 4) * PASSO + (((c / 3) | 0) - 1) * FOLGA_BLOCO;
+  var y = (4 - r) * PASSO - (((r / 3) | 0) - 1) * FOLGA_BLOCO;
+  return { x: x, y: y };
+}
+var LADO_TABULEIRO = 9 * PASSO + 2 * FOLGA_BLOCO + 0.55; // ≈ 9,87
+
+(function montarMoldura() {
+  var matMoldura = new THREE.MeshStandardMaterial({ color: 0x1d4470, roughness: 0.6 });
+  var matBorda = new THREE.MeshStandardMaterial({ color: 0x0d2440, roughness: 0.75 });
+  var fundo = new THREE.Mesh(
+    new THREE.BoxGeometry(LADO_TABULEIRO, LADO_TABULEIRO, 0.34), matMoldura);
+  fundo.position.z = -0.2;
+  fundo.castShadow = true;
+  fundo.receiveShadow = true;
+  grupoTabuleiro.add(fundo);
+  var moldura = new THREE.Mesh(
+    new THREE.BoxGeometry(LADO_TABULEIRO + 0.34, LADO_TABULEIRO + 0.34, 0.2), matBorda);
+  moldura.position.z = -0.34;
+  moldura.castShadow = true;
+  grupoTabuleiro.add(moldura);
+  // Cantoneiras douradas
+  var matOuro = new THREE.MeshStandardMaterial({
+    color: 0xffc93c, roughness: 0.35, emissive: 0x5a3f00 });
+  var meio = LADO_TABULEIRO / 2 + 0.02;
+  [[-meio, meio], [meio, meio], [-meio, -meio], [meio, -meio]].forEach(function (pos) {
+    var esfera = new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 12), matOuro);
+    esfera.position.set(pos[0], pos[1], -0.05);
+    grupoTabuleiro.add(esfera);
+  });
+})();
+
+// Plaquinhas das 81 casas
+var matLateral = new THREE.MeshStandardMaterial({ color: 0xc9d6e8, roughness: 0.55 });
+var geoPlaquinha = new THREE.BoxGeometry(0.92, 0.92, 0.24);
+var plaquinhas = [];   // malha de cada casa
+var faces = [];        // {canvas, ctx, textura} de cada casa
+var erroCasa = -1, erroAte = 0;
+var acertoCasa = -1, acertoAte = 0;
+
+(function montarPlaquinhas() {
+  for (var i = 0; i < 81; i++) {
+    var canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 128;
+    var textura = new THREE.CanvasTexture(canvas);
+    textura.anisotropy = 4;
+    var matFace = new THREE.MeshStandardMaterial({ map: textura, roughness: 0.5 });
+    var malha = new THREE.Mesh(geoPlaquinha,
+      [matLateral, matLateral, matLateral, matLateral, matFace, matLateral]);
+    var pos = posicaoCasa(i);
+    malha.position.set(pos.x, pos.y, 0);
+    malha.castShadow = true;
+    malha.receiveShadow = true;
+    malha.userData.casa = i;
+    malha.userData.zAlvo = 0;
+    malha.userData.escalaAlvo = 1;
+    grupoTabuleiro.add(malha);
+    plaquinhas.push(malha);
+    faces.push({ canvas: canvas, ctx: canvas.getContext('2d'), textura: textura });
+  }
+})();
+
+function mesmaLinhaColunaBloco(a, b) {
+  var ra = (a / 9) | 0, ca = a % 9, rb = (b / 9) | 0, cb = b % 9;
+  return ra === rb || ca === cb || blocoDe(a) === blocoDe(b);
+}
+
+// Redesenha a face de uma casa conforme o estado atual.
+function desenharCasa(i) {
+  var face = faces[i];
+  var ctx = face.ctx;
+  var agora = performance.now();
+  var fundo = '#f4f7fb';
+  if (selecionada >= 0 && estado !== 'inicio') {
+    if (i === selecionada) fundo = '#ffe27a';
+    else if (grade[i] && grade[selecionada] && grade[i] === grade[selecionada]) fundo = '#bfe3ff';
+    else if (mesmaLinhaColunaBloco(i, selecionada)) fundo = '#cfe6ff';
+  }
+  if (i === acertoCasa && agora < acertoAte) fundo = '#b8f0cd';
+  if (i === erroCasa && agora < erroAte) fundo = '#ffb3a7';
+  ctx.fillStyle = fundo;
+  ctx.fillRect(0, 0, 128, 128);
+  // Borda interna suave
+  ctx.strokeStyle = 'rgba(16,42,72,.18)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, 124, 124);
+  if (i === selecionada && estado !== 'inicio') {
+    ctx.strokeStyle = '#e8a812';
+    ctx.lineWidth = 9;
+    ctx.strokeRect(5, 5, 118, 118);
+  }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (grade[i]) {
+    ctx.font = '900 74px Inter, system-ui, sans-serif';
+    ctx.fillStyle = origem[i] === 'dada' ? '#16324f'
+      : origem[i] === 'dica' ? '#1d9e57' : '#1668c4';
+    ctx.fillText(String(grade[i]), 64, 69);
+  } else if (notas[i] && notas[i].some(Boolean)) {
+    ctx.font = '800 34px Inter, system-ui, sans-serif';
+    ctx.fillStyle = '#5b7a99';
+    for (var n = 1; n <= 9; n++) {
+      if (!notas[i][n]) continue;
+      var cx = 26 + ((n - 1) % 3) * 38;
+      var cy = 27 + (((n - 1) / 3) | 0) * 38;
+      ctx.fillText(String(n), cx, cy);
+    }
+  }
+  face.textura.needsUpdate = true;
+}
+function desenharTodas() {
+  for (var i = 0; i < 81; i++) desenharCasa(i);
+  atualizarTecladoNumeros();
+}
+
+/* ================= Confete ================= */
+var confetes = [];
+var geoConfete = new THREE.BoxGeometry(0.13, 0.2, 0.02);
+var matsConfete = [0xffd94d, 0xec4899, 0x2aa8b8, 0x37d67a, 0xff8c42, 0xe05535].map(function (cor) {
+  return new THREE.MeshBasicMaterial({ color: cor, side: THREE.DoubleSide });
+});
+function soltarConfete(quantidade) {
+  for (var i = 0; i < quantidade; i++) {
+    var pedaco = new THREE.Mesh(geoConfete, matsConfete[i % matsConfete.length]);
+    pedaco.position.set((Math.random() - 0.5) * 10, 5.4 + Math.random() * 1.6, 1.6 + Math.random());
+    pedaco.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+    pedaco.userData = {
+      vx: (Math.random() - 0.5) * 1.6, vy: 0.6 + Math.random() * 1.6,
+      vz: (Math.random() - 0.5) * 0.8,
+      gx: (Math.random() - 0.5) * 7, gy: (Math.random() - 0.5) * 7,
+      nascimento: performance.now(), vida: 2300 + Math.random() * 900
+    };
+    cena.add(pedaco);
+    confetes.push(pedaco);
+  }
+}
+function atualizarConfetes(agora, dt) {
+  for (var i = confetes.length - 1; i >= 0; i--) {
+    var c = confetes[i];
+    var u = c.userData;
+    u.vy -= 3.4 * dt;
+    c.position.x += u.vx * dt;
+    c.position.y += u.vy * dt;
+    c.position.z += u.vz * dt;
+    c.rotation.x += u.gx * dt;
+    c.rotation.y += u.gy * dt;
+    if (agora - u.nascimento > u.vida || c.position.y < -6.6) {
+      cena.remove(c);
+      confetes.splice(i, 1);
+    }
+  }
+}
+
+/* ================= Som (WebAudio, sem arquivos) ================= */
+var audioCtx = null;
+var somLigado = true;
+function iniciarAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function bip(freq, dur, tipo, vol, atraso, freqFim) {
+  if (!somLigado || !audioCtx) return;
+  var t = audioCtx.currentTime + (atraso || 0);
+  var osc = audioCtx.createOscillator();
+  var ganho = audioCtx.createGain();
+  osc.type = tipo || 'sine';
+  osc.frequency.setValueAtTime(freq, t);
+  if (freqFim) osc.frequency.exponentialRampToValueAtTime(freqFim, t + dur);
+  ganho.gain.setValueAtTime(vol || 0.12, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(ganho).connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + dur);
+}
+function somSelecionar() { bip(520, 0.06, 'triangle', 0.06); }
+function somAcerto() { bip(784, 0.12, 'triangle', 0.1, 0, 1046); }
+function somNota() { bip(660, 0.07, 'sine', 0.07); }
+function somErro() { bip(185, 0.2, 'square', 0.06); bip(147, 0.26, 'square', 0.06, 0.13); }
+function somDica() { bip(1046, 0.18, 'sine', 0.1); bip(1318, 0.26, 'sine', 0.1, 0.12); }
+function somClique() { bip(520, 0.07, 'triangle', 0.08); }
+function somFase() { [523, 659, 784, 1046].forEach(function (f, i) { bip(f, 0.22, 'triangle', 0.13, i * 0.11); }); }
+function somFim(vitoria) {
+  var notasSom = vitoria ? [523, 659, 784, 1046, 1318, 1568] : [392, 330, 262, 196];
+  notasSom.forEach(function (f, i) { bip(f, 0.24, 'triangle', 0.13, i * 0.13); });
+}
+
+/* ================= HUD / avisos ================= */
+function formatarTempo(seg) {
+  seg = Math.max(0, Math.floor(seg));
+  return Math.floor(seg / 60) + ':' + ('0' + (seg % 60)).slice(-2);
+}
+function atualizarHUD() {
+  el('hud-score').textContent = score;
+  el('hud-fase').textContent = (faseAtual + 1) + '/3 · ' + FASES[faseAtual].nome;
+  el('hud-erros').textContent = errosFase + '/' + MAX_ERROS_FASE;
+  el('hud-tempo').textContent = formatarTempo(tempoPartida);
+}
+function mostrarPrompt(texto) { el('prompt').textContent = texto; }
+var avisoTimer = null;
+function mostrarAviso(html, ms) {
+  var aviso = el('aviso');
+  aviso.innerHTML = html;
+  aviso.classList.add('mostrar');
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(function () { aviso.classList.remove('mostrar'); }, ms || 1500);
+}
+function textoFlutuante(casa, texto, cor) {
+  var pos = posicaoCasa(casa);
+  var v = new THREE.Vector3(pos.x, pos.y + 0.7, 0.8);
+  grupoTabuleiro.localToWorld(v);
+  v.project(camera);
+  var div = document.createElement('div');
+  div.className = 'flutuante';
+  div.textContent = texto;
+  div.style.left = ((v.x * 0.5 + 0.5) * innerWidth) + 'px';
+  div.style.top = ((-v.y * 0.5 + 0.5) * innerHeight) + 'px';
+  div.style.color = cor || '#ffd94d';
+  div.style.fontSize = '24px';
+  document.body.appendChild(div);
+  setTimeout(function () { div.remove(); }, 1200);
+}
+
+/* ================= Teclado numérico (HTML) ================= */
+var botoesNumero = [];
+(function montarTeclado() {
+  var caixa = el('numeros');
+  for (var n = 1; n <= 9; n++) {
+    (function (numero) {
+      var botao = document.createElement('button');
+      botao.className = 'btn-num';
+      botao.innerHTML = numero + '<small>restam 9</small>';
+      botao.addEventListener('click', function () { inserirNumero(numero); });
+      caixa.appendChild(botao);
+      botoesNumero[numero] = botao;
+    })(n);
+  }
+})();
+function atualizarTecladoNumeros() {
+  for (var n = 1; n <= 9; n++) {
+    var restam = 9 - quantidadeDoNumero(n);
+    botoesNumero[n].innerHTML = n + '<small>' +
+      (restam > 0 ? 'restam ' + restam : 'pronto ✓') + '</small>';
+    botoesNumero[n].classList.toggle('completo', restam <= 0);
+  }
+  el('btn-dica').disabled = dicasFase >= MAX_DICAS_FASE;
+  el('btn-dica').textContent = innerWidth < 400
+    ? '💡 Dica (' + (MAX_DICAS_FASE - dicasFase) + ')'
+    : '💡 Dica −100 (' + (MAX_DICAS_FASE - dicasFase) + ')';
+}
+
+/* ================= Fluxo da partida ================= */
+
+function prepararFase(puzzleDado, solucaoDada) {
+  if (puzzleDado && solucaoDada) {
+    puzzle = puzzleDado.slice();
+    solucao = solucaoDada.slice();
+  } else {
+    var gerado = gerarPuzzle(FASES[faseAtual].dicas);
+    puzzle = gerado.puzzle;
+    solucao = gerado.solucao;
+  }
+  grade = puzzle.slice();
+  origem = puzzle.map(function (n) { return n ? 'dada' : ''; });
+  notas = [];
+  for (var i = 0; i < 81; i++) notas.push(new Array(10).fill(false));
+  selecionada = grade.indexOf(0);
+  modoNotas = false;
+  el('btn-notas').classList.remove('ativo');
+  errosFase = 0;
+  dicasFase = 0;
+  tempoFase = 0;
+  erroCasa = -1;
+  acertoCasa = -1;
+  desenharTodas();
+  atualizarHUD();
+}
+
+function novaPartida() {
+  iniciarAudio();
+  faseAtual = 0;
+  fasesCompletas = 0;
+  score = 0;
+  errosTotal = 0;
+  dicasTotal = 0;
+  tempoPartida = 0;
+  totalBase = 0; totalBonusTempo = 0; totalPenalidades = 0;
+  salvo = false;
+  estado = 'jogando';
+  document.body.classList.add('jogando');
+  el('tela-inicio').classList.add('oculta');
+  el('tela-fim').classList.add('oculta');
+  prepararFase();
+  mostrarPrompt('Toque numa casa vazia e depois no número! 🔢');
+  ajustarCamera();
+  mostrarAviso('🔢 Fase 1 — Fácil<small>Complete a grade: 1 a 9 em cada linha, coluna e bloco</small>', 1900);
+  somClique();
+}
+
+function selecionar(casa) {
+  if (estado !== 'jogando' || casa < 0 || casa > 80) return false;
+  iniciarAudio();
+  selecionada = casa;
+  desenharTodas();
+  somSelecionar();
+  return true;
+}
+
+// Limpa as notas do número nas casas da mesma linha/coluna/bloco
+function limparNotasVizinhas(casa, numero) {
+  for (var i = 0; i < 81; i++) {
+    if (i !== casa && mesmaLinhaColunaBloco(i, casa)) notas[i][numero] = false;
+  }
+}
+
+function inserirNumero(numero) {
+  if (estado !== 'jogando' || selecionada < 0) return false;
+  iniciarAudio();
+  var casa = selecionada;
+  if (grade[casa]) {
+    mostrarPrompt(origem[casa] === 'dada'
+      ? 'Essa casa já veio preenchida! Escolha uma vazia 🔢'
+      : 'Essa casa já está certa e travada ✓ Escolha outra!');
+    return false;
+  }
+  if (modoNotas) {
+    notas[casa][numero] = !notas[casa][numero];
+    desenharCasa(casa);
+    somNota();
+    return true;
+  }
+  if (numero === solucao[casa]) {
+    grade[casa] = numero;
+    origem[casa] = 'jogador';
+    notas[casa] = new Array(10).fill(false);
+    limparNotasVizinhas(casa, numero);
+    acertoCasa = casa;
+    acertoAte = performance.now() + 650;
+    setTimeout(function () { if (acertoCasa === casa) desenharTodas(); }, 680);
+    desenharTodas();
+    somAcerto();
+    var restam = casasRestantes();
+    if (restam === 0) {
+      completarFase();
+    } else {
+      mostrarPrompt(restam === 1
+        ? 'Falta só 1 casa! ⭐'
+        : 'Boa! Restam ' + restam + ' casas 🔢');
+    }
+    return true;
+  }
+  // Número errado: não entra na grade, conta erro e penalidade
+  errosFase++;
+  errosTotal++;
+  erroCasa = casa;
+  erroAte = performance.now() + 700;
+  desenharTodas();
+  textoFlutuante(casa, '✖ ' + numero + ' não vai aqui!', '#ff6b5e');
+  somErro();
+  atualizarHUD();
+  setTimeout(function () { if (erroCasa === casa) desenharTodas(); }, 730);
+  if (errosFase >= MAX_ERROS_FASE) {
+    estado = 'transicao';
+    mostrarPrompt('✖ Terceiro erro da fase…');
+    mostrarAviso('💥 3 erros na fase!<small>O jogo acabou — os pontos das fases anteriores ficam.</small>', 2100);
+    setTimeout(function () {
+      if (estado === 'transicao') encerrarPartida('derrota');
+    }, 2200);
+  } else {
+    mostrarPrompt('✖ Erro ' + errosFase + ' de ' + MAX_ERROS_FASE +
+      ' (−' + PENALIDADE_ERRO + ' na fase). Pense bem no próximo!');
+  }
+  return false;
+}
+
+function apagar() {
+  if (estado !== 'jogando' || selecionada < 0) return;
+  iniciarAudio();
+  var casa = selecionada;
+  if (grade[casa]) {
+    mostrarPrompt('Número certo não se apaga ✓');
+    return;
+  }
+  notas[casa] = new Array(10).fill(false);
+  desenharCasa(casa);
+  somClique();
+  mostrarPrompt('Notas apagadas ✏️');
+}
+
+function alternarNotas() {
+  if (estado !== 'jogando') return;
+  iniciarAudio();
+  modoNotas = !modoNotas;
+  el('btn-notas').classList.toggle('ativo', modoNotas);
+  somClique();
+  mostrarPrompt(modoNotas
+    ? '✏️ Modo de notas: toque nos números candidatos da casa'
+    : 'Modo normal: toque no número para preencher 🔢');
+}
+
+function usarDica() {
+  if (estado !== 'jogando') return false;
+  if (dicasFase >= MAX_DICAS_FASE) {
+    mostrarPrompt('Você já usou as ' + MAX_DICAS_FASE + ' dicas desta fase!');
+    return false;
+  }
+  iniciarAudio();
+  var casa = selecionada;
+  if (casa < 0 || grade[casa]) {
+    var vazias = [];
+    for (var i = 0; i < 81; i++) if (!grade[i]) vazias.push(i);
+    if (!vazias.length) return false;
+    casa = vazias[(Math.random() * vazias.length) | 0];
+  }
+  dicasFase++;
+  dicasTotal++;
+  grade[casa] = solucao[casa];
+  origem[casa] = 'dica';
+  notas[casa] = new Array(10).fill(false);
+  limparNotasVizinhas(casa, grade[casa]);
+  selecionada = casa;
+  acertoCasa = casa;
+  acertoAte = performance.now() + 800;
+  setTimeout(function () { if (acertoCasa === casa) desenharTodas(); }, 830);
+  desenharTodas();
+  somDica();
+  if (casasRestantes() === 0) {
+    completarFase();
+  } else {
+    mostrarPrompt('💡 Dica: aqui vai o ' + grade[casa] + ' (−' + CUSTO_DICA +
+      ' na fase). Restam ' + casasRestantes() + ' casas!');
+  }
+  return true;
+}
+
+function completarFase() {
+  estado = 'transicao';
+  fasesCompletas = faseAtual + 1;
+  var fase = FASES[faseAtual];
+  var bonusTempo = Math.max(0, (fase.parTempo - Math.floor(tempoFase)) * 2);
+  var penalidades = errosFase * PENALIDADE_ERRO + dicasFase * CUSTO_DICA;
+  var ganho = Math.max(0, fase.base + bonusTempo - penalidades);
+  score += ganho;
+  totalBase += fase.base;
+  totalBonusTempo += bonusTempo;
+  totalPenalidades += penalidades;
+  atualizarHUD();
+  somFase();
+  soltarConfete(faseAtual === 2 ? 170 : 90);
+  var detalhe = 'Base +' + fase.base + ' · tempo +' + bonusTempo +
+    (penalidades ? ' · erros/dicas −' + penalidades : ' · sem erros nem dicas! 🎯');
+  if (faseAtual < 2) {
+    mostrarAviso('⭐ Fase ' + (faseAtual + 1) + ' completa!<small>' + detalhe +
+      '<br>Próxima: ' + FASES[faseAtual + 1].nome + '</small>', 2400);
+    setTimeout(function () {
+      if (estado !== 'transicao') return;
+      faseAtual++;
+      prepararFase();
+      estado = 'jogando';
+      mostrarPrompt('Fase ' + (faseAtual + 1) + ' — ' + FASES[faseAtual].nome +
+        ': restam ' + casasRestantes() + ' casas! 🔢');
+    }, 2500);
+  } else {
+    mostrarAviso('🏆 Grade completa!<small>' + detalhe + '</small>', 2400);
+    setTimeout(function () {
+      if (estado === 'transicao') encerrarPartida('vitoria');
+    }, 2500);
+  }
+}
+
+function encerrarPartida(resultado) {
+  if (estado !== 'jogando' && estado !== 'transicao') return;
+  estado = 'fim';
+  document.body.classList.remove('jogando');
+  desenharTodas();
+
+  var titulo;
+  if (resultado === 'vitoria') {
+    titulo = '🏆 Você completou o Sudoku 3D!';
+  } else if (resultado === 'derrota') {
+    titulo = '💥 Fim de jogo — 3 erros na fase ' + (faseAtual + 1);
+  } else if (fasesCompletas > 0) {
+    titulo = '🏁 Você encerrou na fase ' + (faseAtual + 1);
+  } else {
+    titulo = '🏁 Você encerrou sem completar fase';
+  }
+  var detalhe = fasesCompletas > 0
+    ? 'Base ' + totalBase + ' + bônus de tempo ' + totalBonusTempo +
+      (totalPenalidades ? ' − erros/dicas ' + totalPenalidades : ' (sem penalidades!)')
+    : 'Complete uma fase para somar pontos!';
+  somFim(resultado === 'vitoria');
+  if (score > recorde) {
+    recorde = score;
+    try { localStorage.setItem(CHAVE_RECORDE, String(recorde)); } catch (e) {}
+  }
+
+  el('fim-titulo').textContent = titulo;
+  el('score-final').textContent = score;
+  el('fim-detalhe').textContent = detalhe;
+  el('fim-fases').textContent = fasesCompletas + '/3';
+  el('fim-erros').textContent = errosTotal;
+  el('fim-tempo').textContent = formatarTempo(tempoPartida);
+  el('fim-dicas').textContent = dicasTotal;
+  try { el('campo-nome').value = localStorage.getItem(CHAVE_NOME) || ''; } catch (e) {}
+  el('btn-salvar').disabled = false;
+  el('msg-salvar').textContent = '';
+  salvo = false;
+  atualizarHUD();
+  carregarRanking(el('ranking-fim'));
+  setTimeout(function () { if (estado === 'fim') el('tela-fim').classList.remove('oculta'); }, 1000);
+}
+
+// Apoio a testes automatizados (não aparece para o jogador):
+// partida já na fase indicada, com o quebra-cabeças dado.
+function carregarCenario(fase, puzzleDado, solucaoDada) {
+  faseAtual = fase;
+  fasesCompletas = fase;
+  score = 0;
+  errosTotal = 0;
+  dicasTotal = 0;
+  tempoPartida = 0;
+  totalBase = 0; totalBonusTempo = 0; totalPenalidades = 0;
+  estado = 'jogando';
+  document.body.classList.add('jogando');
+  el('tela-inicio').classList.add('oculta');
+  el('tela-fim').classList.add('oculta');
+  prepararFase(puzzleDado, solucaoDada);
+  mostrarPrompt('Toque numa casa vazia e depois no número! 🔢');
+  ajustarCamera();
+}
+
+/* ================= Ranking (Firebase com fallback local) ================= */
+function lerLocal() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_LOCAL)) || []; }
+  catch (e) { return []; }
+}
+function gravarLocal(lista) {
+  try { localStorage.setItem(CHAVE_LOCAL, JSON.stringify(lista.slice(0, 50))); } catch (e) {}
+}
+function ordenar(lista) {
+  return lista
+    .filter(function (e) { return e && typeof e.s === 'number' && e.n; })
+    .sort(function (a, b) { return b.s - a.s; })
+    .slice(0, 10);
+}
+function mostrarRanking(ol, lista) {
+  ol.innerHTML = '';
+  if (!lista.length) {
+    var vazio = document.createElement('li');
+    vazio.className = 'vazio';
+    vazio.textContent = 'Nenhuma pontuação ainda. Seja o primeiro!';
+    ol.appendChild(vazio);
+    return;
+  }
+  lista.forEach(function (entrada, i) {
+    var li = document.createElement('li');
+    var pos = document.createElement('span'); pos.className = 'pos'; pos.textContent = (i + 1) + 'º';
+    var nome = document.createElement('span'); nome.className = 'nome';
+    nome.textContent = String(entrada.n).slice(0, 20);
+    var pontos = document.createElement('span'); pontos.className = 'pontos';
+    pontos.textContent = entrada.s;
+    li.appendChild(pos); li.appendChild(nome); li.appendChild(pontos);
+    ol.appendChild(li);
+  });
+}
+function carregarRanking(ol) {
+  fetch(URL_RANKING + '?orderBy="s"&limitToLast=10')
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (dados) {
+      var lista = dados ? Object.keys(dados).map(function (k) { return dados[k]; }) : [];
+      mostrarRanking(ol, ordenar(lista));
+    })
+    .catch(function () { mostrarRanking(ol, ordenar(lerLocal())); });
+}
+function salvarRanking() {
+  if (salvo) return;
+  var nome = (el('campo-nome').value || '').trim().toUpperCase().slice(0, 20) || 'JOGADOR';
+  el('campo-nome').value = nome;
+  try { localStorage.setItem(CHAVE_NOME, nome); } catch (e) {}
+  salvo = true;
+  el('btn-salvar').disabled = true;
+  el('msg-salvar').textContent = 'Salvando…';
+
+  // t SEMPRE string (a regra do Firebase valida string ≤ 20)
+  var entrada = { n: nome, s: score, d: Date.now(), t: String(Math.round(tempoPartida)) };
+  fetch(URL_RANKING, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entrada)
+  })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function () {
+      el('msg-salvar').textContent = '✅ Pontuação salva no ranking!';
+      carregarRanking(el('ranking-fim'));
+      carregarRanking(el('ranking-inicio'));
+    })
+    .catch(function () {
+      // Board ainda bloqueado pelas regras: guarda no aparelho, sem erro visível
+      var lista = lerLocal();
+      lista.push(entrada);
+      lista.sort(function (a, b) { return b.s - a.s; });
+      gravarLocal(lista);
+      el('msg-salvar').textContent = '✅ Pontuação salva neste aparelho!';
+      mostrarRanking(el('ranking-fim'), ordenar(lerLocal()));
+      mostrarRanking(el('ranking-inicio'), ordenar(lerLocal()));
+    });
+}
+
+/* ================= Entrada: toque, mouse e teclado ================= */
+var raio = new THREE.Raycaster();
+renderer.domElement.addEventListener('pointerdown', function (e) {
+  e.preventDefault();
+  iniciarAudio();
+  if (estado !== 'jogando') return;
+  var ndc = new THREE.Vector2(
+    (e.clientX / innerWidth) * 2 - 1,
+    -(e.clientY / innerHeight) * 2 + 1);
+  raio.setFromCamera(ndc, camera);
+  var acertos = raio.intersectObjects(plaquinhas, false);
+  if (acertos.length) selecionar(acertos[0].object.userData.casa);
+});
+
+addEventListener('keydown', function (e) {
+  if (estado !== 'jogando') return;
+  if (document.activeElement === el('campo-nome')) return;
+  var r = (selecionada / 9) | 0, c = selecionada % 9;
+  if (e.key === 'ArrowLeft') c = Math.max(0, c - 1);
+  else if (e.key === 'ArrowRight') c = Math.min(8, c + 1);
+  else if (e.key === 'ArrowUp') r = Math.max(0, r - 1);
+  else if (e.key === 'ArrowDown') r = Math.min(8, r + 1);
+  else if (e.key >= '1' && e.key <= '9') {
+    inserirNumero(parseInt(e.key, 10));
+    return;
+  } else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
+    e.preventDefault();
+    apagar();
+    return;
+  } else if (e.key === 'n' || e.key === 'N') {
+    alternarNotas();
+    return;
+  } else if (e.key === 'h' || e.key === 'H') {
+    usarDica();
+    return;
+  } else return;
+  e.preventDefault();
+  selecionar(r * 9 + c);
+});
+
+/* ================= Botões ================= */
+el('btn-jogar').addEventListener('click', novaPartida);
+el('btn-denovo').addEventListener('click', novaPartida);
+el('btn-apagar').addEventListener('click', apagar);
+el('btn-notas').addEventListener('click', alternarNotas);
+el('btn-dica').addEventListener('click', usarDica);
+el('btn-encerrar').addEventListener('click', function () { encerrarPartida('encerramento'); });
+el('btn-som').addEventListener('click', function () {
+  somLigado = !somLigado;
+  this.textContent = somLigado ? '🔊' : '🔇';
+  if (somLigado) iniciarAudio();
+});
+el('btn-salvar').addEventListener('click', salvarRanking);
+el('btn-sair').addEventListener('click', function () { location.href = '../../'; });
+el('btn-sair-fim').addEventListener('click', function () { location.href = '../../'; });
+el('campo-nome').addEventListener('keydown', function (e) { if (e.key === 'Enter') salvarRanking(); });
+
+/* ================= Câmera =================
+   Afasta até o tabuleiro caber na largura e entre o HUD (topo)
+   e o prompt/teclado numérico (embaixo), medidos no DOM. */
+function ajustarCamera() {
+  var aspecto = innerWidth / innerHeight;
+  camera.aspect = aspecto;
+  camera.fov = aspecto < 1 ? 46 : 42;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  var jogando = document.body.classList.contains('jogando');
+  var limX = 0.98;
+  var limTopo = 0.86, limBaixo = -0.86;
+  if (jogando) {
+    var hudRect = el('hud').getBoundingClientRect();
+    var promptRect = el('prompt').getBoundingClientRect();
+    var tecladoRect = el('teclado').getBoundingClientRect();
+    // prompt oculto (ex.: legenda de vídeo no lugar dele): reserva o espaço
+    var promptTop = promptRect.height > 0 ? promptRect.top : tecladoRect.top - 52;
+    limTopo = 1 - 2 * (hudRect.bottom + 8) / innerHeight;
+    limBaixo = 1 - 2 * (promptTop - 8) / innerHeight;
+  }
+  var meio = LADO_TABULEIRO / 2 + 0.25;
+  var cantos = [];
+  [-meio, meio].forEach(function (x) {
+    [-meio, meio].forEach(function (y) {
+      cantos.push(new THREE.Vector3(x, y, 0.4));
+    });
+  });
+  var dist = 10;
+  var alvoY = 0;
+  function projetar() {
+    cameraBase.set(0, alvoY + 0.85, dist);
+    camera.position.copy(cameraBase);
+    camera.lookAt(0, alvoY, 0);
+    camera.updateMatrixWorld();
+    var maxX = 0, minY = Infinity, maxY = -Infinity;
+    cantos.forEach(function (canto) {
+      var v = canto.clone();
+      grupoTabuleiro.localToWorld(v);
+      v.project(camera);
+      maxX = Math.max(maxX, Math.abs(v.x));
+      minY = Math.min(minY, v.y);
+      maxY = Math.max(maxY, v.y);
+    });
+    return { maxX: maxX, minY: minY, maxY: maxY };
+  }
+  for (var i = 0; i < 90; i++) {
+    var p = projetar();
+    if (p.maxX <= limX && (p.maxY - p.minY) <= (limTopo - limBaixo)) break;
+    dist *= 1.025;
+  }
+  var tanV = Math.tan(camera.fov * Math.PI / 360);
+  for (var j = 0; j < 14; j++) {
+    var q = projetar();
+    var centro = (q.maxY + q.minY) / 2;
+    var desejado = (limTopo + limBaixo) / 2;
+    var diferenca = desejado - centro;
+    if (Math.abs(diferenca) < 0.004) break;
+    alvoY -= diferenca * dist * tanV * 0.85;
+  }
+  alvoCameraY = alvoY;
+  projetar();
+}
+addEventListener('resize', ajustarCamera);
+
+/* ================= Loop principal ================= */
+function animar() {
+  requestAnimationFrame(animar);
+  var agora = performance.now();
+  var dt = ultimoRelogio ? Math.min(0.05, (agora - ultimoRelogio) / 1000) : 0;
+  if (estado === 'jogando' && ultimoRelogio) {
+    var decorrido = (agora - ultimoRelogio) / 1000;
+    tempoPartida += decorrido;
+    tempoFase += decorrido;
+    el('hud-tempo').textContent = formatarTempo(tempoPartida);
+  }
+  ultimoRelogio = agora;
+  // Casa selecionada pula para a frente; erro treme
+  for (var i = 0; i < 81; i++) {
+    var malha = plaquinhas[i];
+    var pos = posicaoCasa(i);
+    var zAlvo = (i === selecionada && estado === 'jogando') ? 0.34 : 0;
+    var escalaAlvo = (i === selecionada && estado === 'jogando') ? 1.07 : 1;
+    malha.position.z += (zAlvo - malha.position.z) * Math.min(1, dt * 14);
+    var s = malha.scale.x + (escalaAlvo - malha.scale.x) * Math.min(1, dt * 14);
+    malha.scale.set(s, s, 1);
+    if (i === erroCasa && agora < erroAte) {
+      malha.position.x = pos.x + Math.sin(agora / 28) * 0.055;
+    } else {
+      malha.position.x = pos.x;
+    }
+  }
+  atualizarConfetes(agora, dt);
+  decorativos.forEach(function (sprite) {
+    sprite.position.y = sprite.userData.yBase +
+      Math.sin(agora / 1500 + sprite.userData.fase) * 0.4;
+  });
+  // Vitrine na tela inicial/fim: câmera balançando devagar
+  if (estado === 'inicio' || estado === 'fim') {
+    camera.position.x = cameraBase.x + Math.sin(agora / 4500) * 1.3;
+    camera.position.y = cameraBase.y + Math.sin(agora / 6000) * 0.35;
+    camera.position.z = cameraBase.z;
+    camera.lookAt(0, alvoCameraY, 0);
+  } else {
+    camera.position.copy(cameraBase);
+    camera.lookAt(0, alvoCameraY, 0);
+  }
+  renderer.render(cena, camera);
+}
+
+/* ================= Começo ================= */
+faseAtual = 0;
+prepararFase(); // quebra-cabeças de vitrine atrás da tela inicial
+selecionada = -1;
+desenharTodas();
+ajustarCamera();
+atualizarHUD();
+carregarRanking(el('ranking-inicio'));
+animar();
+</script>
+</body>
+</html>

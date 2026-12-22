@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Campo Minado 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; }
+  body { font-family:'Inter', system-ui, sans-serif; background:#79a6d2; color:#fff; }
+  #cena { position:fixed; inset:0; }
+  #cena canvas { display:block; touch-action:none; }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:none; align-items:stretch; justify-content:center; gap:8px; flex-wrap:nowrap;
+    padding:10px 12px; pointer-events:none;
+  }
+  body.jogando #hud { display:flex; }
+  .hud-caixa {
+    background:rgba(10,46,32,.88); border:1px solid rgba(255,255,255,.22);
+    border-radius:14px; padding:7px 14px; text-align:center; min-width:96px;
+  }
+  .hud-caixa .rotulo { font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#b7e4c7; }
+  .hud-caixa .valor { font-size:24px; font-weight:900; line-height:1.15; }
+  #hud-score { color:#ffd94d; }
+
+  #prompt {
+    position:fixed; left:50%; bottom:136px; transform:translateX(-50%);
+    z-index:14; pointer-events:none; text-align:center; display:none;
+    font-size:clamp(13px,3.4vw,19px); font-weight:900;
+    text-shadow:0 3px 14px rgba(0,0,0,.7); width:max-content; max-width:min(94vw, 680px);
+    background:rgba(10,46,32,.88); padding:7px 20px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.3);
+  }
+  body.jogando #prompt { display:block; }
+
+  /* Alternador Cavar / Bandeira */
+  #modo {
+    position:fixed; left:50%; bottom:72px; transform:translateX(-50%);
+    z-index:20; display:none; gap:0; border-radius:999px; overflow:hidden;
+    border:2px solid rgba(255,255,255,.45); box-shadow:0 8px 24px rgba(0,0,0,.4);
+  }
+  body.jogando #modo { display:flex; }
+  .modo-btn {
+    border:none; cursor:pointer; font-family:inherit; font-size:17px; font-weight:900;
+    padding:13px 26px; background:rgba(10,46,32,.92); color:#d8f3dc;
+    transition:background .15s, color .15s;
+  }
+  .modo-btn.ativo { background:#ffd94d; color:#17301f; }
+  .modo-btn:active { filter:brightness(1.15); }
+
+  #aviso {
+    position:fixed; left:50%; top:30%; transform:translate(-50%,-50%) scale(.9);
+    z-index:16; pointer-events:none; text-align:center; opacity:0;
+    font-size:clamp(22px,6.6vw,50px); font-weight:900;
+    text-shadow:0 3px 16px rgba(0,0,0,.7); transition:opacity .25s, transform .25s;
+    width:max-content; max-width:94vw;
+    background:rgba(10,46,32,.94); padding:14px 30px; border-radius:22px;
+    border:2px solid rgba(255,217,77,.8);
+  }
+  #aviso.mostrar { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #aviso small { display:block; font-size:clamp(14px,3.4vw,20px); font-weight:700; color:#d8f3dc; margin-top:4px; }
+
+  .flutuante {
+    position:fixed; z-index:15; pointer-events:none; font-weight:900;
+    transform:translate(-50%,-50%); text-shadow:0 2px 8px rgba(0,0,0,.85);
+    animation:sobe 1.15s ease-out forwards; white-space:nowrap;
+  }
+  @keyframes sobe {
+    0% { opacity:0; transform:translate(-50%,-30%) scale(.6); }
+    16% { opacity:1; transform:translate(-50%,-60%) scale(1.18); }
+    100% { opacity:0; transform:translate(-50%,-220%) scale(1); }
+  }
+
+  /* ---------- Telas (início / fim) ---------- */
+  .tela {
+    position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+    padding:14px; background:radial-gradient(ellipse at center, rgba(6,30,20,.12), rgba(6,30,20,.55));
+  }
+  .tela.oculta { display:none; }
+  .painel {
+    width:min(480px, 100%); max-height:calc(100vh - 28px); overflow-y:auto;
+    background:rgba(10,46,32,.94); border:1px solid rgba(255,255,255,.18);
+    border-radius:22px; padding:26px 26px 22px; text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,.55); backdrop-filter:blur(8px);
+  }
+  .painel h1 { font-size:clamp(30px, 7.6vw, 44px); font-weight:900; letter-spacing:-.01em; color:#ffd94d; }
+  .painel h2 { font-size:clamp(24px, 6vw, 32px); font-weight:900; }
+  .como-jogar { color:#e6f7ec; font-size:15px; line-height:1.55; margin:10px 0 14px; }
+  .exemplos { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:0 0 18px; }
+  .exemplos span { background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.18);
+    border-radius:999px; padding:4px 11px; font-size:13px; font-weight:700; }
+  .exemplos b { color:#ffd94d; }
+  .botao {
+    display:block; width:100%; border:none; cursor:pointer; font-family:inherit;
+    font-size:19px; font-weight:900; padding:15px 20px; border-radius:15px;
+    background:linear-gradient(180deg,#35b26f,#1b7a45); color:#fff;
+    box-shadow:0 8px 22px rgba(27,122,69,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .08s, filter .15s;
+  }
+  .botao:hover { filter:brightness(1.12); }
+  .botao:active { transform:scale(.97); }
+  .botao.secundario {
+    background:rgba(255,255,255,.1); box-shadow:none; border:1px solid rgba(255,255,255,.25);
+    font-size:16px; padding:12px 20px; margin-top:10px;
+  }
+  .botao:disabled { opacity:.45; cursor:default; filter:none; transform:none; }
+
+  .ranking { margin-top:20px; text-align:left; }
+  .ranking h3 { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#ffd94d; text-align:center; margin-bottom:8px; }
+  .ranking ol { list-style:none; }
+  .ranking li { display:flex; align-items:center; gap:10px; padding:6px 12px; border-radius:10px; font-size:15px; font-weight:600; }
+  .ranking li:nth-child(odd) { background:rgba(255,255,255,.06); }
+  .ranking .pos { width:26px; text-align:center; font-weight:900; color:#b7e4c7; }
+  .ranking li:nth-child(1) .pos { color:#ffd94d; }
+  .ranking li:nth-child(2) .pos { color:#e8edf5; }
+  .ranking li:nth-child(3) .pos { color:#f0a35e; }
+  .ranking .nome { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.04em; }
+  .ranking .pontos { font-weight:900; color:#ffd94d; }
+  .ranking .vazio { text-align:center; color:#b7e4c7; font-size:14px; padding:8px 0; }
+
+  .estatisticas { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:8px; margin:18px 0 6px; }
+  .estatisticas .caixa { background:rgba(255,255,255,.07); border-radius:14px; padding:12px 6px; }
+  .estatisticas .rotulo { font-size:9.5px; font-weight:800; letter-spacing:.11em; text-transform:uppercase; color:#b7e4c7; }
+  .estatisticas .valor { font-size:22px; font-weight:900; margin-top:2px; }
+  #score-final { font-size:56px; font-weight:900; color:#ffd94d; line-height:1.05; text-shadow:0 4px 24px rgba(255,180,0,.35); }
+  .rotulo-score { font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:#b7e4c7; margin-top:14px; }
+  #fim-detalhe { color:#d8f3dc; font-size:14px; font-weight:700; margin-top:4px; min-height:18px; }
+  #campo-nome {
+    width:100%; margin:16px 0 10px; padding:14px; border-radius:14px; text-align:center;
+    border:2px solid rgba(255,255,255,.25); background:rgba(0,0,0,.35); color:#fff;
+    font-family:inherit; font-size:19px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; outline:none;
+  }
+  #campo-nome:focus { border-color:#ffd94d; }
+  #msg-salvar { min-height:20px; font-size:14px; color:#37d67a; font-weight:700; margin-top:8px; }
+
+  #btn-som {
+    position:fixed; right:12px; bottom:12px; z-index:40; width:48px; height:48px;
+    border-radius:50%; border:1px solid rgba(255,255,255,.35); cursor:pointer;
+    background:rgba(10,46,32,.88); font-size:22px; line-height:1; backdrop-filter:blur(6px);
+  }
+  .btn-lateral {
+    position:fixed; right:12px; z-index:40; display:none;
+    border:1px solid rgba(255,255,255,.35); cursor:pointer; color:#fff;
+    background:rgba(10,46,32,.88); font-family:inherit; font-size:14px; font-weight:800;
+    padding:10px 16px; border-radius:999px; backdrop-filter:blur(6px);
+  }
+  .btn-lateral:hover { filter:brightness(1.3); }
+  .btn-lateral:active { transform:scale(.96); }
+  #btn-reiniciar { bottom:240px; }
+  #btn-encerrar { bottom:188px; }
+  body.jogando .btn-lateral { display:block; }
+
+  #btn-sair {
+    position:fixed; left:16px; bottom:16px; z-index:60;
+    background:rgba(10,46,32,.88); color:#fff; border:1px solid rgba(255,255,255,.35);
+    border-radius:999px; padding:10px 18px; font-family:inherit; font-weight:700;
+    font-size:15px; cursor:pointer; backdrop-filter:blur(10px); touch-action:manipulation;
+  }
+  #btn-sair:hover { background:rgba(255,255,255,.25); }
+
+  @media (max-width:560px) {
+    .hud-caixa { min-width:0; flex:1; padding:6px 4px; border-radius:11px; }
+    .hud-caixa .valor { font-size:17px; }
+    .hud-caixa .rotulo { font-size:8px; letter-spacing:.08em; }
+    #hud { gap:5px; padding:8px; }
+    .painel { padding:20px 18px 16px; }
+    #prompt { bottom:128px; font-size:13px; padding:6px 14px; border-radius:18px; }
+    #modo { bottom:66px; }
+    .modo-btn { font-size:15px; padding:12px 20px; }
+    .btn-lateral { font-size:13px; padding:9px 13px; }
+    #btn-reiniciar { bottom:232px; }
+    #btn-encerrar { bottom:184px; }
+    #btn-sair { left:10px; bottom:10px; padding:9px 15px; font-size:14px; }
+    .estatisticas .valor { font-size:18px; }
+  }
+  @media (max-height:600px) {
+    #hud { padding:6px 8px; gap:5px; }
+    .hud-caixa { min-width:0; padding:4px 12px; border-radius:11px; }
+    .hud-caixa .valor { font-size:17px; }
+    .hud-caixa .rotulo { font-size:8px; }
+    body.jogando #prompt { display:none; }
+    #modo { bottom:8px; }
+    .modo-btn { font-size:15px; padding:9px 18px; }
+    .btn-lateral { font-size:13px; padding:8px 12px; }
+    #btn-reiniciar { bottom:150px; }
+    #btn-encerrar { bottom:104px; }
+    #btn-sair { left:10px; bottom:8px; padding:8px 14px; font-size:14px; }
+    #btn-som { right:10px; bottom:8px; width:42px; height:42px; font-size:19px; }
+    .painel { padding:16px 20px 14px; }
+    .painel h1 { font-size:30px; }
+    .como-jogar { font-size:13.5px; margin:6px 0 8px; }
+    .exemplos { margin-bottom:10px; }
+    .ranking { margin-top:12px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cena"></div>
+<div id="prompt"></div>
+<div id="aviso"></div>
+
+<!-- HUD da partida -->
+<div id="hud">
+  <div class="hud-caixa">
+    <div class="rotulo">Pontos</div>
+    <div class="valor" id="hud-score">0</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Fase</div>
+    <div class="valor" id="hud-fase">1/3 · 8×8</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">💣 Minas</div>
+    <div class="valor" id="hud-minas">10</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Tempo</div>
+    <div class="valor" id="hud-tempo">0:00</div>
+  </div>
+</div>
+
+<div id="modo">
+  <button class="modo-btn ativo" id="btn-modo-cavar" title="Modo cavar: toque revela a casa">⛏️ Cavar</button>
+  <button class="modo-btn" id="btn-modo-bandeira" title="Modo bandeira: toque marca a mina">🚩 Bandeira</button>
+</div>
+
+<button class="btn-lateral" id="btn-reiniciar" title="Reiniciar esta fase">↺ Reiniciar fase</button>
+<button class="btn-lateral" id="btn-encerrar" title="Encerrar e salvar os pontos acumulados">🏁 Encerrar</button>
+<button id="btn-som" title="Ligar/desligar som">🔊</button>
+<button id="btn-sair" title="Sair do jogo e voltar ao site">⬅ Sair</button>
+
+<!-- Tela inicial -->
+<div class="tela" id="tela-inicio">
+  <div class="painel">
+    <h1>💣 Campo Minado 3D</h1>
+    <p class="como-jogar">Revele todas as casas seguras sem pisar numa mina, em
+      <b>3 fases</b>: <b>8×8</b> (10 minas), <b>10×10</b> (18) e <b>12×12</b> (28).
+      O número diz quantas minas cercam a casa. <b>Toque</b> para cavar;
+      <b>toque longo</b>, <b>botão direito</b> ou o modo <b>🚩 Bandeira</b> para marcar.
+      A primeira cavada é sempre segura e abre uma área!</p>
+    <div class="exemplos">
+      <span>⛏️ casa segura <b>+10</b></span><span>🚩 bandeira certa <b>+25</b></span>
+      <span>⭐ fase completa <b>até 1.200</b></span><span>⏱️ rápido <b>bônus</b></span>
+    </div>
+    <button class="botao" id="btn-jogar">▶ Começar a jogar</button>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-inicio"><li class="vazio">Carregando…</li></ol>
+    </div>
+  </div>
+</div>
+
+<!-- Tela de fim de jogo -->
+<div class="tela oculta" id="tela-fim">
+  <div class="painel">
+    <h2 id="fim-titulo">💣 Fim de jogo!</h2>
+    <div class="rotulo-score">Sua pontuação</div>
+    <div id="score-final">0</div>
+    <div id="fim-detalhe"></div>
+    <div class="estatisticas">
+      <div class="caixa"><div class="rotulo">Fases</div><div class="valor" id="fim-fases">0/3</div></div>
+      <div class="caixa"><div class="rotulo">Casas</div><div class="valor" id="fim-casas">0</div></div>
+      <div class="caixa"><div class="rotulo">🚩 Certas</div><div class="valor" id="fim-bandeiras">0</div></div>
+      <div class="caixa"><div class="rotulo">Tempo</div><div class="valor" id="fim-tempo">0:00</div></div>
+    </div>
+    <input id="campo-nome" type="text" maxlength="20" placeholder="SEU NOME" autocomplete="off">
+    <button class="botao" id="btn-salvar">💾 Salvar no ranking</button>
+    <div id="msg-salvar"></div>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-fim"><li class="vazio">Carregando…</li></ol>
+    </div>
+    <button class="botao" id="btn-denovo" style="margin-top:18px">🔁 Jogar de novo</button>
+    <button class="botao secundario" id="btn-sair-fim">⬅ Sair</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   Campo Minado 3D — jogo de navegador em arquivo único
+   3 fases: 8×8/10 minas, 10×10/18, 12×12/28.
+   A primeira cavada é sempre segura: as minas só são sorteadas
+   depois dela, fora da área 3×3 ao redor — a casa inicial tem
+   número 0 e abre em cascata.
+   Score:
+     casa segura revelada .... +10  (54+82+116 = 252 casas → 2.520)
+     bandeira certa .......... +25 ao fechar a fase
+                               (10+18+28 = 56 minas → 1.400)
+     fase completa ........... 500 / 800 / 1.200      (= 2.500)
+     bônus de tempo .......... 5 pts/s abaixo do par de
+                               120 / 180 / 240 s → máx. 600/900/1.200
+                                                        (= 2.700)
+   Teto teórico (fórmula): 2.520 + 1.400 + 2.500 + 2.700 = 9.120.
+   Cap sugerido p/ a regra do Firebase (board-minado): 9500.
+   Derrota/encerrar: ficam os pontos das casas reveladas e das
+   fases já fechadas (bandeiras da fase aberta não pagam).
+   ============================================================ */
+
+var URL_RANKING = 'https://david-duque-default-rtdb.firebaseio.com/board-minado.json';
+var CHAVE_RECORDE = 'minado3d-recorde';
+var CHAVE_NOME = 'minado3d-nome';
+var CHAVE_LOCAL = 'minado3d-ranking-local';
+
+function el(id) { return document.getElementById(id); }
+
+/* ================= Fases e regras ================= */
+
+var FASES = [
+  { n: 8,  minas: 10, base: 500,  parTempo: 120 },
+  { n: 10, minas: 18, base: 800,  parTempo: 180 },
+  { n: 12, minas: 28, base: 1200, parTempo: 240 }
+];
+var PONTOS_CASA = 10;
+var PONTOS_BANDEIRA = 25;
+var BONUS_TEMPO_POR_SEG = 5;
+
+/* ================= Estado da partida ================= */
+
+var estado = 'inicio'; // inicio | jogando | transicao | fim
+var faseAtual = 0;
+var celulas = [];      // [linha][coluna] {mina, numero, revelada, bandeira, malha, grupoBandeira}
+var minasPosicionadas = false;
+var faseIniciada = false; // cronômetro da fase corre após a 1ª cavada
+var modoBandeira = false;
+var cursorLinha = 0, cursorColuna = 0;
+var tecladoAtivo = false;
+var fasesCompletas = 0;
+var score = 0;
+var pontosCasasFase = 0;   // p/ descontar ao reiniciar a fase
+var casasReveladasTotal = 0;
+var bandeirasCertasTotal = 0;
+var bandeirasFase = 0;
+var reveladasSegurasFase = 0;
+var tempoPartida = 0;
+var tempoFase = 0;
+var ultimoRelogio = 0;
+var resultadoFinal = '';
+var totalBase = 0, totalBonusTempo = 0, totalBandeiras = 0;
+var salvo = false;
+var recorde = 0;
+try { recorde = parseInt(localStorage.getItem(CHAVE_RECORDE), 10) || 0; } catch (e) {}
+
+function fase() { return FASES[faseAtual]; }
+function totalSeguras() { return fase().n * fase().n - fase().minas; }
+function dentro(linha, coluna) {
+  return linha >= 0 && coluna >= 0 && linha < fase().n && coluna < fase().n;
+}
+function vizinhas(linha, coluna, fn) {
+  for (var dl = -1; dl <= 1; dl++) {
+    for (var dc = -1; dc <= 1; dc++) {
+      if (!dl && !dc) continue;
+      var l = linha + dl, c = coluna + dc;
+      if (dentro(l, c)) fn(l, c);
+    }
+  }
+}
+
+// Sorteia as minas fora da área 3×3 da primeira cavada (número 0 garantido)
+function posicionarMinas(linhaSegura, colunaSegura) {
+  var candidatas = [];
+  for (var l = 0; l < fase().n; l++) {
+    for (var c = 0; c < fase().n; c++) {
+      if (Math.abs(l - linhaSegura) <= 1 && Math.abs(c - colunaSegura) <= 1) continue;
+      candidatas.push([l, c]);
+    }
+  }
+  for (var i = candidatas.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = candidatas[i]; candidatas[i] = candidatas[j]; candidatas[j] = tmp;
+  }
+  for (var m = 0; m < fase().minas; m++) {
+    celulas[candidatas[m][0]][candidatas[m][1]].mina = true;
+  }
+  calcularNumeros();
+  minasPosicionadas = true;
+}
+function calcularNumeros() {
+  for (var l = 0; l < fase().n; l++) {
+    for (var c = 0; c < fase().n; c++) {
+      var conta = 0;
+      vizinhas(l, c, function (vl, vc) { if (celulas[vl][vc].mina) conta++; });
+      celulas[l][c].numero = conta;
+    }
+  }
+}
+function bandeirasCertasFase() {
+  var conta = 0;
+  for (var l = 0; l < fase().n; l++)
+    for (var c = 0; c < fase().n; c++)
+      if (celulas[l][c].bandeira && celulas[l][c].mina) conta++;
+  return conta;
+}
+
+/* ================= Cena 3D ================= */
+
+var cena = new THREE.Scene();
+cena.background = new THREE.Color(0x87bfe8);
+cena.fog = new THREE.Fog(0x87bfe8, 28, 62);
+
+var camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 160);
+var cameraBase = new THREE.Vector3(0, 14, 14);
+var alvoCamera = new THREE.Vector3(0, 0, 0.4);
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false; // sombras estáticas: atualiza ao montar/marcar
+el('cena').appendChild(renderer.domElement);
+
+cena.add(new THREE.AmbientLight(0xffffff, 0.78));
+var luzSol = new THREE.DirectionalLight(0xffffff, 0.82);
+luzSol.position.set(9, 16, 10);
+luzSol.castShadow = true;
+luzSol.shadow.mapSize.set(1024, 1024);
+luzSol.shadow.camera.left = -11; luzSol.shadow.camera.right = 11;
+luzSol.shadow.camera.top = 11; luzSol.shadow.camera.bottom = -11;
+cena.add(luzSol);
+
+// Chão gramado
+var chao = new THREE.Mesh(
+  new THREE.CircleGeometry(30, 44),
+  new THREE.MeshLambertMaterial({ color: 0x4d9e57 }));
+chao.rotation.x = -Math.PI / 2;
+chao.position.y = -0.84;
+chao.receiveShadow = true;
+cena.add(chao);
+
+// Árvores, morros e nuvens decorativos (sem inscrições)
+var nuvens = [];
+(function decorar() {
+  var matTronco = new THREE.MeshLambertMaterial({ color: 0x7a4e26 });
+  var matCopa = new THREE.MeshLambertMaterial({ color: 0x2e7d46 });
+  var matCopa2 = new THREE.MeshLambertMaterial({ color: 0x3da35d });
+  for (var i = 0; i < 16; i++) {
+    var ang = (i / 16) * Math.PI * 2 + (i % 3) * 0.13;
+    var raio = 11.5 + (i % 4) * 2.2;
+    var x = Math.cos(ang) * raio, z = Math.sin(ang) * raio - 2;
+    if (z > 8.5) continue; // não tapa a câmera
+    var arvore = new THREE.Group();
+    var tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.1, 8), matTronco);
+    tronco.position.y = 0.55;
+    tronco.castShadow = true;
+    arvore.add(tronco);
+    var copa = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.3, 10), i % 2 ? matCopa : matCopa2);
+    copa.position.y = 2.1;
+    copa.castShadow = true;
+    arvore.add(copa);
+    var escala = 0.85 + (i % 5) * 0.16;
+    arvore.scale.set(escala, escala, escala);
+    arvore.position.set(x, -0.84, z);
+    cena.add(arvore);
+  }
+  var matMorro = new THREE.MeshLambertMaterial({ color: 0x5cab68 });
+  [[-17, -20, 9, 5.5], [15, -23, 11, 7], [0, -28, 13, 8]].forEach(function (m) {
+    var morro = new THREE.Mesh(new THREE.ConeGeometry(m[2], m[3], 22), matMorro);
+    morro.position.set(m[0], m[3] / 2 - 0.9, m[1]);
+    cena.add(morro);
+  });
+  var matNuvem = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 });
+  for (var n = 0; n < 6; n++) {
+    var nuvem = new THREE.Group();
+    for (var b = 0; b < 4; b++) {
+      var bola = new THREE.Mesh(new THREE.SphereGeometry(0.8 + (b % 3) * 0.35, 14, 10), matNuvem);
+      bola.position.set(b * 0.95 - 1.4, (b % 2) * 0.28, 0);
+      bola.scale.y = 0.62;
+      nuvem.add(bola);
+    }
+    nuvem.position.set(-16 + n * 6.4, 7.5 + (n % 3) * 1.5, -13 - (n % 2) * 4);
+    nuvem.userData = { velocidade: 0.14 + (n % 3) * 0.06 };
+    cena.add(nuvem);
+    nuvens.push(nuvem);
+  }
+})();
+
+/* Texturas do topo dos blocos (desenhadas em canvas) */
+function texturaTopo(desenhar) {
+  var canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  var ctx = canvas.getContext('2d');
+  desenhar(ctx);
+  var textura = new THREE.CanvasTexture(canvas);
+  textura.anisotropy = 4;
+  return textura;
+}
+function fundoBloco(ctx, corClara, corEscura) {
+  var grad = ctx.createLinearGradient(0, 0, 0, 128);
+  grad.addColorStop(0, corClara);
+  grad.addColorStop(1, corEscura);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.strokeStyle = 'rgba(255,255,255,.55)';
+  ctx.lineWidth = 7;
+  ctx.strokeRect(4, 4, 120, 120);
+  ctx.strokeStyle = 'rgba(0,0,0,.18)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(11, 11, 106, 106);
+}
+function desenharMina(ctx, fundo) {
+  fundoBloco(ctx, fundo[0], fundo[1]);
+  ctx.strokeStyle = '#22252b';
+  ctx.lineWidth = 9;
+  ctx.lineCap = 'round';
+  for (var i = 0; i < 8; i++) {
+    var ang = (i / 8) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(64 + Math.cos(ang) * 20, 64 + Math.sin(ang) * 20);
+    ctx.lineTo(64 + Math.cos(ang) * 40, 64 + Math.sin(ang) * 40);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#22252b';
+  ctx.beginPath(); ctx.arc(64, 64, 27, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.beginPath(); ctx.arc(53, 52, 8, 0, Math.PI * 2); ctx.fill();
+}
+var CORES_NUMERO = ['', '#2563eb', '#1b8a3c', '#e03131', '#1e3a8a',
+                    '#8a2b1b', '#0e7490', '#22252b', '#6b7280'];
+function materialTopo(textura) {
+  return new THREE.MeshLambertMaterial({ map: textura });
+}
+function materialLado(cor) {
+  return new THREE.MeshLambertMaterial({ color: cor });
+}
+var MAT_TOPO_COBERTA = [
+  materialTopo(texturaTopo(function (ctx) {
+    fundoBloco(ctx, '#58b368', '#3d8b4f');
+    ctx.fillStyle = 'rgba(255,255,255,.16)';
+    [[30, 34], [92, 26], [52, 88], [100, 96], [24, 104]].forEach(function (p) {
+      ctx.beginPath(); ctx.arc(p[0], p[1], 6, 0, Math.PI * 2); ctx.fill();
+    });
+  })),
+  materialTopo(texturaTopo(function (ctx) {
+    fundoBloco(ctx, '#4da85e', '#357a45');
+    ctx.fillStyle = 'rgba(0,0,0,.10)';
+    [[38, 28], [86, 58], [30, 92], [98, 102]].forEach(function (p) {
+      ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, Math.PI * 2); ctx.fill();
+    });
+  }))
+];
+var MAT_LADO_COBERTA = [materialLado(0x6b4a2b), materialLado(0x5f4025)];
+var MAT_TOPO_REVELADA = [];
+for (var num = 0; num <= 8; num++) {
+  (function (numero) {
+    MAT_TOPO_REVELADA[numero] = materialTopo(texturaTopo(function (ctx) {
+      fundoBloco(ctx, '#ecd9ac', '#d9bf83');
+      if (numero > 0) {
+        ctx.fillStyle = CORES_NUMERO[numero];
+        ctx.font = '900 76px Inter, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(numero), 64, 70);
+      }
+    }));
+  })(num);
+}
+var MAT_LADO_REVELADA = materialLado(0xb99b5e);
+var MAT_TOPO_MINA = materialTopo(texturaTopo(function (ctx) {
+  desenharMina(ctx, ['#e8d5a8', '#cdb27c']);
+}));
+var MAT_LADO_MINA = materialLado(0x8a6d3f);
+var MAT_TOPO_EXPLODIDA = materialTopo(texturaTopo(function (ctx) {
+  desenharMina(ctx, ['#ff7a5c', '#e03131']);
+}));
+var MAT_LADO_EXPLODIDA = materialLado(0x9c2b1b);
+var MAT_TOPO_BANDEIRA_ERRADA = materialTopo(texturaTopo(function (ctx) {
+  fundoBloco(ctx, '#ecd9ac', '#d9bf83');
+  ctx.strokeStyle = '#e03131';
+  ctx.lineWidth = 13;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(36, 36); ctx.lineTo(92, 92); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(92, 36); ctx.lineTo(36, 92); ctx.stroke();
+}));
+
+// Tabuleiro: base de terra + blocos + bandeiras
+var grupoTabuleiro = new THREE.Group();
+cena.add(grupoTabuleiro);
+var baseTabuleiro = null;
+var geoBloco = new THREE.BoxGeometry(0.92, 0.55, 0.92);
+var geoTopo = new THREE.PlaneGeometry(0.92, 0.92);
+var geoMastro = new THREE.CylinderGeometry(0.035, 0.035, 0.62, 8);
+var matMastro = new THREE.MeshLambertMaterial({ color: 0xf1f3f5 });
+var matBandeira = new THREE.MeshLambertMaterial({ color: 0xe03131, side: THREE.DoubleSide });
+var geoBandeira = (function () {
+  var forma = new THREE.Shape();
+  forma.moveTo(0, 0); forma.lineTo(0.46, -0.14); forma.lineTo(0, -0.3); forma.closePath();
+  return new THREE.ShapeGeometry(forma);
+})();
+
+// Destaque do cursor do teclado / do dedo
+var destaque = new THREE.LineSegments(
+  new THREE.EdgesGeometry(new THREE.BoxGeometry(0.98, 0.62, 0.98)),
+  new THREE.LineBasicMaterial({ color: 0xffd94d }));
+destaque.visible = false;
+cena.add(destaque);
+
+function posicaoCelula(linha, coluna) {
+  var meio = (fase().n - 1) / 2;
+  return new THREE.Vector3(coluna - meio, 0, linha - meio);
+}
+function criarBandeira() {
+  var grupo = new THREE.Group();
+  var mastro = new THREE.Mesh(geoMastro, matMastro);
+  mastro.position.y = 0.31;
+  mastro.castShadow = true;
+  grupo.add(mastro);
+  var pano = new THREE.Mesh(geoBandeira, matBandeira);
+  pano.position.set(0.03, 0.6, 0);
+  pano.castShadow = true;
+  grupo.add(pano);
+  var pe = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.13, 0.16, 0.07, 12), matMastro);
+  pe.position.y = 0.035;
+  grupo.add(pe);
+  grupo.visible = false;
+  return grupo;
+}
+
+function construirTabuleiro() {
+  while (grupoTabuleiro.children.length) {
+    grupoTabuleiro.remove(grupoTabuleiro.children[0]);
+  }
+  var n = fase().n;
+  baseTabuleiro = new THREE.Mesh(
+    new THREE.BoxGeometry(n + 0.7, 0.55, n + 0.7),
+    new THREE.MeshLambertMaterial({ color: 0x7a5230 }));
+  baseTabuleiro.position.y = -0.56;
+  baseTabuleiro.castShadow = true;
+  baseTabuleiro.receiveShadow = true;
+  grupoTabuleiro.add(baseTabuleiro);
+  for (var l = 0; l < n; l++) {
+    for (var c = 0; c < n; c++) {
+      var celula = celulas[l][c];
+      var grupo = new THREE.Group();
+      grupo.position.copy(posicaoCelula(l, c));
+      var malha = new THREE.Mesh(geoBloco, MAT_LADO_COBERTA[(l + c) % 2]);
+      malha.receiveShadow = true;
+      malha.userData.linha = l;
+      malha.userData.coluna = c;
+      grupo.add(malha);
+      var topo = new THREE.Mesh(geoTopo, MAT_TOPO_COBERTA[(l + c) % 2]);
+      topo.rotation.x = -Math.PI / 2;
+      topo.position.y = 0.281;
+      topo.receiveShadow = true;
+      grupo.add(topo);
+      grupoTabuleiro.add(grupo);
+      celula.grupo = grupo;
+      celula.malha = malha;
+      celula.topo = topo;
+      var bandeira = criarBandeira();
+      bandeira.position.copy(posicaoCelula(l, c));
+      bandeira.position.y = 0.28;
+      grupoTabuleiro.add(bandeira);
+      celula.grupoBandeira = bandeira;
+    }
+  }
+  renderer.shadowMap.needsUpdate = true;
+  ajustarCamera();
+}
+
+/* ================= Animações e confete ================= */
+
+var pops = []; // {objeto, inicio, escalaBase}
+function pop(objeto) {
+  pops = pops.filter(function (p) { return p.objeto !== objeto; });
+  pops.push({ objeto: objeto, inicio: performance.now() });
+}
+function atualizarPops(agora) {
+  for (var i = pops.length - 1; i >= 0; i--) {
+    var t = (agora - pops[i].inicio) / 260;
+    if (t >= 1) {
+      pops[i].objeto.scale.set(1, 1, 1);
+      pops.splice(i, 1);
+    } else {
+      var s = 1 + Math.sin(t * Math.PI) * 0.16;
+      pops[i].objeto.scale.set(s, 2 - s > 0 ? 1 + Math.sin(t * Math.PI) * 0.1 : 1, s);
+    }
+  }
+}
+
+var confetes = [];
+var geoConfete = new THREE.BoxGeometry(0.13, 0.2, 0.02);
+var matsConfete = [0xffd94d, 0xec4899, 0x2aa8b8, 0x37d67a, 0xff8c42, 0xe05535].map(function (cor) {
+  return new THREE.MeshBasicMaterial({ color: cor, side: THREE.DoubleSide });
+});
+function soltarConfete(quantidade) {
+  for (var i = 0; i < quantidade; i++) {
+    var pedaco = new THREE.Mesh(geoConfete, matsConfete[i % matsConfete.length]);
+    pedaco.position.set((Math.random() - 0.5) * fase().n, 4.6 + Math.random() * 1.6,
+                        (Math.random() - 0.5) * fase().n * 0.7);
+    pedaco.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+    pedaco.userData = {
+      vx: (Math.random() - 0.5) * 1.6, vy: 0.6 + Math.random() * 1.6,
+      vz: (Math.random() - 0.5) * 0.8,
+      gx: (Math.random() - 0.5) * 7, gy: (Math.random() - 0.5) * 7,
+      nascimento: performance.now(), vida: 2300 + Math.random() * 900
+    };
+    cena.add(pedaco);
+    confetes.push(pedaco);
+  }
+}
+function atualizarConfetes(agora, dt) {
+  for (var i = confetes.length - 1; i >= 0; i--) {
+    var c = confetes[i];
+    var u = c.userData;
+    u.vy -= 3.4 * dt;
+    c.position.x += u.vx * dt;
+    c.position.y += u.vy * dt;
+    c.position.z += u.vz * dt;
+    c.rotation.x += u.gx * dt;
+    c.rotation.y += u.gy * dt;
+    if (agora - u.nascimento > u.vida || c.position.y < -1) {
+      cena.remove(c);
+      confetes.splice(i, 1);
+    }
+  }
+}
+
+/* ================= Som (WebAudio, sem arquivos) ================= */
+var audioCtx = null;
+var somLigado = true;
+function iniciarAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function bip(freq, dur, tipo, vol, atraso, freqFim) {
+  if (!somLigado || !audioCtx) return;
+  var t = audioCtx.currentTime + (atraso || 0);
+  var osc = audioCtx.createOscillator();
+  var ganho = audioCtx.createGain();
+  osc.type = tipo || 'sine';
+  osc.frequency.setValueAtTime(freq, t);
+  if (freqFim) osc.frequency.exponentialRampToValueAtTime(freqFim, t + dur);
+  ganho.gain.setValueAtTime(vol || 0.12, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(ganho).connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + dur);
+}
+function ruido(dur, vol, freqCorte) {
+  if (!somLigado || !audioCtx) return;
+  var t = audioCtx.currentTime;
+  var tamanho = Math.floor(audioCtx.sampleRate * dur);
+  var buffer = audioCtx.createBuffer(1, tamanho, audioCtx.sampleRate);
+  var dados = buffer.getChannelData(0);
+  for (var i = 0; i < tamanho; i++) dados[i] = (Math.random() * 2 - 1) * (1 - i / tamanho);
+  var fonte = audioCtx.createBufferSource();
+  fonte.buffer = buffer;
+  var filtro = audioCtx.createBiquadFilter();
+  filtro.type = 'lowpass';
+  filtro.frequency.value = freqCorte;
+  var ganho = audioCtx.createGain();
+  ganho.gain.setValueAtTime(vol, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  fonte.connect(filtro).connect(ganho).connect(audioCtx.destination);
+  fonte.start(t);
+}
+function somCavar(casas) { ruido(0.14, 0.1, 1100); bip(420 + Math.min(casas, 30) * 14, 0.12, 'triangle', 0.09, 0, 640); }
+function somBandeira(colocou) { bip(colocou ? 880 : 560, 0.1, 'triangle', 0.1, 0, colocou ? 1174 : 420); }
+function somClique() { bip(520, 0.07, 'triangle', 0.08); }
+function somExplosao() { ruido(0.85, 0.34, 420); bip(90, 0.8, 'sine', 0.28, 0, 42); }
+function somFase() { [523, 659, 784, 1046].forEach(function (f, i) { bip(f, 0.22, 'triangle', 0.13, i * 0.11); }); }
+function somFim(vitoria) {
+  var notas = vitoria ? [523, 659, 784, 1046, 1318, 1568] : [392, 330, 262, 196];
+  notas.forEach(function (f, i) { bip(f, 0.24, 'triangle', 0.13, i * 0.13); });
+}
+
+/* ================= HUD / avisos ================= */
+function formatarTempo(seg) {
+  seg = Math.max(0, Math.floor(seg));
+  return Math.floor(seg / 60) + ':' + ('0' + (seg % 60)).slice(-2);
+}
+function atualizarHUD() {
+  el('hud-score').textContent = score;
+  el('hud-fase').textContent = (faseAtual + 1) + '/3 · ' + fase().n + '×' + fase().n;
+  el('hud-minas').textContent = fase().minas - bandeirasFase;
+  el('hud-tempo').textContent = formatarTempo(tempoPartida);
+}
+function mostrarPrompt(texto) { el('prompt').textContent = texto; }
+var avisoTimer = null;
+function mostrarAviso(html, ms) {
+  var aviso = el('aviso');
+  aviso.innerHTML = html;
+  aviso.classList.add('mostrar');
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(function () { aviso.classList.remove('mostrar'); }, ms || 1500);
+}
+function textoFlutuante(linha, coluna, texto, cor) {
+  var pos = posicaoCelula(linha, coluna);
+  pos.y = 1.1;
+  pos.project(camera);
+  var div = document.createElement('div');
+  div.className = 'flutuante';
+  div.textContent = texto;
+  div.style.left = ((pos.x * 0.5 + 0.5) * innerWidth) + 'px';
+  div.style.top = ((-pos.y * 0.5 + 0.5) * innerHeight) + 'px';
+  div.style.color = cor || '#ffd94d';
+  div.style.fontSize = '25px';
+  document.body.appendChild(div);
+  setTimeout(function () { div.remove(); }, 1200);
+}
+
+/* ================= Fluxo da partida ================= */
+
+function prepararFase() {
+  celulas = [];
+  for (var l = 0; l < fase().n; l++) {
+    var linhaCelulas = [];
+    for (var c = 0; c < fase().n; c++) {
+      linhaCelulas.push({ mina: false, numero: 0, revelada: false, bandeira: false,
+                          malha: null, topo: null, grupo: null, grupoBandeira: null });
+    }
+    celulas.push(linhaCelulas);
+  }
+  minasPosicionadas = false;
+  faseIniciada = false;
+  bandeirasFase = 0;
+  reveladasSegurasFase = 0;
+  pontosCasasFase = 0;
+  tempoFase = 0;
+  cursorLinha = Math.floor(fase().n / 2);
+  cursorColuna = Math.floor(fase().n / 2);
+  destaque.visible = false;
+  construirTabuleiro();
+  atualizarHUD();
+}
+
+function definirModo(bandeira) {
+  modoBandeira = bandeira;
+  el('btn-modo-cavar').classList.toggle('ativo', !bandeira);
+  el('btn-modo-bandeira').classList.toggle('ativo', bandeira);
+}
+
+function novaPartida() {
+  iniciarAudio();
+  faseAtual = 0;
+  fasesCompletas = 0;
+  score = 0;
+  casasReveladasTotal = 0;
+  bandeirasCertasTotal = 0;
+  tempoPartida = 0;
+  totalBase = 0; totalBonusTempo = 0; totalBandeiras = 0;
+  resultadoFinal = '';
+  salvo = false;
+  estado = 'jogando';
+  document.body.classList.add('jogando');
+  el('tela-inicio').classList.add('oculta');
+  el('tela-fim').classList.add('oculta');
+  definirModo(false);
+  prepararFase();
+  mostrarPrompt('Toque numa casa para cavar — a primeira é sempre segura! ⛏️');
+  mostrarAviso('💣 Fase 1 — 8×8<small>10 minas escondidas · revele todas as casas seguras</small>', 1800);
+  somClique();
+}
+
+// Revela uma casa (com cascata de zeros). Retorna nº de casas abertas,
+// -1 se pisou em mina, 0 se nada aconteceu.
+function revelarCelula(linha, coluna) {
+  if (estado !== 'jogando' || !dentro(linha, coluna)) return 0;
+  var celula = celulas[linha][coluna];
+  if (celula.revelada || celula.bandeira) return 0;
+  iniciarAudio();
+  if (!minasPosicionadas) posicionarMinas(linha, coluna);
+  faseIniciada = true;
+
+  if (celula.mina) {
+    explodir(linha, coluna);
+    return -1;
+  }
+
+  var abertas = 0;
+  var fila = [[linha, coluna]];
+  while (fila.length) {
+    var atual = fila.pop();
+    var l = atual[0], c = atual[1];
+    var alvo = celulas[l][c];
+    if (alvo.revelada || alvo.bandeira || alvo.mina) continue;
+    alvo.revelada = true;
+    alvo.topo.material = MAT_TOPO_REVELADA[alvo.numero];
+    alvo.malha.material = MAT_LADO_REVELADA;
+    alvo.grupo.position.y = -0.14; // casa cavada afunda um pouco
+    pop(alvo.grupo);
+    abertas++;
+    reveladasSegurasFase++;
+    if (alvo.numero === 0) {
+      vizinhas(l, c, function (vl, vc) {
+        if (!celulas[vl][vc].revelada) fila.push([vl, vc]);
+      });
+    }
+  }
+  if (!abertas) return 0;
+  var pontos = abertas * PONTOS_CASA;
+  score += pontos;
+  pontosCasasFase += pontos;
+  casasReveladasTotal += abertas;
+  somCavar(abertas);
+  textoFlutuante(linha, coluna, '+' + pontos, '#ffd94d');
+  atualizarHUD();
+
+  if (reveladasSegurasFase >= totalSeguras()) {
+    completarFase();
+  } else {
+    var restantes = totalSeguras() - reveladasSegurasFase;
+    mostrarPrompt(modoBandeira
+      ? '🚩 Modo bandeira: toque onde acha que tem mina!'
+      : 'Faltam ' + restantes + ' casas seguras · 🚩 toque longo marca a mina');
+  }
+  return abertas;
+}
+
+// Coloca/remove bandeira numa casa coberta
+function alternarBandeira(linha, coluna) {
+  if (estado !== 'jogando' || !dentro(linha, coluna)) return false;
+  var celula = celulas[linha][coluna];
+  if (celula.revelada) return false;
+  iniciarAudio();
+  celula.bandeira = !celula.bandeira;
+  celula.grupoBandeira.visible = celula.bandeira;
+  if (celula.bandeira) pop(celula.grupoBandeira);
+  bandeirasFase += celula.bandeira ? 1 : -1;
+  renderer.shadowMap.needsUpdate = true;
+  somBandeira(celula.bandeira);
+  atualizarHUD();
+  mostrarPrompt(celula.bandeira
+    ? '🚩 Bandeira colocada! Faltam ' + (fase().minas - bandeirasFase) + ' minas no contador'
+    : 'Bandeira retirada.');
+  return true;
+}
+
+function completarFase() {
+  estado = 'transicao';
+  fasesCompletas = faseAtual + 1;
+  var certas = bandeirasCertasFase();
+  var pontosBandeiras = certas * PONTOS_BANDEIRA;
+  var bonusTempo = Math.max(0, fase().parTempo - Math.floor(tempoFase)) * BONUS_TEMPO_POR_SEG;
+  score += fase().base + pontosBandeiras + bonusTempo;
+  totalBase += fase().base;
+  totalBonusTempo += bonusTempo;
+  totalBandeiras += pontosBandeiras;
+  bandeirasCertasTotal += certas;
+  atualizarHUD();
+  somFase();
+  soltarConfete(faseAtual === 2 ? 170 : 90);
+  // Mostra as minas restantes com bandeirinhas de comemoração
+  for (var l = 0; l < fase().n; l++) {
+    for (var c = 0; c < fase().n; c++) {
+      if (celulas[l][c].mina && !celulas[l][c].bandeira) {
+        celulas[l][c].topo.material = MAT_TOPO_MINA;
+        celulas[l][c].malha.material = MAT_LADO_MINA;
+      }
+    }
+  }
+  var detalhe = 'Base +' + fase().base + ' · 🚩 certas ' + certas + '/' + fase().minas +
+    ' (+' + pontosBandeiras + ') · tempo +' + bonusTempo;
+  if (faseAtual < 2) {
+    mostrarAviso('⭐ Fase ' + (faseAtual + 1) + ' completa!<small>' + detalhe +
+      '<br>Próxima: ' + FASES[faseAtual + 1].n + '×' + FASES[faseAtual + 1].n +
+      ' com ' + FASES[faseAtual + 1].minas + ' minas</small>', 2300);
+    setTimeout(function () {
+      if (estado !== 'transicao') return;
+      faseAtual++;
+      prepararFase();
+      estado = 'jogando';
+      definirModo(false);
+      mostrarPrompt('Fase ' + (faseAtual + 1) + ': toque para cavar — a primeira é segura! ⛏️');
+    }, 2400);
+  } else {
+    mostrarAviso('🏆 Campo limpo!<small>' + detalhe + '</small>', 2300);
+    setTimeout(function () {
+      if (estado === 'transicao') encerrarPartida('vitoria');
+    }, 2400);
+  }
+}
+
+function explodir(linha, coluna) {
+  estado = 'transicao';
+  resultadoFinal = 'derrota';
+  faseIniciada = true;
+  bandeirasCertasTotal += bandeirasCertasFase();
+  // Revela todas as minas; bandeira errada ganha um ✖
+  for (var l = 0; l < fase().n; l++) {
+    for (var c = 0; c < fase().n; c++) {
+      var celula = celulas[l][c];
+      if (l === linha && c === coluna) {
+        celula.revelada = true;
+        celula.topo.material = MAT_TOPO_EXPLODIDA;
+        celula.malha.material = MAT_LADO_EXPLODIDA;
+        celula.grupo.position.y = -0.14;
+        pop(celula.grupo);
+      } else if (celula.mina && !celula.bandeira) {
+        celula.topo.material = MAT_TOPO_MINA;
+        celula.malha.material = MAT_LADO_MINA;
+      } else if (!celula.mina && celula.bandeira) {
+        celula.grupoBandeira.visible = false;
+        celula.topo.material = MAT_TOPO_BANDEIRA_ERRADA;
+        celula.malha.material = MAT_LADO_REVELADA;
+      }
+    }
+  }
+  renderer.shadowMap.needsUpdate = true;
+  somExplosao();
+  if (navigator.vibrate) navigator.vibrate(220);
+  textoFlutuante(linha, coluna, '💥 BOOM!', '#ff6b5e');
+  mostrarAviso('💥 Você pisou numa mina!<small>As minas restantes foram reveladas</small>', 2100);
+  atualizarHUD();
+  setTimeout(function () {
+    if (estado === 'transicao') encerrarPartida('derrota');
+  }, 2200);
+}
+
+function reiniciarFase() {
+  if (estado !== 'jogando') return;
+  iniciarAudio();
+  score = Math.max(0, score - pontosCasasFase);
+  casasReveladasTotal = Math.max(0, casasReveladasTotal - reveladasSegurasFase);
+  prepararFase();
+  definirModo(false);
+  somClique();
+  mostrarPrompt('Fase reiniciada! Toque para cavar — a primeira é segura! ⛏️');
+}
+
+function encerrarPartida(resultado) {
+  if (estado !== 'jogando' && estado !== 'transicao') return;
+  estado = 'fim';
+  resultadoFinal = resultado;
+  document.body.classList.remove('jogando');
+  destaque.visible = false;
+
+  var titulo, detalhe;
+  if (resultado === 'vitoria') {
+    titulo = '🏆 Você limpou o campo minado!';
+  } else if (resultado === 'derrota') {
+    titulo = '💥 Boom! Fim de jogo';
+  } else if (fasesCompletas > 0) {
+    titulo = '🏁 Você encerrou na fase ' + (faseAtual + 1);
+  } else {
+    titulo = '🏁 Você encerrou sem fechar fase';
+  }
+  detalhe = 'Casas ' + casasReveladasTotal + ' × ' + PONTOS_CASA +
+    (fasesCompletas > 0
+      ? ' · base ' + totalBase + ' · 🚩 ' + totalBandeiras + ' · tempo ' + totalBonusTempo
+      : ' · feche uma fase para somar base, bandeiras e bônus');
+  somFim(resultado === 'vitoria');
+  if (score > recorde) {
+    recorde = score;
+    try { localStorage.setItem(CHAVE_RECORDE, String(recorde)); } catch (e) {}
+  }
+
+  el('fim-titulo').textContent = titulo;
+  el('score-final').textContent = score;
+  el('fim-detalhe').textContent = detalhe;
+  el('fim-fases').textContent = fasesCompletas + '/3';
+  el('fim-casas').textContent = casasReveladasTotal;
+  el('fim-bandeiras').textContent = bandeirasCertasTotal;
+  el('fim-tempo').textContent = formatarTempo(tempoPartida);
+  try { el('campo-nome').value = localStorage.getItem(CHAVE_NOME) || ''; } catch (e) {}
+  el('btn-salvar').disabled = false;
+  el('msg-salvar').textContent = '';
+  salvo = false;
+  atualizarHUD();
+  carregarRanking(el('ranking-fim'));
+  setTimeout(function () { if (estado === 'fim') el('tela-fim').classList.remove('oculta'); }, 700);
+}
+
+// Apoio a testes automatizados (não aparece para o jogador):
+// partida já na fase indicada, com as minas nas casas dadas [[l,c],...].
+function carregarCenario(faseIndice, minas) {
+  faseAtual = faseIndice;
+  fasesCompletas = faseIndice;
+  score = 0;
+  casasReveladasTotal = 0;
+  bandeirasCertasTotal = 0;
+  tempoPartida = 0;
+  totalBase = 0; totalBonusTempo = 0; totalBandeiras = 0;
+  resultadoFinal = '';
+  estado = 'jogando';
+  document.body.classList.add('jogando');
+  el('tela-inicio').classList.add('oculta');
+  el('tela-fim').classList.add('oculta');
+  definirModo(false);
+  prepararFase();
+  minas.forEach(function (pos) { celulas[pos[0]][pos[1]].mina = true; });
+  calcularNumeros();
+  minasPosicionadas = true;
+  mostrarPrompt('Toque numa casa para cavar! ⛏️');
+}
+
+/* ================= Ranking (Firebase com fallback local) ================= */
+function lerLocal() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_LOCAL)) || []; }
+  catch (e) { return []; }
+}
+function gravarLocal(lista) {
+  try { localStorage.setItem(CHAVE_LOCAL, JSON.stringify(lista.slice(0, 50))); } catch (e) {}
+}
+function ordenar(lista) {
+  return lista
+    .filter(function (e) { return e && typeof e.s === 'number' && e.n; })
+    .sort(function (a, b) { return b.s - a.s; })
+    .slice(0, 10);
+}
+function mostrarRanking(ol, lista) {
+  ol.innerHTML = '';
+  if (!lista.length) {
+    var vazio = document.createElement('li');
+    vazio.className = 'vazio';
+    vazio.textContent = 'Nenhuma pontuação ainda. Seja o primeiro!';
+    ol.appendChild(vazio);
+    return;
+  }
+  lista.forEach(function (entrada, i) {
+    var li = document.createElement('li');
+    var pos = document.createElement('span'); pos.className = 'pos'; pos.textContent = (i + 1) + 'º';
+    var nome = document.createElement('span'); nome.className = 'nome';
+    nome.textContent = String(entrada.n).slice(0, 20);
+    var pontos = document.createElement('span'); pontos.className = 'pontos';
+    pontos.textContent = entrada.s;
+    li.appendChild(pos); li.appendChild(nome); li.appendChild(pontos);
+    ol.appendChild(li);
+  });
+}
+function carregarRanking(ol) {
+  fetch(URL_RANKING + '?orderBy="s"&limitToLast=10')
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (dados) {
+      var lista = dados ? Object.keys(dados).map(function (k) { return dados[k]; }) : [];
+      mostrarRanking(ol, ordenar(lista));
+    })
+    .catch(function () { mostrarRanking(ol, ordenar(lerLocal())); });
+}
+function salvarRanking() {
+  if (salvo) return;
+  var nome = (el('campo-nome').value || '').trim().toUpperCase().slice(0, 20) || 'JOGADOR';
+  el('campo-nome').value = nome;
+  try { localStorage.setItem(CHAVE_NOME, nome); } catch (e) {}
+  salvo = true;
+  el('btn-salvar').disabled = true;
+  el('msg-salvar').textContent = 'Salvando…';
+
+  // t SEMPRE string (a regra do Firebase valida string ≤ 20)
+  var entrada = { n: nome, s: score, d: Date.now(), t: String(Math.round(tempoPartida)) };
+  fetch(URL_RANKING, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entrada)
+  })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function () {
+      el('msg-salvar').textContent = '✅ Pontuação salva no ranking!';
+      carregarRanking(el('ranking-fim'));
+      carregarRanking(el('ranking-inicio'));
+    })
+    .catch(function () {
+      // Board ainda bloqueado pelas regras: guarda no aparelho, sem erro visível
+      var lista = lerLocal();
+      lista.push(entrada);
+      lista.sort(function (a, b) { return b.s - a.s; });
+      gravarLocal(lista);
+      el('msg-salvar').textContent = '✅ Pontuação salva neste aparelho!';
+      mostrarRanking(el('ranking-fim'), ordenar(lerLocal()));
+      mostrarRanking(el('ranking-inicio'), ordenar(lerLocal()));
+    });
+}
+
+/* ================= Entrada: toque, toque longo, mouse e teclado ================= */
+var raio = new THREE.Raycaster();
+function celulaSobPonteiro(e) {
+  var ndc = new THREE.Vector2(
+    (e.clientX / innerWidth) * 2 - 1,
+    -(e.clientY / innerHeight) * 2 + 1);
+  raio.setFromCamera(ndc, camera);
+  var malhas = [];
+  for (var l = 0; l < fase().n; l++)
+    for (var c = 0; c < fase().n; c++) malhas.push(celulas[l][c].malha);
+  var acertos = raio.intersectObjects(malhas, false);
+  if (acertos.length) {
+    return { linha: acertos[0].object.userData.linha,
+             coluna: acertos[0].object.userData.coluna };
+  }
+  // Toque entre blocos: casa mais próxima no plano do tabuleiro
+  var plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.28);
+  var ponto = new THREE.Vector3();
+  if (raio.ray.intersectPlane(plano, ponto)) {
+    var meio = (fase().n - 1) / 2;
+    var coluna = Math.round(ponto.x + meio);
+    var linha = Math.round(ponto.z + meio);
+    if (dentro(linha, coluna)) return { linha: linha, coluna: coluna };
+  }
+  return null;
+}
+function mostrarDestaque(linha, coluna) {
+  var pos = posicaoCelula(linha, coluna);
+  destaque.position.set(pos.x, 0.02, pos.z);
+  destaque.visible = estado === 'jogando';
+}
+
+// Toque curto cava (ou marca, no modo bandeira); toque longo sempre
+// marca/desmarca bandeira; botão direito também marca.
+var toque = null; // {linha, coluna, x0, y0, timer, longo}
+renderer.domElement.addEventListener('pointerdown', function (e) {
+  e.preventDefault();
+  iniciarAudio();
+  if (estado !== 'jogando') return;
+  if (e.button === 2) return; // botão direito tratado no contextmenu
+  var alvo = celulaSobPonteiro(e);
+  if (!alvo) return;
+  mostrarDestaque(alvo.linha, alvo.coluna);
+  toque = { linha: alvo.linha, coluna: alvo.coluna, x0: e.clientX, y0: e.clientY,
+            longo: false, timer: null };
+  toque.timer = setTimeout(function () {
+    if (!toque) return;
+    toque.longo = true;
+    if (navigator.vibrate) navigator.vibrate(35);
+    alternarBandeira(toque.linha, toque.coluna);
+  }, 450);
+});
+renderer.domElement.addEventListener('pointermove', function (e) {
+  if (toque && Math.abs(e.clientX - toque.x0) + Math.abs(e.clientY - toque.y0) > 26) {
+    clearTimeout(toque.timer);
+    toque = null;
+    return;
+  }
+  if (e.pointerType === 'mouse' && estado === 'jogando' && !toque) {
+    var alvo = celulaSobPonteiro(e);
+    if (alvo) mostrarDestaque(alvo.linha, alvo.coluna);
+    else destaque.visible = false;
+  }
+});
+function soltarToque(e) {
+  if (!toque) return;
+  var atual = toque;
+  toque = null;
+  clearTimeout(atual.timer);
+  if (atual.longo || estado !== 'jogando') return;
+  if (modoBandeira) alternarBandeira(atual.linha, atual.coluna);
+  else revelarCelula(atual.linha, atual.coluna);
+}
+renderer.domElement.addEventListener('pointerup', soltarToque);
+renderer.domElement.addEventListener('pointercancel', function () {
+  if (toque) clearTimeout(toque.timer);
+  toque = null;
+});
+renderer.domElement.addEventListener('contextmenu', function (e) {
+  e.preventDefault();
+  if (estado !== 'jogando') return;
+  iniciarAudio();
+  var alvo = celulaSobPonteiro(e);
+  if (alvo) alternarBandeira(alvo.linha, alvo.coluna);
+});
+
+addEventListener('keydown', function (e) {
+  if (estado !== 'jogando') return;
+  var moveu = true;
+  if (e.key === 'ArrowLeft') cursorColuna = Math.max(0, cursorColuna - 1);
+  else if (e.key === 'ArrowRight') cursorColuna = Math.min(fase().n - 1, cursorColuna + 1);
+  else if (e.key === 'ArrowUp') cursorLinha = Math.max(0, cursorLinha - 1);
+  else if (e.key === 'ArrowDown') cursorLinha = Math.min(fase().n - 1, cursorLinha + 1);
+  else moveu = false;
+  if (moveu) {
+    e.preventDefault();
+    tecladoAtivo = true;
+    mostrarDestaque(cursorLinha, cursorColuna);
+    somClique();
+    return;
+  }
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    tecladoAtivo = true;
+    mostrarDestaque(cursorLinha, cursorColuna);
+    if (modoBandeira) alternarBandeira(cursorLinha, cursorColuna);
+    else revelarCelula(cursorLinha, cursorColuna);
+  } else if (e.key === 'f' || e.key === 'F') {
+    tecladoAtivo = true;
+    mostrarDestaque(cursorLinha, cursorColuna);
+    alternarBandeira(cursorLinha, cursorColuna);
+  } else if (e.key === 'b' || e.key === 'B') {
+    definirModo(!modoBandeira);
+    mostrarPrompt(modoBandeira ? '🚩 Modo bandeira ligado!' : '⛏️ Modo cavar ligado!');
+  }
+});
+
+/* ================= Botões ================= */
+el('btn-jogar').addEventListener('click', novaPartida);
+el('btn-denovo').addEventListener('click', novaPartida);
+el('btn-modo-cavar').addEventListener('click', function () {
+  iniciarAudio(); definirModo(false); somClique();
+  mostrarPrompt('⛏️ Modo cavar: toque numa casa para revelar!');
+});
+el('btn-modo-bandeira').addEventListener('click', function () {
+  iniciarAudio(); definirModo(true); somClique();
+  mostrarPrompt('🚩 Modo bandeira: toque onde acha que tem mina!');
+});
+el('btn-reiniciar').addEventListener('click', reiniciarFase);
+el('btn-encerrar').addEventListener('click', function () { encerrarPartida('encerramento'); });
+el('btn-som').addEventListener('click', function () {
+  somLigado = !somLigado;
+  this.textContent = somLigado ? '🔊' : '🔇';
+  if (somLigado) iniciarAudio();
+});
+el('btn-salvar').addEventListener('click', salvarRanking);
+el('btn-sair').addEventListener('click', function () { location.href = '../../'; });
+el('btn-sair-fim').addEventListener('click', function () { location.href = '../../'; });
+el('campo-nome').addEventListener('keydown', function (e) { if (e.key === 'Enter') salvarRanking(); });
+
+/* ================= Câmera =================
+   Afasta (ângulo fixo de ~50°) até o tabuleiro inteiro caber na
+   largura e entre o HUD (topo) e prompt/modo/botões (embaixo). */
+function ajustarCamera() {
+  var aspecto = innerWidth / innerHeight;
+  camera.aspect = aspecto;
+  camera.fov = aspecto < 1 ? 46 : 42;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  var retrato = aspecto < 1.05;
+  var limX = 0.97;
+  var limTopo = retrato ? 0.72 : 0.74;
+  var limBaixo = retrato ? -0.52 : -0.64;
+  if (!retrato && innerHeight <= 600) {
+    limTopo = 1 - 2 * 62 / innerHeight;
+    limBaixo = -1 + 2 * 88 / innerHeight;
+  }
+  var metade = fase().n / 2 + 0.55;
+  var cantos = [];
+  [-metade, metade].forEach(function (x) {
+    [-metade, metade].forEach(function (z) {
+      cantos.push(new THREE.Vector3(x, 0.3, z));
+      cantos.push(new THREE.Vector3(x, -0.85, z));
+    });
+  });
+  var elevacao = 50 * Math.PI / 180;
+  var dist = 12;
+  var alvoZ = 0.4;
+  function projetar() {
+    cameraBase.set(0, dist * Math.sin(elevacao), dist * Math.cos(elevacao) + alvoZ);
+    alvoCamera.set(0, 0, alvoZ);
+    camera.position.copy(cameraBase);
+    camera.lookAt(alvoCamera);
+    camera.updateMatrixWorld();
+    var maxX = 0, minY = Infinity, maxY = -Infinity;
+    cantos.forEach(function (canto) {
+      var v = canto.clone().project(camera);
+      maxX = Math.max(maxX, Math.abs(v.x));
+      minY = Math.min(minY, v.y);
+      maxY = Math.max(maxY, v.y);
+    });
+    return { maxX: maxX, minY: minY, maxY: maxY };
+  }
+  for (var i = 0; i < 110; i++) {
+    var p = projetar();
+    if (p.maxX <= limX && (p.maxY - p.minY) <= (limTopo - limBaixo)) break;
+    dist *= 1.025;
+  }
+  for (var j = 0; j < 16; j++) {
+    var q = projetar();
+    var centro = (q.maxY + q.minY) / 2;
+    var desejado = (limTopo + limBaixo) / 2;
+    var diferenca = desejado - centro;
+    if (Math.abs(diferenca) < 0.004) break;
+    alvoZ += diferenca * dist * 0.55;
+  }
+  projetar();
+}
+addEventListener('resize', ajustarCamera);
+
+/* ================= Loop principal ================= */
+function animar() {
+  requestAnimationFrame(animar);
+  var agora = performance.now();
+  var dt = ultimoRelogio ? Math.min(0.05, (agora - ultimoRelogio) / 1000) : 0;
+  if (estado === 'jogando' && faseIniciada && ultimoRelogio) {
+    var decorrido = (agora - ultimoRelogio) / 1000;
+    tempoPartida += decorrido;
+    tempoFase += decorrido;
+    el('hud-tempo').textContent = formatarTempo(tempoPartida);
+  }
+  ultimoRelogio = agora;
+  atualizarPops(agora);
+  atualizarConfetes(agora, dt);
+  nuvens.forEach(function (nuvem) {
+    nuvem.position.x += nuvem.userData.velocidade * dt;
+    if (nuvem.position.x > 24) nuvem.position.x = -24;
+  });
+  // Vitrine na tela inicial/fim: câmera balançando devagar
+  if (estado === 'inicio' || estado === 'fim') {
+    camera.position.x = cameraBase.x + Math.sin(agora / 4500) * 1.4;
+    camera.position.y = cameraBase.y + Math.sin(agora / 6000) * 0.35;
+    camera.position.z = cameraBase.z;
+    camera.lookAt(alvoCamera);
+  } else {
+    camera.position.copy(cameraBase);
+    camera.lookAt(alvoCamera);
+  }
+  renderer.render(cena, camera);
+}
+
+/* ================= Começo ================= */
+faseAtual = 0;
+prepararFase();
+ajustarCamera();
+atualizarHUD();
+carregarRanking(el('ranking-inicio'));
+animar();
+</script>
+</body>
+</html>
