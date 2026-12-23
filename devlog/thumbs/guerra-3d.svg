@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <radialGradient id="feltro" cx="0.5" cy="0.42" r="0.75">
+      <stop offset="0" stop-color="#1d4e89"/>
+      <stop offset="0.65" stop-color="#143a6b"/>
+      <stop offset="1" stop-color="#0a1226"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#feltro)"/>
+  <ellipse cx="320" cy="168" rx="292" ry="142" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="5"/>
+  <ellipse cx="320" cy="168" rx="222" ry="104" fill="none" stroke="rgba(255,217,77,.3)" stroke-width="3"/>
+  <line x1="60" y1="168" x2="580" y2="168" stroke="rgba(255,255,255,.2)" stroke-width="4" stroke-dasharray="16 12"/>
+<g transform="translate(88,84) rotate(-8) scale(0.82)">
+  <rect x="-52" y="-73" width="104" height="146" rx="12" fill="#ffffff" stroke="#c9d1d9" stroke-width="3"/>
+  <rect x="-43" y="-64" width="86" height="128" rx="9" fill="#b91c2e"/>
+  <rect x="-33" y="-54" width="66" height="108" rx="7" fill="none" stroke="#ffd94d" stroke-width="3"/>
+</g>
+<g transform="translate(552,84) rotate(8) scale(0.82)">
+  <rect x="-52" y="-73" width="104" height="146" rx="12" fill="#ffffff" stroke="#c9d1d9" stroke-width="3"/>
+  <rect x="-43" y="-64" width="86" height="128" rx="9" fill="#b91c2e"/>
+  <rect x="-33" y="-54" width="66" height="108" rx="7" fill="none" stroke="#ffd94d" stroke-width="3"/>
+</g>
+<g transform="translate(88,262) rotate(8) scale(0.82)">
+  <rect x="-52" y="-73" width="104" height="146" rx="12" fill="#ffffff" stroke="#c9d1d9" stroke-width="3"/>
+  <rect x="-43" y="-64" width="86" height="128" rx="9" fill="#1d4ed8"/>
+  <rect x="-33" y="-54" width="66" height="108" rx="7" fill="none" stroke="#ffd94d" stroke-width="3"/>
+</g>
+<g transform="translate(552,262) rotate(-8) scale(0.82)">
+  <rect x="-52" y="-73" width="104" height="146" rx="12" fill="#ffffff" stroke="#c9d1d9" stroke-width="3"/>
+  <rect x="-43" y="-64" width="86" height="128" rx="9" fill="#1d4ed8"/>
+  <rect x="-33" y="-54" width="66" height="108" rx="7" fill="none" stroke="#ffd94d" stroke-width="3"/>
+</g>
+<g transform="translate(142,196) rotate(-10) scale(0.52)">
+  <rect x="-52" y="-73" width="104" height="146" rx="12" fill="#ffffff" stroke="#c9d1d9" stroke-width="3"/>
+  <rect x="-43" y="-64" width="86" height="128" rx="9" fill="#1d4ed8"/>
+  <rect x="-33" y="-54" width="66" height="108" rx="7" fill="none" stroke="#ffd94d" stroke-width="3"/>
+</g>
+<g transform="translate(446,140) rotate(-10) scale(0.52)">
+  <rect x="-52" y="-73" width="104" height="146" rx="12" fill="#ffffff" stroke="#c9d1d9" stroke-width="3"/>
+  <rect x="-43" y="-64" width="86" height="128" rx="9" fill="#b91c2e"/>
+  <rect x="-33" y="-54" width="66" height="108" rx="7" fill="none" stroke="#ffd94d" stroke-width="3"/>
+</g>
+<g transform="translate(168,196) rotate(0) scale(0.52)">
+  <rect x="-52" y="-73" width="104" height="146" rx="12" fill="#ffffff" stroke="#c9d1d9" stroke-width="3"/>
+  <rect x="-43" y="-64" width="86" height="128" rx="9" fill="#1d4ed8"/>
+  <rect x="-33" y="-54" width="66" height="108" rx="7" fill="none" stroke="#ffd94d" stroke-width="3"/>
+</g>
+<g transform="translate(472,140) rotate(0) scale(0.52)">
+  <rect x="-52" y="-73" width="104" height="146" rx="12" fill="#ffffff" stroke="#c9d1d9" stroke-width="3"/>
+  <rect x="-43" y="-64" width="86" height="128" rx="9" fill="#b91c2e"/>
+  <rect x="-33" y="-54" width="66" height="108" rx="7" fill="none" stroke="#ffd94d" stroke-width="3"/>
+</g>
+<g transform="translate(194,196) rotate(10) scale(0.52)">
+  <rect x="-52" y="-73" width="104" height="146" rx="12" fill="#ffffff" stroke="#c9d1d9" stroke-width="3"/>
+  <rect x="-43" y="-64" width="86" height="128" rx="9" fill="#1d4ed8"/>
+  <rect x="-33" y="-54" width="66" height="108" rx="7" fill="none" stroke="#ffd94d" stroke-width="3"/>
+</g>
+<g transform="translate(498,140) rotate(10) scale(0.52)">
+  <rect x="-52" y="-73" width="104" height="146" rx="12" fill="#ffffff" stroke="#c9d1d9" stroke-width="3"/>
+  <rect x="-43" y="-64" width="86" height="128" rx="9" fill="#b91c2e"/>
+  <rect x="-33" y="-54" width="66" height="108" rx="7" fill="none" stroke="#ffd94d" stroke-width="3"/>
+</g>
+<g transform="translate(258,196) rotate(-7)">
+  <rect x="-62" y="-87" width="124" height="174" rx="14" fill="#fff7dd" stroke="#e8a812" stroke-width="5"/>
+  <text x="-44" y="-48" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="36" font-weight="900" fill="#17202b">A</text>
+  <text x="-44" y="-14" text-anchor="middle" font-size="32" font-weight="900" fill="#17202b">♣</text>
+  <text x="8" y="52" text-anchor="middle" font-size="86" font-weight="900" fill="#17202b">♣</text>
+  <text x="0" y="-52" text-anchor="middle" font-size="30" font-weight="900" fill="#e8a812">★</text>
+</g>
+<g transform="translate(384,140) rotate(7)">
+  <rect x="-62" y="-87" width="124" height="174" rx="14" fill="#ffffff" stroke="#c9d1d9" stroke-width="3"/>
+  <text x="-44" y="-48" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="36" font-weight="900" fill="#c81e2b">K</text>
+  <text x="-44" y="-14" text-anchor="middle" font-size="32" font-weight="900" fill="#c81e2b">♥</text>
+  <text x="8" y="52" text-anchor="middle" font-size="86" font-weight="900" fill="#c81e2b">♥</text>
+  
+</g>
+  <text x="320" y="342" text-anchor="middle" font-family="Inter, Arial, sans-serif"
+        font-size="37" font-weight="900" fill="#ffd94d" stroke="#0a1226" stroke-width="7"
+        paint-order="stroke">GUERRA DE CARTAS 3D</text>
+</svg>

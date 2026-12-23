@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f9be0"/>
+      <stop offset="0.7" stop-color="#8fd0f5"/>
+      <stop offset="1" stop-color="#e6f7ff"/>
+    </linearGradient>
+    <linearGradient id="grama" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#57b368"/>
+      <stop offset="1" stop-color="#2e7d46"/>
+    </linearGradient>
+    <polygon id="estrela" points="0,-20 5,-7 19,-6 8,3 12,17 0,9 -12,17 -8,3 -19,-6 -5,-7"/>
+    <g id="nuvem" fill="#ffffff" opacity="0.95">
+      <ellipse cx="0" cy="0" rx="42" ry="17"/>
+      <ellipse cx="-26" cy="6" rx="28" ry="13"/>
+      <ellipse cx="27" cy="6" rx="30" ry="14"/>
+    </g>
+    <g id="arvore">
+      <rect x="-6" y="-34" width="12" height="38" rx="4" fill="#7a5230"/>
+      <circle cx="0" cy="-58" r="34" fill="#2e9e57"/>
+      <circle cx="-26" cy="-40" r="23" fill="#37b564"/>
+      <circle cx="26" cy="-42" r="24" fill="#27854a"/>
+      <circle cx="2" cy="-82" r="22" fill="#3cb96b"/>
+    </g>
+    <g id="predio">
+      <rect x="-34" y="-150" width="68" height="150" fill="#c96f4a"/>
+      <rect x="-38" y="-160" width="76" height="12" rx="3" fill="#5a4a42"/>
+      <g fill="#ffe9a8">
+        <rect x="-24" y="-134" width="14" height="18"/><rect x="2" y="-134" width="14" height="18"/>
+        <rect x="-24" y="-100" width="14" height="18"/><rect x="2" y="-100" width="14" height="18"/>
+        <rect x="-24" y="-66" width="14" height="18"/>
+      </g>
+      <g fill="#3a5a74">
+        <rect x="2" y="-66" width="14" height="18"/>
+        <rect x="-24" y="-32" width="14" height="18"/><rect x="2" y="-32" width="14" height="18"/>
+      </g>
+    </g>
+    <g id="moeda">
+      <circle r="15" fill="#ffd94d" stroke="#d9a400" stroke-width="4"/>
+      <circle r="8" fill="#ffe98a"/>
+    </g>
+    <g id="passaro">
+      <ellipse cx="0" cy="0" rx="17" ry="12" fill="#3a7bd5"/>
+      <ellipse cx="3" cy="4" rx="12" ry="8" fill="#ffffff"/>
+      <circle cx="16" cy="-8" r="10" fill="#3a7bd5"/>
+      <polygon points="24,-10 38,-6 24,-2" fill="#ffb03a"/>
+      <circle cx="19" cy="-10" r="2.6" fill="#14202e"/>
+      <path d="M-4 -6 Q-24 -30 -44 -26 Q-26 -10 -8 2 Z" fill="#2c62ad"/>
+      <polygon points="-16,-2 -36,-10 -32,6" fill="#2c62ad"/>
+    </g>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#ceu)"/>
+
+  <!-- sol, nuvens e pássaros ao fundo -->
+  <circle cx="70" cy="52" r="38" fill="#fff6c8" opacity="0.45"/>
+  <circle cx="70" cy="52" r="25" fill="#ffe98a"/>
+  <use href="#nuvem" transform="translate(250,48) scale(0.8)"/>
+  <use href="#nuvem" transform="translate(500,76) scale(0.62)"/>
+  <g stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M368 52 Q380 40 392 52 Q404 40 416 52"/>
+    <path d="M150 96 Q159 87 168 96 Q177 87 186 96"/>
+  </g>
+
+  <!-- prédios da cidade ao fundo -->
+  <use href="#predio" transform="translate(52,262) scale(0.92)"/>
+  <use href="#predio" transform="translate(596,258) scale(1.05)"/>
+  <g transform="translate(150,252) scale(0.72)">
+    <rect x="-34" y="-150" width="68" height="150" fill="#8fa8bc"/>
+    <rect x="-38" y="-160" width="76" height="12" rx="3" fill="#5a4a42"/>
+    <g fill="#2e4a62">
+      <rect x="-24" y="-134" width="14" height="18"/><rect x="2" y="-134" width="14" height="18"/>
+      <rect x="-24" y="-100" width="14" height="18"/><rect x="2" y="-66" width="14" height="18"/>
+      <rect x="-24" y="-32" width="14" height="18"/><rect x="2" y="-32" width="14" height="18"/>
+    </g>
+    <rect x="2" y="-100" width="14" height="18" fill="#ffe9a8"/>
+    <rect x="-24" y="-66" width="14" height="18" fill="#ffe9a8"/>
+  </g>
+
+  <!-- parque: grama, avenida e canteiros -->
+  <rect y="246" width="640" height="114" fill="url(#grama)"/>
+  <polygon points="262,360 378,360 342,246 298,246" fill="#e8dcc0"/>
+  <polygon points="316,360 324,360 322,246 318,246" fill="#ffffff" opacity="0.85"/>
+  <g>
+    <circle cx="120" cy="322" r="6" fill="#ff5a8a"/><circle cx="150" cy="336" r="6" fill="#ffd94d"/>
+    <circle cx="96" cy="342" r="6" fill="#ffffff"/><circle cx="196" cy="318" r="6" fill="#ff8c42"/>
+    <circle cx="470" cy="326" r="6" fill="#ffd94d"/><circle cx="512" cy="340" r="6" fill="#ff5a8a"/>
+    <circle cx="440" cy="344" r="6" fill="#ffffff"/><circle cx="552" cy="316" r="6" fill="#ff8c42"/>
+  </g>
+  <use href="#arvore" transform="translate(112,330) scale(1.05)"/>
+  <use href="#arvore" transform="translate(548,334) scale(1.15)"/>
+  <use href="#arvore" transform="translate(222,292) scale(0.66)"/>
+  <use href="#arvore" transform="translate(428,288) scale(0.6)"/>
+
+  <!-- balão alto à direita -->
+  <g transform="translate(520,118)">
+    <path d="M0 -52 Q40 -52 40 -12 Q40 22 12 38 L-12 38 Q-40 22 -40 -12 Q-40 -52 0 -52 Z" fill="#e23a2e"/>
+    <path d="M-14 -50 Q-24 -20 -12 38 L0 38 L0 -52 Q-7 -52 -14 -50 Z" fill="#ffffff"/>
+    <path d="M14 -50 Q24 -20 12 38 L0 38 L0 -52 Q7 -52 14 -50 Z" fill="#ffb03a"/>
+    <line x1="-11" y1="38" x2="-13" y2="56" stroke="#6a5230" stroke-width="3"/>
+    <line x1="11" y1="38" x2="13" y2="56" stroke="#6a5230" stroke-width="3"/>
+    <rect x="-16" y="56" width="32" height="24" rx="3" fill="#9a6a3e"/>
+    <rect x="-19" y="52" width="38" height="8" rx="3" fill="#7a5230"/>
+  </g>
+
+  <!-- argola, moedas e estrela -->
+  <g transform="translate(452,196)">
+    <circle r="34" fill="none" stroke="#ff8c1a" stroke-width="10"/>
+    <circle r="34" fill="none" stroke="#ffe98a" stroke-width="3" stroke-dasharray="4 14"/>
+  </g>
+  <use href="#moeda" transform="translate(196,196)"/>
+  <use href="#moeda" transform="translate(238,222) scale(0.85)"/>
+  <use href="#estrela" transform="translate(150,150)" fill="#ffd94d" stroke="#d9a400" stroke-width="3"/>
+  <use href="#passaro" transform="translate(392,104)"/>
+
+  <!-- rastro do vento -->
+  <g stroke="#ffffff" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.8">
+    <path d="M96 252 Q170 232 238 240"/>
+    <path d="M120 282 Q186 266 246 270"/>
+  </g>
+
+  <!-- avião de papel no centro -->
+  <g transform="translate(320,196)">
+    <ellipse cx="4" cy="66" rx="86" ry="12" fill="#1d5c34" opacity="0.28"/>
+    <!-- asa esquerda (cima) -->
+    <polygon points="118,-34 -112,34 -58,44" fill="#ffffff"/>
+    <!-- asa direita (cima) -->
+    <polygon points="118,-34 -40,66 -58,44" fill="#eef4fa"/>
+    <!-- parte de baixo das asas -->
+    <polygon points="118,-34 -58,44 -84,58" fill="#dfe9f2"/>
+    <!-- quilha -->
+    <polygon points="118,-34 -84,58 -52,78" fill="#cddce9"/>
+    <!-- linhas de dobra -->
+    <path d="M118 -34 L-58 44" stroke="#b9cbdd" stroke-width="3" fill="none"/>
+    <path d="M118 -34 L-84 58" stroke="#a9bfd4" stroke-width="3" fill="none"/>
+  </g>
+</svg>

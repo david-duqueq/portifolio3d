@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Guerra de Cartas 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; }
+  body { font-family:'Inter', system-ui, sans-serif; background:#0a1226; color:#fff; }
+  #cena { position:fixed; inset:0; }
+  #cena canvas { display:block; touch-action:none; }
+
+  #hud {
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:none; align-items:stretch; justify-content:center; gap:8px; flex-wrap:nowrap;
+    padding:10px 12px; pointer-events:none;
+  }
+  body.jogando #hud { display:flex; }
+  .hud-caixa {
+    background:rgba(10,22,48,.92); border:1px solid rgba(255,255,255,.22);
+    border-radius:14px; padding:7px 14px; text-align:center; min-width:92px;
+  }
+  .hud-caixa .rotulo { font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#a9c6ff; }
+  .hud-caixa .valor { font-size:24px; font-weight:900; line-height:1.15; }
+  #hud-rodada { color:#ffd94d; font-size:19px; padding-top:3px; }
+
+  #info-mao {
+    position:fixed; left:50%; top:76px; transform:translateX(-50%);
+    z-index:11; pointer-events:none; display:none; text-align:center;
+    font-size:clamp(11px,2.2vw,15px); font-weight:800; max-width:96vw; white-space:nowrap;
+    background:rgba(10,22,48,.88); padding:5px 16px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.28); text-shadow:0 2px 8px rgba(0,0,0,.6);
+  }
+  body.jogando #info-mao { display:block; }
+  #info-mao b { color:#ffd94d; }
+
+  #prompt {
+    position:fixed; left:50%; top:116px; transform:translateX(-50%);
+    z-index:14; pointer-events:none; text-align:center; display:none;
+    font-size:clamp(13px,2.6vw,19px); max-width:94vw; font-weight:900; white-space:nowrap;
+    text-shadow:0 3px 14px rgba(0,0,0,.7);
+    background:rgba(10,22,48,.9); padding:7px 20px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.3);
+  }
+  body.jogando #prompt { display:block; }
+
+  #acoes {
+    position:fixed; left:50%; bottom:66px; transform:translateX(-50%);
+    z-index:15; display:none; gap:10px; justify-content:center; align-items:center;
+    min-height:56px; width:max-content; max-width:98vw;
+  }
+  body.jogando #acoes { display:flex; }
+  #btn-virar {
+    border:none; cursor:pointer; font-family:inherit; color:#fff;
+    font-size:clamp(16px,4.4vw,21px); font-weight:900; padding:15px 30px;
+    border-radius:999px; touch-action:manipulation;
+    background:linear-gradient(180deg,#e63946,#9f1239);
+    box-shadow:0 8px 22px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .08s, filter .15s, opacity .15s;
+  }
+  #btn-virar:hover { filter:brightness(1.12); }
+  #btn-virar:active { transform:scale(.96); }
+  #btn-virar:disabled { opacity:.45; cursor:default; filter:none; transform:none; }
+  #btn-virar.guerra { background:linear-gradient(180deg,#f97316,#c2410c); }
+
+  #aviso {
+    position:fixed; left:50%; top:36%; transform:translate(-50%,-50%) scale(.9);
+    z-index:16; pointer-events:none; text-align:center; opacity:0;
+    font-size:clamp(22px,6.2vw,50px); font-weight:900;
+    text-shadow:0 3px 16px rgba(0,0,0,.7); transition:opacity .25s, transform .25s;
+    max-width:94vw;
+    background:rgba(10,22,48,.94); padding:14px 34px; border-radius:22px;
+    border:2px solid rgba(255,217,77,.8);
+  }
+  #aviso.mostrar { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #aviso small { display:block; font-size:clamp(14px,3.4vw,20px); font-weight:700; color:#cfe0ff; margin-top:4px; }
+
+  .tela {
+    position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+    padding:14px; background:radial-gradient(ellipse at center, rgba(4,8,20,.14), rgba(4,8,20,.62));
+  }
+  .tela.oculta { display:none; }
+  .painel {
+    width:min(520px, 100%); max-height:calc(100vh - 28px); overflow-y:auto;
+    background:rgba(10,22,48,.96); border:1px solid rgba(255,255,255,.18);
+    border-radius:22px; padding:26px 26px 22px; text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,.55); backdrop-filter:blur(8px);
+  }
+  .painel h1 { font-size:clamp(30px, 7.2vw, 44px); font-weight:900; letter-spacing:-.01em; color:#ffd94d; }
+  .painel h2 { font-size:clamp(24px, 6vw, 32px); font-weight:900; }
+  .como-jogar { color:#dbe7ff; font-size:15px; line-height:1.55; margin:10px 0 14px; text-align:left; }
+  .como-jogar b { color:#ffd94d; }
+  .exemplos { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:0 0 18px; }
+  .exemplos span { background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.18);
+    border-radius:999px; padding:4px 11px; font-size:13px; font-weight:700; }
+  .exemplos b { color:#ffd94d; }
+  .botao {
+    display:block; width:100%; border:none; cursor:pointer; font-family:inherit;
+    font-size:19px; font-weight:900; padding:15px 20px; border-radius:15px;
+    background:linear-gradient(180deg,#e63946,#9f1239); color:#fff;
+    box-shadow:0 8px 22px rgba(159,18,57,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .08s, filter .15s;
+  }
+  .botao:hover { filter:brightness(1.12); }
+  .botao:active { transform:scale(.97); }
+  .botao.secundario {
+    background:rgba(255,255,255,.1); box-shadow:none; border:1px solid rgba(255,255,255,.25);
+    font-size:16px; padding:12px 20px; margin-top:10px;
+  }
+  .botao:disabled { opacity:.45; cursor:default; filter:none; transform:none; }
+
+  .ranking { margin-top:20px; text-align:left; }
+  .ranking h3 { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#ffd94d; text-align:center; margin-bottom:8px; }
+  .ranking ol { list-style:none; }
+  .ranking li { display:flex; align-items:center; gap:10px; padding:6px 12px; border-radius:10px; font-size:15px; font-weight:600; }
+  .ranking li:nth-child(odd) { background:rgba(255,255,255,.06); }
+  .ranking .pos { width:26px; text-align:center; font-weight:900; color:#a9c6ff; }
+  .ranking li:nth-child(1) .pos { color:#ffd94d; }
+  .ranking li:nth-child(2) .pos { color:#e8edf5; }
+  .ranking li:nth-child(3) .pos { color:#f0a35e; }
+  .ranking .nome { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.04em; }
+  .ranking .pontos { font-weight:900; color:#ffd94d; }
+  .ranking .vazio { text-align:center; color:#a9c6ff; font-size:14px; padding:8px 0; }
+
+  .estatisticas { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:8px; margin:18px 0 6px; }
+  .estatisticas .caixa { background:rgba(255,255,255,.07); border-radius:14px; padding:12px 6px; }
+  .estatisticas .rotulo { font-size:9.5px; font-weight:800; letter-spacing:.11em; text-transform:uppercase; color:#a9c6ff; }
+  .estatisticas .valor { font-size:22px; font-weight:900; margin-top:2px; }
+  #score-final { font-size:56px; font-weight:900; color:#ffd94d; line-height:1.05; text-shadow:0 4px 24px rgba(255,180,0,.35); }
+  .rotulo-score { font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:#a9c6ff; margin-top:14px; }
+  #campo-nome {
+    width:100%; margin:16px 0 10px; padding:14px; border-radius:14px; text-align:center;
+    border:2px solid rgba(255,255,255,.25); background:rgba(0,0,0,.35); color:#fff;
+    font-family:inherit; font-size:19px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; outline:none;
+  }
+  #campo-nome:focus { border-color:#ffd94d; }
+  #msg-salvar { min-height:20px; font-size:14px; color:#37d67a; font-weight:700; margin-top:8px; }
+
+  #btn-som {
+    position:fixed; right:12px; bottom:12px; z-index:40; width:48px; height:48px;
+    border-radius:50%; border:1px solid rgba(255,255,255,.35); cursor:pointer;
+    background:rgba(10,22,48,.92); font-size:22px; line-height:1; backdrop-filter:blur(6px);
+  }
+  .btn-lateral {
+    position:fixed; right:12px; z-index:40; display:none;
+    border:1px solid rgba(255,255,255,.35); cursor:pointer; color:#fff;
+    background:rgba(10,22,48,.92); font-family:inherit; font-size:14px; font-weight:800;
+    padding:10px 16px; border-radius:999px; backdrop-filter:blur(6px);
+  }
+  #btn-desistir { bottom:138px; }
+  body.jogando .btn-lateral { display:block; }
+
+  @media (max-width:560px) {
+    .hud-caixa { min-width:0; flex:1; padding:6px 4px; border-radius:11px; }
+    .hud-caixa .valor { font-size:17px; }
+    #hud-rodada { font-size:15px; }
+    .hud-caixa .rotulo { font-size:8px; letter-spacing:.08em; }
+    #hud { gap:5px; padding:8px; }
+    #info-mao { top:62px; font-size:10px; padding:5px 10px; }
+    .painel { padding:20px 18px 16px; }
+    #prompt { top:100px; font-size:12.5px; padding:6px 12px; }
+    #acoes { bottom:64px; }
+    #btn-virar { padding:14px 24px; }
+    #btn-desistir { bottom:124px; padding:8px 12px; font-size:12px; }
+    .estatisticas .valor { font-size:18px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cena"></div>
+<div id="info-mao"></div>
+<div id="prompt"></div>
+<div id="aviso"></div>
+
+<div id="hud">
+  <div class="hud-caixa">
+    <div class="rotulo">🃏 Você</div>
+    <div class="valor" id="hud-voce">26</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Batalha</div>
+    <div class="valor" id="hud-rodada">0/60</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">🤖 Computador</div>
+    <div class="valor" id="hud-ia">26</div>
+  </div>
+  <div class="hud-caixa">
+    <div class="rotulo">Tempo</div>
+    <div class="valor" id="hud-tempo">0:00</div>
+  </div>
+</div>
+
+<div id="acoes">
+  <button id="btn-virar">🃏 Virar carta!</button>
+</div>
+
+<button class="btn-lateral" id="btn-desistir" title="Desistir da partida">🏳️ Desistir</button>
+<button id="btn-som" title="Ligar/desligar som">🔊</button>
+
+<div class="tela" id="tela-inicio">
+  <div class="painel">
+    <h1>⚔️ Guerra de Cartas 3D</h1>
+    <p class="como-jogar">O clássico jogo de <b>Guerra</b> contra o computador: o baralho de
+      <b>52 cartas</b> é dividido <b>26 a 26</b>. Toque em <b>Virar carta</b> (ou aperte
+      <b>Espaço</b>): a maior carta vence (<b>Ás</b> é a maior, <b>2</b> a menor; o naipe não
+      importa) e leva as duas para o <b>monte de ganhos</b> (à direita). Quando seu baralho
+      (à esquerda) acaba, os ganhos são <b>reembaralhados</b> e viram o novo baralho.
+      <b>Empate é GUERRA:</b> cada um põe <b>3 cartas viradas para baixo</b> no pote e vira
+      outra carta — quem vencer leva <b>tudo</b>! A partida dura no máximo <b>60 batalhas</b>
+      (a guerra da última batalha é resolvida até o fim) ou até alguém ficar <b>sem cartas</b>;
+      no limite, vence quem tiver <b>mais cartas</b>.</p>
+    <div class="exemplos">
+      <span>🏆 vitória <b>1000</b></span><span>🃏 cartas <b>10 cada</b></span>
+      <span>🎯 batalhas <b>15</b></span><span>⚔️ guerras <b>50</b></span><span>⏱️ tempo <b>até 300</b></span>
+    </div>
+    <button class="botao" id="btn-jogar">▶ Jogar</button>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-inicio"><li class="vazio">Carregando…</li></ol>
+    </div>
+  </div>
+</div>
+
+<div class="tela oculta" id="tela-fim">
+  <div class="painel">
+    <h2 id="fim-titulo">⚔️ Fim da partida!</h2>
+    <div class="rotulo-score">Sua pontuação</div>
+    <div id="score-final">0</div>
+    <div class="estatisticas">
+      <div class="caixa"><div class="rotulo">🃏 Suas cartas</div><div class="valor" id="fim-cartas">26</div></div>
+      <div class="caixa"><div class="rotulo">🎯 Batalhas vencidas</div><div class="valor" id="fim-batalhas">0</div></div>
+      <div class="caixa"><div class="rotulo">⚔️ Guerras vencidas</div><div class="valor" id="fim-guerras">0</div></div>
+      <div class="caixa"><div class="rotulo">Tempo</div><div class="valor" id="fim-tempo">0:00</div></div>
+    </div>
+    <input id="campo-nome" type="text" maxlength="20" placeholder="SEU NOME" autocomplete="off">
+    <button class="botao" id="btn-salvar">💾 Salvar no ranking</button>
+    <div id="msg-salvar"></div>
+    <div class="ranking">
+      <h3>🏆 Ranking — Top 10</h3>
+      <ol id="ranking-fim"><li class="vazio">Carregando…</li></ol>
+    </div>
+    <button class="botao" id="btn-denovo" style="margin-top:18px">🔁 Jogar de novo</button>
+    <button class="botao secundario" id="btn-sair-fim">⬅ Sair</button>
+  </div>
+</div>
+<script>
+'use strict';
+
+/* ============================================================
+   Guerra de Cartas 3D — jogo de Guerra 1×1 contra IA,
+   arquivo único. Baralho de 52 cartas dividido 26/26.
+   Cada lado tem um BARALHO (esquerda) e um MONTE DE GANHOS
+   (direita). A maior carta virada (Ás=14 ... 2; naipe não
+   importa) leva as duas cartas para o monte de ganhos do
+   vencedor. Quando o baralho de um lado acaba, o monte de
+   ganhos dele é reembaralhado e vira o novo baralho.
+   Empate = GUERRA: as cartas empatadas vão para o pote,
+   cada lado põe até 3 cartas viradas para baixo no pote
+   (guardando ao menos 1 carta para decidir, se tiver) e
+   vira uma nova carta; quem vencer leva o pote inteiro.
+   Guerras podem se repetir em cadeia. Se um lado ficar sem
+   carta para decidir a guerra, o outro leva o pote e vence;
+   se os dois ficarem sem carta, o pote é dividido carta a
+   carta entre os dois e a partida continua.
+   Fim da partida: alguém fica sem cartas (o outro tem as
+   52) OU 60 batalhas (viradas iniciais; as viradas que
+   decidem uma guerra não contam como batalha nova, então a
+   guerra da 60ª batalha é resolvida até o fim — a cadeia de
+   guerras sempre termina porque cada empate consome cartas
+   para o pote). No limite de 60, vence quem tiver mais
+   cartas; 26 a 26 é empate.
+   Conservação: baralhos + ganhos + mesa + pote = 52 sempre.
+   Pontos de RANKING:
+     vitória 1000
+     + 10 × cartas finais do jogador (máx. 52)
+     + 15 × min(batalhas vencidas, 40)
+     + 50 × min(guerras vencidas, 10)
+     + max(0, 300 − 2 × segundos)
+   Teto teórico (soma dos máximos com os tetos da fórmula):
+   1000 + 10×52 + 15×40 + 50×10 + 300 = 2920.
+   Cap sugerido p/ a regra do Firebase (board-guerra): 3000
+   (teto 2920 < cap, margem 80). Score nunca negativo.
+   ============================================================ */
+
+var URL_RANKING = 'https://david-duque-default-rtdb.firebaseio.com/board-guerra.json';
+var CHAVE_RECORDE = 'guerra3d-recorde';
+var CHAVE_NOME = 'guerra3d-nome';
+var CHAVE_LOCAL = 'guerra3d-ranking-local';
+var LIMITE_BATALHAS = 60;
+
+function el(id) { return document.getElementById(id); }
+
+/* ================= Motor de regras (puro) =================
+   Carta: {v:2..14, n:'ouros'|'espadas'|'copas'|'paus'}.
+   Lado: 1 = jogador, -1 = IA. O topo do baralho é o índice 0. */
+
+var SIMBOLO_NAIPE = { ouros: '♦', espadas: '♠', copas: '♥', paus: '♣' };
+var ROTULO_VALOR = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
+
+function rotuloValor(v) { return ROTULO_VALOR[v] || String(v); }
+function nomeCarta(carta) { return rotuloValor(carta.v) + SIMBOLO_NAIPE[carta.n]; }
+function codigoCarta(carta) {
+  return rotuloValor(carta.v) +
+    { ouros: 'O', espadas: 'E', copas: 'C', paus: 'P' }[carta.n];
+}
+function cartaDeCodigo(codigo) {
+  var naipe = { O: 'ouros', E: 'espadas', C: 'copas', P: 'paus' }[codigo.slice(-1)];
+  var r = codigo.slice(0, -1);
+  var v = { J: 11, Q: 12, K: 13, A: 14 }[r] || parseInt(r, 10);
+  return { v: v, n: naipe };
+}
+function embaralhar(cartas) {
+  for (var i = cartas.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = cartas[i]; cartas[i] = cartas[j]; cartas[j] = tmp;
+  }
+  return cartas;
+}
+function baralho52() {
+  var cartas = [];
+  for (var v = 2; v <= 14; v++) {
+    ['ouros', 'espadas', 'copas', 'paus'].forEach(function (n) {
+      cartas.push({ v: v, n: n });
+    });
+  }
+  return cartas;
+}
+
+/* Estado lógico de uma partida. */
+function novaPartidaLogica() {
+  var baralho = embaralhar(baralho52());
+  return {
+    baralho: { '1': baralho.slice(0, 26), '-1': baralho.slice(26, 52) },
+    ganhos: { '1': [], '-1': [] },
+    mesa: { '1': null, '-1': null },
+    pote: [], // {carta, dono, oculta}
+    rodada: 0, // batalhas já iniciadas (viradas iniciais)
+    emGuerra: false,
+    batalhasVencidas: 0, // do jogador (inclui as decididas em guerra)
+    guerrasVencidas: 0,  // do jogador
+    guerras: 0           // guerras declaradas na partida
+  };
+}
+function totalDe(p, lado) { return p.baralho[lado].length + p.ganhos[lado].length; }
+function totalGeral(p) {
+  return totalDe(p, 1) + totalDe(p, -1) +
+    (p.mesa[1] ? 1 : 0) + (p.mesa[-1] ? 1 : 0) + p.pote.length;
+}
+// Cartas "do jogador" para a tela de fim (inclui mesa/pote dele).
+function cartasDoJogador(p) {
+  var n = totalDe(p, 1) + (p.mesa[1] ? 1 : 0);
+  p.pote.forEach(function (item) { if (item.dono === 1) n++; });
+  return n;
+}
+function reciclar(p, lado) {
+  if (!p.baralho[lado].length && p.ganhos[lado].length) {
+    p.baralho[lado] = embaralhar(p.ganhos[lado].slice());
+    p.ganhos[lado] = [];
+    return true;
+  }
+  return false;
+}
+function tirarTopo(p, lado) {
+  reciclar(p, lado);
+  return p.baralho[lado].length ? p.baralho[lado].shift() : null;
+}
+
+/* Vira a carta do topo dos dois lados. Retorna false se a
+   virada não pode acontecer (mesa ocupada ou lado sem cartas). */
+function prepararVirada(p) {
+  if (p.mesa[1] || p.mesa[-1]) return false;
+  if (totalDe(p, 1) === 0 || totalDe(p, -1) === 0) return false;
+  p.mesa[1] = tirarTopo(p, 1);
+  p.mesa[-1] = tirarTopo(p, -1);
+  if (!p.emGuerra) p.rodada++;
+  return true;
+}
+
+/* Resolve as cartas viradas na mesa. Retorna o desfecho:
+   {tipo:'vitoria', vencedor, porGuerra, cartasGanhas}
+   {tipo:'guerra', contribuicoes:[jogador, ia]}
+   {tipo:'pote-dividido'} (os dois sem carta p/ decidir) */
+function resolverVirada(p) {
+  var a = p.mesa[1], b = p.mesa[-1];
+  if (!a || !b) return null;
+  if (a.v === b.v) {
+    // GUERRA
+    p.guerras++;
+    p.emGuerra = true;
+    p.pote.push({ carta: a, dono: 1, oculta: false });
+    p.pote.push({ carta: b, dono: -1, oculta: false });
+    p.mesa[1] = null; p.mesa[-1] = null;
+    var restoJogador = totalDe(p, 1), restoIA = totalDe(p, -1);
+    if (restoJogador === 0 && restoIA === 0) {
+      // Ninguém tem carta para decidir: divide o pote e segue.
+      p.pote.forEach(function (item, i) {
+        p.ganhos[i % 2 === 0 ? 1 : -1].push(item.carta);
+      });
+      p.pote = [];
+      p.emGuerra = false;
+      return { tipo: 'pote-dividido' };
+    }
+    if (restoJogador === 0 || restoIA === 0) {
+      // Um lado não tem carta para decidir: o outro leva o pote.
+      var vencedorSem = restoJogador === 0 ? -1 : 1;
+      var ganhasSem = p.pote.length;
+      p.pote.forEach(function (item) { p.ganhos[vencedorSem].push(item.carta); });
+      p.pote = [];
+      p.emGuerra = false;
+      if (vencedorSem === 1) { p.batalhasVencidas++; p.guerrasVencidas++; }
+      return { tipo: 'vitoria', vencedor: vencedorSem, porGuerra: true,
+               semCartas: true, cartasGanhas: ganhasSem };
+    }
+    // Cada um põe até 3 cartas viradas para baixo no pote,
+    // guardando ao menos 1 para a virada que decide.
+    var contribuicoes = [1, -1].map(function (lado) {
+      var n = Math.min(3, Math.max(0, totalDe(p, lado) - 1));
+      for (var i = 0; i < n; i++) {
+        p.pote.push({ carta: tirarTopo(p, lado), dono: lado, oculta: true });
+      }
+      return n;
+    });
+    return { tipo: 'guerra', contribuicoes: contribuicoes };
+  }
+  var vencedor = a.v > b.v ? 1 : -1;
+  var porGuerra = p.emGuerra;
+  var cartasGanhas = p.pote.length + 2;
+  p.pote.forEach(function (item) { p.ganhos[vencedor].push(item.carta); });
+  p.ganhos[vencedor].push(a, b);
+  p.pote = [];
+  p.mesa[1] = null; p.mesa[-1] = null;
+  p.emGuerra = false;
+  if (vencedor === 1) {
+    p.batalhasVencidas++;
+    if (porGuerra) p.guerrasVencidas++;
+  }
+  return { tipo: 'vitoria', vencedor: vencedor, porGuerra: porGuerra,
+           cartasGanhas: cartasGanhas };
+}
+
+/* Vencedor da partida: 1, -1, 0 (empate) ou null (continua). */
+function verificarFim(p) {
+  if (p.emGuerra) return null; // guerra em andamento decide primeiro
+  if (p.mesa[1] || p.mesa[-1]) return null;
+  var tj = totalDe(p, 1), ti = totalDe(p, -1);
+  if (tj === 0 && ti === 0) return 0;
+  if (tj === 0) return -1;
+  if (ti === 0) return 1;
+  if (p.rodada >= LIMITE_BATALHAS) return tj > ti ? 1 : tj < ti ? -1 : 0;
+  return null;
+}
+
+function pontosRanking(vitoria, cartasFinais, batalhasVencidas, guerrasVencidas, segundos) {
+  var total = 0;
+  if (vitoria) total += 1000;
+  total += 10 * Math.min(Math.max(cartasFinais, 0), 52);
+  total += 15 * Math.min(Math.max(batalhasVencidas, 0), 40);
+  total += 50 * Math.min(Math.max(guerrasVencidas, 0), 10);
+  total += Math.max(0, 300 - 2 * Math.floor(segundos));
+  return Math.max(0, Math.round(total));
+}
+
+/* Simulação de partidas completas com o motor puro (testes):
+   confere conservação e unicidade das 52 cartas a cada virada
+   e que toda partida termina dentro do limite. */
+function simularPartidas(n) {
+  var resultado = { partidas: n, vitoriasJogador: 0, vitoriasIA: 0, empates: 0,
+                    guerras: 0, partidasComGuerra: 0, rodadasMax: 0,
+                    passosMax: 0, violacoes: 0, naoTerminaram: 0 };
+  for (var i = 0; i < n; i++) {
+    var p = novaPartidaLogica();
+    var vencedor = null, passos = 0;
+    while (vencedor === null && passos < 10000) {
+      passos++;
+      if (!prepararVirada(p)) { resultado.violacoes++; break; }
+      var desfecho = resolverVirada(p);
+      if (!desfecho) { resultado.violacoes++; break; }
+      // Conservação + unicidade das 52 cartas
+      var vistas = {};
+      var conta = 0, duplicada = false;
+      [1, -1].forEach(function (lado) {
+        p.baralho[lado].concat(p.ganhos[lado]).forEach(function (c) {
+          conta++; if (vistas[codigoCarta(c)]) duplicada = true;
+          vistas[codigoCarta(c)] = true;
+        });
+        if (p.mesa[lado]) {
+          conta++; if (vistas[codigoCarta(p.mesa[lado])]) duplicada = true;
+          vistas[codigoCarta(p.mesa[lado])] = true;
+        }
+      });
+      p.pote.forEach(function (item) {
+        conta++; if (vistas[codigoCarta(item.carta)]) duplicada = true;
+        vistas[codigoCarta(item.carta)] = true;
+      });
+      if (conta !== 52 || duplicada || totalGeral(p) !== 52) resultado.violacoes++;
+      vencedor = verificarFim(p);
+    }
+    if (vencedor === null) resultado.naoTerminaram++;
+    else if (vencedor === 1) resultado.vitoriasJogador++;
+    else if (vencedor === -1) resultado.vitoriasIA++;
+    else resultado.empates++;
+    resultado.guerras += p.guerras;
+    if (p.guerras > 0) resultado.partidasComGuerra++;
+    if (p.rodada > resultado.rodadasMax) resultado.rodadasMax = p.rodada;
+    if (passos > resultado.passosMax) resultado.passosMax = passos;
+    if (p.rodada > LIMITE_BATALHAS) resultado.violacoes++;
+  }
+  return resultado;
+}
+</script>
+<script>
+'use strict';
+/* ================= Estado da partida ================= */
+var estado = 'inicio'; // inicio | jogando | fim
+var aguardando = 'nada'; // jogador | animacao | entre | nada
+var partida = novaPartidaLogica();
+var tempoPartida = 0, ultimoRelogio = 0;
+var score = 0, salvo = false, recorde = 0, vencedorFinal = null;
+var VELOCIDADE = 1; // piloto de vídeo pode acelerar
+var geracao = 0; // invalida timers de partidas/cenários anteriores
+try { recorde = parseInt(localStorage.getItem(CHAVE_RECORDE), 10) || 0; } catch (e) {}
+
+function esperar(ms, fn) {
+  var g = geracao;
+  setTimeout(function () { if (g === geracao) fn(); }, ms / VELOCIDADE);
+}
+
+/* ================= Cena 3D ================= */
+var cena = new THREE.Scene();
+cena.background = new THREE.Color(0x0a1226);
+cena.fog = new THREE.Fog(0x0a1226, 30, 58);
+var camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 100);
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+el('cena').appendChild(renderer.domElement);
+
+cena.add(new THREE.AmbientLight(0xfff2dd, 0.62));
+var luzSol = new THREE.DirectionalLight(0xffe9c4, 0.95);
+luzSol.position.set(6, 12, 10);
+luzSol.castShadow = true;
+luzSol.shadow.mapSize.set(2048, 2048);
+luzSol.shadow.camera.left = -9; luzSol.shadow.camera.right = 9;
+luzSol.shadow.camera.top = 9; luzSol.shadow.camera.bottom = -9;
+cena.add(luzSol);
+var luzPreenchimento = new THREE.DirectionalLight(0xbcd3ff, 0.32);
+luzPreenchimento.position.set(-8, 7, 6);
+cena.add(luzPreenchimento);
+
+var FX = 1; // compressão horizontal em telas estreitas
+
+/* Mesa azul-marinho com borda de madeira */
+var grupoMesa = new THREE.Group();
+cena.add(grupoMesa);
+(function montarMesa() {
+  var cnv = document.createElement('canvas');
+  cnv.width = cnv.height = 512;
+  var ctx = cnv.getContext('2d');
+  var grad = ctx.createRadialGradient(256, 256, 60, 256, 256, 256);
+  grad.addColorStop(0, '#1d4e89');
+  grad.addColorStop(0.65, '#143a6b');
+  grad.addColorStop(1, '#0c2748');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = 'rgba(255,255,255,.16)';
+  ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(256, 256, 205, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,217,77,.3)';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(256, 256, 150, 0, Math.PI * 2); ctx.stroke();
+  // Linha divisória entre os dois lados
+  ctx.strokeStyle = 'rgba(255,255,255,.2)';
+  ctx.lineWidth = 4;
+  ctx.setLineDash([16, 12]);
+  ctx.beginPath(); ctx.moveTo(46, 256); ctx.lineTo(466, 256); ctx.stroke();
+  ctx.setLineDash([]);
+  var texturaFeltro = new THREE.CanvasTexture(cnv);
+
+  var borda = new THREE.Mesh(
+    new THREE.CylinderGeometry(6.35, 6.35, 0.34, 64),
+    new THREE.MeshStandardMaterial({ color: 0x5b3a1e, roughness: 0.6 }));
+  borda.rotation.x = Math.PI / 2;
+  borda.scale.set(1, 1, 0.62);
+  borda.position.set(0, 0.05, -1.55);
+  borda.receiveShadow = true;
+  grupoMesa.add(borda);
+
+  var feltro = new THREE.Mesh(
+    new THREE.CircleGeometry(6.05, 64),
+    new THREE.MeshStandardMaterial({ map: texturaFeltro, roughness: 0.95 }));
+  feltro.scale.set(1, 0.62, 1);
+  feltro.position.set(0, 0.05, -1.35);
+  feltro.receiveShadow = true;
+  grupoMesa.add(feltro);
+})();
+
+/* Texturas das cartas (canvas): frente por carta; verso azul
+   (jogador) e vermelho (computador) */
+var cacheTexturas = {};
+function texturaFrente(carta) {
+  var chave = codigoCarta(carta);
+  if (cacheTexturas[chave]) return cacheTexturas[chave];
+  var cnv = document.createElement('canvas');
+  cnv.width = 256; cnv.height = 358;
+  var ctx = cnv.getContext('2d');
+  var vermelho = carta.n === 'copas' || carta.n === 'ouros';
+  var cor = vermelho ? '#c81e2b' : '#17202b';
+  var rotulo = rotuloValor(carta.v);
+  function retanguloArredondado(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  retanguloArredondado(3, 3, 250, 352, 26);
+  ctx.fillStyle = carta.v === 14 ? '#fff7dd' : '#ffffff';
+  ctx.fill();
+  ctx.lineWidth = carta.v === 14 ? 9 : 4;
+  ctx.strokeStyle = carta.v === 14 ? '#e8a812' : '#c9d1d9';
+  ctx.stroke();
+  ctx.fillStyle = cor;
+  ctx.textAlign = 'center';
+  ctx.font = '900 ' + (rotulo.length > 1 ? 48 : 62) + 'px Inter, Arial, sans-serif';
+  ctx.fillText(rotulo, 46, 72);
+  ctx.font = '900 54px Arial, sans-serif';
+  ctx.fillText(SIMBOLO_NAIPE[carta.n], 46, 128);
+  ctx.save();
+  ctx.translate(210, 286);
+  ctx.rotate(Math.PI);
+  ctx.font = '900 ' + (rotulo.length > 1 ? 48 : 62) + 'px Inter, Arial, sans-serif';
+  ctx.fillText(rotulo, 0, 0);
+  ctx.font = '900 54px Arial, sans-serif';
+  ctx.fillText(SIMBOLO_NAIPE[carta.n], 0, 56);
+  ctx.restore();
+  if (carta.v >= 11 && carta.v <= 13) {
+    ctx.font = '900 150px Inter, Arial, sans-serif';
+    ctx.fillText(rotulo, 128, 228);
+    ctx.font = '900 64px Arial, sans-serif';
+    ctx.fillText(SIMBOLO_NAIPE[carta.n], 128, 302);
+  } else {
+    ctx.font = '900 168px Arial, sans-serif';
+    ctx.fillText(SIMBOLO_NAIPE[carta.n], 128, 252);
+    if (carta.v === 14) {
+      ctx.fillStyle = '#e8a812';
+      ctx.font = '900 44px Arial, sans-serif';
+      ctx.fillText('★', 128, 58);
+    }
+  }
+  var textura = new THREE.CanvasTexture(cnv);
+  textura.anisotropy = 4;
+  cacheTexturas[chave] = textura;
+  return textura;
+}
+var texturasVerso = {};
+function obterTexturaVerso(corBase) {
+  if (texturasVerso[corBase]) return texturasVerso[corBase];
+  var cnv = document.createElement('canvas');
+  cnv.width = 256; cnv.height = 358;
+  var ctx = cnv.getContext('2d');
+  ctx.beginPath();
+  var r = 26;
+  ctx.moveTo(3 + r, 3);
+  ctx.arcTo(253, 3, 253, 355, r);
+  ctx.arcTo(253, 355, 3, 355, r);
+  ctx.arcTo(3, 355, 3, 3, r);
+  ctx.arcTo(3, 3, 253, 3, r);
+  ctx.closePath();
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = corBase;
+  ctx.fillRect(14, 14, 228, 330);
+  ctx.strokeStyle = 'rgba(255,255,255,.4)';
+  ctx.lineWidth = 3;
+  for (var i = -8; i < 16; i++) {
+    ctx.beginPath(); ctx.moveTo(i * 32, 0); ctx.lineTo(i * 32 + 180, 358); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(i * 32 + 180, 0); ctx.lineTo(i * 32, 358); ctx.stroke();
+  }
+  ctx.strokeStyle = '#ffd94d';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(26, 26, 204, 306);
+  ctx.restore();
+  var textura = new THREE.CanvasTexture(cnv);
+  textura.anisotropy = 4;
+  texturasVerso[corBase] = textura;
+  return textura;
+}
+var COR_VERSO = { '1': '#1d4ed8', '-1': '#b91c2e' };
+
+var LARG_CARTA = 1.5, ALT_CARTA = 2.1;
+function criarCartaMesh(carta, lado, escala) {
+  var grupo = new THREE.Group();
+  var geo = new THREE.PlaneGeometry(LARG_CARTA, ALT_CARTA);
+  var frente = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    map: texturaFrente(carta), transparent: true, roughness: 0.55 }));
+  frente.position.z = 0.024;
+  grupo.add(frente);
+  var verso = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    map: obterTexturaVerso(COR_VERSO[lado]), transparent: true, roughness: 0.55 }));
+  verso.position.z = -0.024;
+  verso.rotation.y = Math.PI;
+  grupo.add(verso);
+  var miolo = new THREE.Mesh(
+    new THREE.BoxGeometry(LARG_CARTA - 0.06, ALT_CARTA - 0.06, 0.04),
+    new THREE.MeshStandardMaterial({ color: 0xf5f5f0, roughness: 0.7 }));
+  grupo.add(miolo);
+  if (escala) grupo.scale.set(escala, escala, 1);
+  grupo.userData.carta = carta;
+  return grupo;
+}
+/* Pilha de cartas viradas (baralho/ganhos/pote): só o verso importa */
+function criarPilhaMesh(cartaExemplo, lado, escala, quantidade) {
+  var grupo = new THREE.Group();
+  var camadas = Math.max(1, Math.min(4, Math.ceil(quantidade / 8)));
+  for (var i = 0; i < camadas; i++) {
+    var mesh = criarCartaMesh(cartaExemplo, lado, escala);
+    mesh.rotation.y = Math.PI;
+    mesh.position.set(i * 0.045, i * 0.045, i * 0.05);
+    mesh.rotation.z = i * 0.02;
+    grupo.add(mesh);
+  }
+  return grupo;
+}
+
+var grupoCartas = new THREE.Group();
+cena.add(grupoCartas);
+var mesaAnimando = false; // cartas da mesa estão em tween (não redesenhar)
+var meshBaralhoJogador = null;
+
+function posicaoBaralho(lado) {
+  return lado === 1
+    ? new THREE.Vector3(-3.3 * FX, -1.72, 0.15)
+    : new THREE.Vector3(-3.3 * FX, 2.02, -0.25);
+}
+function posicaoGanhos(lado) {
+  return lado === 1
+    ? new THREE.Vector3(3.3 * FX, -1.72, 0.15)
+    : new THREE.Vector3(3.3 * FX, 2.02, -0.25);
+}
+function posicaoMesa(lado) {
+  return lado === 1
+    ? new THREE.Vector3(-0.88 * FX, -0.58, 0.6)
+    : new THREE.Vector3(0.88 * FX, 0.92, 0.45);
+}
+function posicaoPote(lado) {
+  return lado === 1
+    ? new THREE.Vector3(-2.25 * FX, -0.58, 0.3)
+    : new THREE.Vector3(2.25 * FX, 0.92, 0.2);
+}
+
+function reconstruirCartas() {
+  while (grupoCartas.children.length) grupoCartas.remove(grupoCartas.children[0]);
+  meshBaralhoJogador = null;
+  var exemplo = { v: 14, n: 'espadas' };
+
+  [1, -1].forEach(function (lado) {
+    // Baralho (esquerda) e monte de ganhos (direita)
+    if (partida.baralho[lado].length) {
+      var pilha = criarPilhaMesh(exemplo, lado, 0.88, partida.baralho[lado].length);
+      pilha.position.copy(posicaoBaralho(lado));
+      if (lado === 1) {
+        pilha.traverse(function (o) { o.userData.baralhoJogador = true; });
+        meshBaralhoJogador = pilha;
+      }
+      grupoCartas.add(pilha);
+    }
+    if (partida.ganhos[lado].length) {
+      var ganhos = criarPilhaMesh(exemplo, lado, 0.88, partida.ganhos[lado].length);
+      ganhos.position.copy(posicaoGanhos(lado));
+      ganhos.rotation.z = lado === 1 ? 0.06 : -0.06;
+      grupoCartas.add(ganhos);
+    }
+    // Cartas do pote daquele lado (viradas para baixo, em leque)
+    var doPote = partida.pote.filter(function (item) { return item.dono === lado; });
+    doPote.slice(0, 7).forEach(function (item, i) {
+      var mesh = criarCartaMesh(item.carta, lado, 0.62);
+      var base = posicaoPote(lado);
+      mesh.position.set(base.x + (i - Math.min(doPote.length, 7) / 2) * 0.17 * FX,
+                        base.y + (i % 2) * 0.05, base.z + i * 0.04);
+      mesh.rotation.y = Math.PI;
+      mesh.rotation.z = (i - 3) * 0.05;
+      grupoCartas.add(mesh);
+    });
+    // Carta virada na mesa
+    if (partida.mesa[lado] && !mesaAnimando) {
+      var mesaMesh = criarCartaMesh(partida.mesa[lado], lado, 1.0);
+      mesaMesh.position.copy(posicaoMesa(lado));
+      mesaMesh.rotation.z = lado === 1 ? -0.06 : 0.06;
+      grupoCartas.add(mesaMesh);
+    }
+  });
+}
+
+/* Tweens de carta */
+var tweens = [];
+function animarCarta(mesh, paraPos, paraRotY, paraRotZ, dur, aoFim, paraEscala) {
+  tweens.push({
+    mesh: mesh, dePos: mesh.position.clone(), paraPos: paraPos,
+    deRotY: mesh.rotation.y, paraRotY: paraRotY,
+    deRotX: mesh.rotation.x, deRotZ: mesh.rotation.z, paraRotZ: paraRotZ,
+    deEscala: mesh.scale.x, paraEscala: paraEscala || mesh.scale.x,
+    inicio: performance.now(), dur: dur / VELOCIDADE, aoFim: aoFim
+  });
+}
+function atualizarTweens(agora) {
+  for (var i = tweens.length - 1; i >= 0; i--) {
+    var t = tweens[i];
+    var k = Math.min(1, (agora - t.inicio) / t.dur);
+    var e = 1 - Math.pow(1 - k, 3);
+    t.mesh.position.lerpVectors(t.dePos, t.paraPos, e);
+    t.mesh.position.z += Math.sin(k * Math.PI) * 0.06;
+    t.mesh.rotation.y = t.deRotY + (t.paraRotY - t.deRotY) * e;
+    t.mesh.rotation.x = t.deRotX * (1 - e);
+    t.mesh.rotation.z = t.deRotZ + (t.paraRotZ - t.deRotZ) * e;
+    var escala = t.deEscala + (t.paraEscala - t.deEscala) * e;
+    t.mesh.scale.set(escala, escala, 1);
+    if (k >= 1) {
+      tweens.splice(i, 1);
+      if (t.aoFim) t.aoFim();
+    }
+  }
+}
+
+/* Som */
+var audioCtx = null, somLigado = true;
+function iniciarAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function bip(freq, dur, tipo, vol, atraso) {
+  if (!somLigado || !audioCtx) return;
+  var t = audioCtx.currentTime + (atraso || 0);
+  var osc = audioCtx.createOscillator(), ganho = audioCtx.createGain();
+  osc.type = tipo || 'sine';
+  osc.frequency.setValueAtTime(freq, t);
+  ganho.gain.setValueAtTime(vol || 0.12, t);
+  ganho.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(ganho).connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + dur);
+}
+function somCarta() { bip(700, 0.06, 'triangle', 0.07); bip(480, 0.08, 'sine', 0.09, 0.05); }
+function somGuerra() {
+  [98, 98, 147].forEach(function (f, i) { bip(f, 0.22, 'square', 0.09, i * 0.16); });
+  bip(392, 0.2, 'sawtooth', 0.05, 0.5);
+}
+function somBatalha(ganhou) {
+  if (ganhou) { bip(784, 0.14, 'triangle', 0.12); bip(1046, 0.18, 'triangle', 0.12, 0.1); }
+  else { bip(330, 0.16, 'triangle', 0.1); }
+}
+function somFim(vitoria) {
+  var notas = vitoria ? [523, 659, 784, 1046, 1318] : [392, 330, 262, 196];
+  notas.forEach(function (f, i) { bip(f, 0.22, 'triangle', 0.13, i * 0.13); });
+}
+
+/* HUD / avisos / controles */
+function formatarTempo(seg) {
+  seg = Math.max(0, Math.floor(seg));
+  return Math.floor(seg / 60) + ':' + ('0' + (seg % 60)).slice(-2);
+}
+function atualizarHUD() {
+  el('hud-voce').textContent = totalDe(partida, 1) +
+    (partida.mesa[1] ? 1 : 0);
+  el('hud-ia').textContent = totalDe(partida, -1) +
+    (partida.mesa[-1] ? 1 : 0);
+  el('hud-rodada').textContent = partida.rodada + '/' + LIMITE_BATALHAS;
+  el('hud-tempo').textContent = formatarTempo(tempoPartida);
+  el('info-mao').innerHTML =
+    '🃏 baralho <b>' + partida.baralho[1].length + '</b> + ganhos <b>' +
+    partida.ganhos[1].length + '</b> · 🤖 baralho <b>' + partida.baralho[-1].length +
+    '</b> + ganhos <b>' + partida.ganhos[-1].length + '</b>' +
+    (partida.pote.length ? ' · ⚔️ pote <b>' + partida.pote.length + '</b>' : '');
+}
+function mostrarPrompt(texto) { el('prompt').textContent = texto; }
+var avisoTimer = null;
+function mostrarAviso(html, ms) {
+  var aviso = el('aviso');
+  aviso.innerHTML = html;
+  aviso.classList.add('mostrar');
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(function () { aviso.classList.remove('mostrar'); }, (ms || 1400) / VELOCIDADE);
+}
+function atualizarControles() {
+  var btn = el('btn-virar');
+  var suaVez = estado === 'jogando' && aguardando === 'jogador';
+  btn.disabled = !suaVez;
+  btn.classList.toggle('guerra', partida.emGuerra);
+  btn.textContent = partida.emGuerra ? '⚔️ Virar carta da guerra!' : '🃏 Virar carta!';
+  atualizarHUD();
+}
+</script>
+<script>
+'use strict';
+/* ================= Fluxo da partida ================= */
+function iniciarPartida() {
+  iniciarAudio();
+  geracao++;
+  estado = 'jogando';
+  partida = novaPartidaLogica();
+  tempoPartida = 0; score = 0; salvo = false; vencedorFinal = null;
+  mesaAnimando = false;
+  tweens = [];
+  document.body.classList.add('jogando');
+  el('tela-inicio').classList.add('oculta');
+  el('tela-fim').classList.add('oculta');
+  ajustarCamera();
+  reconstruirCartas();
+  aguardando = 'jogador';
+  mostrarPrompt('Toque em Virar carta! 🃏');
+  atualizarControles();
+}
+
+/* Vira as duas cartas com animação de virada 3D, mostra o
+   resultado e resolve (ganhos, guerra ou pote dividido). */
+function virarCartas() {
+  if (estado !== 'jogando' || aguardando !== 'jogador') return false;
+  iniciarAudio();
+  var eraGuerra = partida.emGuerra;
+  if (!prepararVirada(partida)) return false;
+  aguardando = 'animacao';
+  mesaAnimando = true;
+  atualizarControles();
+  reconstruirCartas();
+  somCarta();
+
+  var meshes = {};
+  var restantes = 2;
+  [1, -1].forEach(function (lado) {
+    var mesh = criarCartaMesh(partida.mesa[lado], lado, 0.88);
+    mesh.position.copy(posicaoBaralho(lado));
+    mesh.position.z += 0.35;
+    mesh.rotation.y = Math.PI; // começa de costas, vira no caminho
+    grupoCartas.add(mesh);
+    meshes[lado] = mesh;
+    animarCarta(mesh, posicaoMesa(lado), 0, lado === 1 ? -0.06 : 0.06, 520, function () {
+      if (--restantes === 0) mostrarResultadoVirada(meshes, eraGuerra);
+    }, 1.0);
+  });
+  return true;
+}
+
+function mostrarResultadoVirada(meshes, eraGuerra) {
+  if (estado !== 'jogando') return;
+  var a = partida.mesa[1], b = partida.mesa[-1];
+  var confronto = nomeCarta(a) + ' × ' + nomeCarta(b);
+  atualizarHUD();
+  if (a.v === b.v) {
+    somGuerra();
+    mostrarAviso('⚔️ GUERRA!<small>' + confronto +
+      ' — empate! 3 cartas viradas para o pote…</small>', 1700);
+    mostrarPrompt('⚔️ Empate! É GUERRA!');
+    esperar(1500, function () { resolverComAnimacao(meshes); });
+    return;
+  }
+  var vencedor = a.v > b.v ? 1 : -1;
+  somBatalha(vencedor === 1);
+  var poteTexto = partida.pote.length
+    ? ' e leva o pote de ' + (partida.pote.length + 2) + ' cartas!'
+    : ' e leva as duas cartas!';
+  if (vencedor === 1) {
+    mostrarPrompt('🎯 Você venceu: ' + confronto + '!');
+    if (eraGuerra) {
+      mostrarAviso('🏆 Você venceu a GUERRA!<small>' + confronto + poteTexto + '</small>', 1600);
+    }
+  } else {
+    mostrarPrompt('🤖 Computador venceu: ' + confronto + '.');
+    if (eraGuerra) {
+      mostrarAviso('🤖 O computador venceu a guerra<small>' + confronto + poteTexto + '</small>', 1600);
+    }
+  }
+  esperar(eraGuerra ? 1450 : 950, function () { resolverComAnimacao(meshes); });
+}
+
+function resolverComAnimacao(meshes) {
+  if (estado !== 'jogando') return;
+  var a = partida.mesa[1], b = partida.mesa[-1];
+  var empate = a && b && a.v === b.v;
+  var vencedor = empate ? 0 : (a.v > b.v ? 1 : -1);
+  var restantes = 2;
+  [1, -1].forEach(function (lado) {
+    var destino, rotY;
+    if (empate) {
+      destino = posicaoPote(lado); // cartas empatadas vão ao pote, virando
+      rotY = Math.PI;
+    } else {
+      destino = posicaoGanhos(vencedor); // voam para o monte de ganhos
+      rotY = Math.PI;
+    }
+    animarCarta(meshes[lado], destino, rotY, 0.04, 480, function () {
+      if (--restantes === 0) concluirVirada();
+    }, 0.8);
+  });
+}
+
+function concluirVirada() {
+  if (estado !== 'jogando') return;
+  var desfecho = resolverVirada(partida);
+  mesaAnimando = false;
+  reconstruirCartas();
+  atualizarHUD();
+  if (!desfecho) { aguardando = 'jogador'; atualizarControles(); return; }
+
+  if (desfecho.tipo === 'guerra') {
+    mostrarPrompt('⚔️ Pote com ' + partida.pote.length +
+      ' cartas! Vire a carta da guerra!');
+    aguardando = 'jogando' === estado ? 'jogador' : 'nada';
+    atualizarControles();
+    return;
+  }
+  if (desfecho.tipo === 'pote-dividido') {
+    mostrarAviso('🤝 Ninguém tinha carta!<small>O pote foi dividido entre os dois.</small>', 1700);
+    mostrarPrompt('Pote dividido! Continue virando. 🃏');
+  }
+  var vencedor = verificarFim(partida);
+  if (vencedor !== null) {
+    aguardando = 'entre';
+    atualizarControles();
+    esperar(desfecho.tipo === 'pote-dividido' ? 1700 : 800, function () {
+      encerrarPartida(vencedor, false);
+    });
+    return;
+  }
+  aguardando = 'jogador';
+  if (desfecho.tipo === 'vitoria') {
+    mostrarPrompt(desfecho.vencedor === 1
+      ? '🎯 Ponto seu! Vire a próxima carta. 🃏'
+      : '🤖 Ponto do computador. Vire a próxima! 🃏');
+  }
+  atualizarControles();
+}
+
+function encerrarPartida(vencedor, desistiu) {
+  if (estado === 'fim') return;
+  estado = 'fim';
+  aguardando = 'nada';
+  vencedorFinal = vencedor;
+  document.body.classList.remove('jogando');
+  atualizarControles();
+  var vitoria = vencedor === 1 && !desistiu;
+  score = pontosRanking(vitoria, cartasDoJogador(partida),
+    partida.batalhasVencidas, partida.guerrasVencidas, tempoPartida);
+  var titulo;
+  if (desistiu) titulo = '🏳️ Você desistiu da partida';
+  else if (vencedor === 1 && totalDe(partida, -1) === 0) titulo = '🏆 Você pegou as 52 cartas!';
+  else if (vencedor === 1) titulo = '🏆 Você venceu com ' + totalDe(partida, 1) + ' cartas!';
+  else if (vencedor === -1 && totalDe(partida, 1) === 0) titulo = '🤖 O computador pegou as 52 cartas';
+  else if (vencedor === -1) titulo = '🤖 O computador venceu com ' + totalDe(partida, -1) + ' cartas';
+  else titulo = '🤝 Empate: 26 a 26!';
+  somFim(vitoria);
+  if (score > recorde) {
+    recorde = score;
+    try { localStorage.setItem(CHAVE_RECORDE, String(recorde)); } catch (e) {}
+  }
+  el('fim-titulo').textContent = titulo;
+  el('score-final').textContent = score;
+  el('fim-cartas').textContent = cartasDoJogador(partida);
+  el('fim-batalhas').textContent = partida.batalhasVencidas;
+  el('fim-guerras').textContent = partida.guerrasVencidas;
+  el('fim-tempo').textContent = formatarTempo(tempoPartida);
+  try { el('campo-nome').value = localStorage.getItem(CHAVE_NOME) || ''; } catch (e) {}
+  el('btn-salvar').disabled = false;
+  el('msg-salvar').textContent = '';
+  salvo = false;
+  carregarRanking(el('ranking-fim'));
+  setTimeout(function () { if (estado === 'fim') el('tela-fim').classList.remove('oculta'); }, 500 / VELOCIDADE);
+}
+
+/* Entrada: botão, toque no baralho do jogador e teclado */
+var raio = new THREE.Raycaster();
+renderer.domElement.addEventListener('pointerdown', function (e) {
+  e.preventDefault();
+  iniciarAudio();
+  if (estado !== 'jogando' || aguardando !== 'jogador') return;
+  var ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1,
+                              -(e.clientY / innerHeight) * 2 + 1);
+  raio.setFromCamera(ndc, camera);
+  var alvos = raio.intersectObjects(grupoCartas.children, true);
+  for (var i = 0; i < alvos.length; i++) {
+    if (alvos[i].object.userData.baralhoJogador) { virarCartas(); return; }
+  }
+});
+document.addEventListener('keydown', function (e) {
+  if (estado !== 'jogando') return;
+  if (e.code === 'Space' || e.key === ' ' || e.key === 'Enter') {
+    e.preventDefault();
+    virarCartas();
+  }
+});
+
+/* Ranking (Firebase com fallback local); campo t sempre string */
+function lerLocal() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_LOCAL)) || []; }
+  catch (e) { return []; }
+}
+function gravarLocal(lista) {
+  try { localStorage.setItem(CHAVE_LOCAL, JSON.stringify(lista.slice(0, 50))); } catch (e) {}
+}
+function ordenar(lista) {
+  return lista
+    .filter(function (e) { return e && typeof e.s === 'number' && e.n; })
+    .sort(function (a, b) { return b.s - a.s; })
+    .slice(0, 10);
+}
+function mostrarRanking(ol, lista) {
+  ol.innerHTML = '';
+  if (!lista.length) {
+    var vazio = document.createElement('li');
+    vazio.className = 'vazio';
+    vazio.textContent = 'Nenhuma pontuação ainda. Seja o primeiro!';
+    ol.appendChild(vazio);
+    return;
+  }
+  lista.forEach(function (entrada, i) {
+    var li = document.createElement('li');
+    var pos = document.createElement('span'); pos.className = 'pos'; pos.textContent = (i + 1) + 'º';
+    var nome = document.createElement('span'); nome.className = 'nome';
+    nome.textContent = String(entrada.n).slice(0, 20);
+    var pontos = document.createElement('span'); pontos.className = 'pontos';
+    pontos.textContent = entrada.s;
+    li.appendChild(pos); li.appendChild(nome); li.appendChild(pontos);
+    ol.appendChild(li);
+  });
+}
+function carregarRanking(ol) {
+  fetch(URL_RANKING + '?orderBy="s"&limitToLast=10')
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (dados) {
+      var lista = dados ? Object.keys(dados).map(function (k) { return dados[k]; }) : [];
+      mostrarRanking(ol, ordenar(lista));
+    })
+    .catch(function () { mostrarRanking(ol, ordenar(lerLocal())); });
+}
+function salvarRanking() {
+  if (salvo) return;
+  var nome = (el('campo-nome').value || '').trim().toUpperCase().slice(0, 20) || 'JOGADOR';
+  el('campo-nome').value = nome;
+  try { localStorage.setItem(CHAVE_NOME, nome); } catch (e) {}
+  salvo = true;
+  el('btn-salvar').disabled = true;
+  el('msg-salvar').textContent = 'Salvando…';
+  var entrada = { n: nome, s: score, d: Date.now(), t: String(Math.round(tempoPartida)) };
+  fetch(URL_RANKING, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entrada)
+  })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function () {
+      el('msg-salvar').textContent = '✅ Pontuação salva no ranking!';
+      carregarRanking(el('ranking-fim'));
+      carregarRanking(el('ranking-inicio'));
+    })
+    .catch(function () {
+      var lista = lerLocal();
+      lista.push(entrada);
+      lista.sort(function (a, b) { return b.s - a.s; });
+      gravarLocal(lista);
+      el('msg-salvar').textContent = '✅ Pontuação salva neste aparelho!';
+      mostrarRanking(el('ranking-fim'), ordenar(lerLocal()));
+      mostrarRanking(el('ranking-inicio'), ordenar(lerLocal()));
+    });
+}
+
+/* Botões */
+el('btn-jogar').addEventListener('click', iniciarPartida);
+el('btn-virar').addEventListener('click', virarCartas);
+el('btn-som').addEventListener('click', function () {
+  somLigado = !somLigado;
+  this.textContent = somLigado ? '🔊' : '🔇';
+  if (somLigado) iniciarAudio();
+});
+el('btn-denovo').addEventListener('click', iniciarPartida);
+el('btn-salvar').addEventListener('click', salvarRanking);
+el('btn-sair-fim').addEventListener('click', function () { location.href = '../../'; });
+el('btn-desistir').addEventListener('click', function () { encerrarPartida(-1, true); });
+el('campo-nome').addEventListener('keydown', function (e) { if (e.key === 'Enter') salvarRanking(); });
+
+/* Câmera: mesa inteira na tela, celular e computador */
+function ajustarCamera() {
+  var aspecto = innerWidth / innerHeight;
+  camera.aspect = aspecto;
+  camera.fov = aspecto < 1 ? 50 : 42;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  FX = aspecto < 0.75 ? 0.74 : aspecto < 1.05 ? 0.88 : 1;
+  grupoMesa.scale.x = FX;
+  var tanV = Math.tan(camera.fov * Math.PI / 360);
+  var meiaLarg = 5.15 * FX;
+  var meiaAlt = 4.35;
+  var dist = Math.max(meiaLarg / (tanV * aspecto), meiaAlt / tanV, 10.5);
+  var elevacao = 11 * Math.PI / 180;
+  camera.position.set(0, dist * Math.sin(elevacao) + 0.2, dist * Math.cos(elevacao));
+  camera.lookAt(0, 0.2, 0);
+  if (!mesaAnimando) reconstruirCartas();
+}
+addEventListener('resize', ajustarCamera);
+
+/* Loop principal */
+function animar() {
+  requestAnimationFrame(animar);
+  var agora = performance.now();
+  if (estado === 'jogando' && ultimoRelogio) {
+    tempoPartida += (agora - ultimoRelogio) / 1000;
+    el('hud-tempo').textContent = formatarTempo(tempoPartida);
+  }
+  ultimoRelogio = agora;
+  atualizarTweens(agora);
+  if (estado === 'inicio') {
+    var t = agora / 9000;
+    var dist = camera.position.length();
+    camera.position.x = Math.sin(t) * dist * 0.13;
+    camera.lookAt(0, 0.2, 0);
+  }
+  renderer.render(cena, camera);
+}
+</script>
+<script>
+'use strict';
+/* Piloto automático (testes/vídeo): vira a carta pelo jogador.
+   Retorna a ação feita ou null. */
+function autoJogador() {
+  if (estado !== 'jogando' || aguardando !== 'jogador') return null;
+  return virarCartas() ? 'virar' : null;
+}
+
+/* Gancho de teste (não aparece para o jogador) */
+window.__guerra = {
+  estado: function () {
+    return {
+      fase: estado, aguardando: aguardando,
+      rodada: partida.rodada, limite: LIMITE_BATALHAS,
+      totais: [totalDe(partida, 1), totalDe(partida, -1)],
+      baralhos: [partida.baralho[1].length, partida.baralho[-1].length],
+      ganhos: [partida.ganhos[1].length, partida.ganhos[-1].length],
+      pote: partida.pote.length,
+      mesa: {
+        jogador: partida.mesa[1] ? codigoCarta(partida.mesa[1]) : null,
+        ia: partida.mesa[-1] ? codigoCarta(partida.mesa[-1]) : null
+      },
+      emGuerra: partida.emGuerra,
+      batalhasVencidas: partida.batalhasVencidas,
+      guerrasVencidas: partida.guerrasVencidas,
+      guerras: partida.guerras,
+      conservacao: totalGeral(partida),
+      vencedor: vencedorFinal,
+      score: score, tempo: Math.round(tempoPartida)
+    };
+  },
+  virar: function () { return aguardando === 'jogador' ? virarCartas() : false; },
+  auto: autoJogador,
+  acelerar: function (v) { VELOCIDADE = v || 1; },
+  // Motor puro p/ testes
+  pontosRanking: pontosRanking,
+  simular: simularPartidas,
+  // Carrega um cenário e segue o fluxo normal. Códigos de carta:
+  // valor + naipe O/E/C/P (ex.: 'AC', '10P', '7O'); o topo do
+  // baralho é o primeiro da lista.
+  // {baralhoJogador:[], ganhosJogador:[], baralhoIA:[], ganhosIA:[],
+  //  pote:[{carta:'7O',dono:1}], rodada, emGuerra,
+  //  batalhasVencidas, guerrasVencidas, guerras, tempo}
+  cenario: function (c) {
+    geracao++;
+    estado = 'jogando';
+    partida = {
+      baralho: {
+        '1': (c.baralhoJogador || []).map(cartaDeCodigo),
+        '-1': (c.baralhoIA || []).map(cartaDeCodigo)
+      },
+      ganhos: {
+        '1': (c.ganhosJogador || []).map(cartaDeCodigo),
+        '-1': (c.ganhosIA || []).map(cartaDeCodigo)
+      },
+      mesa: { '1': null, '-1': null },
+      pote: (c.pote || []).map(function (item) {
+        return { carta: cartaDeCodigo(item.carta), dono: item.dono, oculta: true };
+      }),
+      rodada: c.rodada || 0,
+      emGuerra: !!c.emGuerra,
+      batalhasVencidas: c.batalhasVencidas || 0,
+      guerrasVencidas: c.guerrasVencidas || 0,
+      guerras: c.guerras || 0
+    };
+    if (c.tempo !== undefined) tempoPartida = c.tempo;
+    salvo = false;
+    vencedorFinal = null;
+    mesaAnimando = false;
+    tweens = [];
+    document.body.classList.add('jogando');
+    el('tela-inicio').classList.add('oculta');
+    el('tela-fim').classList.add('oculta');
+    ajustarCamera();
+    reconstruirCartas();
+    aguardando = 'jogador';
+    mostrarPrompt(partida.emGuerra
+      ? '⚔️ Vire a carta que decide a guerra!'
+      : 'Toque em Virar carta! 🃏');
+    atualizarControles();
+    return this.estado();
+  },
+  // Coordenadas de tela do baralho do jogador (toques reais)
+  alvoTela: function () {
+    var pos = posicaoBaralho(1).clone();
+    pos.project(camera);
+    return { x: (pos.x * 0.5 + 0.5) * innerWidth, y: (-pos.y * 0.5 + 0.5) * innerHeight };
+  }
+};
+
+/* Começo: mesa de demonstração atrás da tela inicial */
+(function demonstracao() {
+  partida = novaPartidaLogica();
+  [1, -1].forEach(function (lado) {
+    partida.ganhos[lado] = partida.baralho[lado].splice(0, 6);
+    for (var i = 0; i < 3; i++) {
+      partida.pote.push({ carta: partida.baralho[lado].shift(), dono: lado, oculta: true });
+    }
+    partida.mesa[lado] = partida.baralho[lado].shift();
+  });
+  partida.rodada = 18;
+  partida.emGuerra = true;
+  partida.batalhasVencidas = 9;
+  partida.guerrasVencidas = 1;
+  partida.guerras = 2;
+  reconstruirCartas();
+})();
+ajustarCamera();
+atualizarHUD();
+carregarRanking(el('ranking-inicio'));
+animar();
+</script>
+
+<style>#btn-voltar-inicio{position:fixed;left:16px;bottom:16px;z-index:60;background:rgba(15,23,42,.8);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:10px 18px;font-family:Inter,sans-serif;font-weight:700;font-size:15px;cursor:pointer;backdrop-filter:blur(10px);touch-action:manipulation}
+#btn-voltar-inicio:hover{background:rgba(255,255,255,.25)}
+@media (max-width:640px){#btn-voltar-inicio{left:10px;bottom:10px;padding:9px 15px;font-size:14px}}</style>
+<button id="btn-voltar-inicio" title="Sair do jogo e voltar ao site">⬅ Sair</button>
+<script>(function(){var b=document.getElementById('btn-voltar-inicio');
+['pointerdown','touchstart','mousedown'].forEach(function(ev){b.addEventListener(ev,function(e){e.stopPropagation();},{passive:true});});
+b.addEventListener('click',function(e){e.stopPropagation();location.href='../../';});})();</script>
+</body>
+</html>
